@@ -51,6 +51,12 @@
  * Permissions: routes, fs, llm, schedule.
  */
 
+// The least output any model call asks for (#556). A model that thinks although the app asks it not to spends this limit before
+// its first word, and at the few hundred tokens an answer needs it answered nothing. It is a ceiling, not a length: the length is
+// asked for in the prompt, and a model that does not think stops where it did. The same block is in every plugin that calls a model.
+const OUTPUT_FLOOR = 4000;
+const roomy = (answer) => Math.max(answer, OUTPUT_FLOOR);
+
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 /** The shared outside-news feed. Derived (every device fetches its own), so it lives in the app's .cache folder, which sync and backups leave out: two devices never fight over it. Same path in the three plugins. */
 const WORLD_FILE = ".cache/life/world.json";
@@ -1802,7 +1808,7 @@ function modTick(host, s, boards, now, tz, rand) {
       ...(s.model ? { model: s.model } : {}),
       systemPrompt: system || modSystem(tone),
       messages: [{ role: "user", content }],
-      presetParams: { temperature: 0.9, max_tokens: maxTokens },
+      presetParams: { temperature: 0.9, max_tokens: roomy(maxTokens) },
     });
     return true;
   };
@@ -2372,7 +2378,7 @@ function requestPost(host, key, settings, author, userMessage, maxTokens, images
     ...(model ? { model } : {}),
     systemPrompt: systemPromptFor(author, recentDays(host.fs, author, Date.now()), { images: images === true, stickers: stickerHint(stickerPacksFor(host.fs, author), Array.isArray(topics) && stickersLeft(host.fs, author, topics, Date.now()) > 0), ...(user ? { user } : {}), ...(met ? { met } : {}) }),
     messages: [{ role: "user", content: userMessage }],
-    presetParams: { temperature: 0.9, max_tokens: maxTokens },
+    presetParams: { temperature: 0.9, max_tokens: roomy(maxTokens) },
   });
 }
 

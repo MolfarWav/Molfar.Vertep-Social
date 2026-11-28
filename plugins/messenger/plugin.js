@@ -45,6 +45,12 @@
  * the vectors in `.cache/recall/`, a reply embeds its query in one extra pass), else by keywords over the stored chat. See the recall section below.
  */
 
+// The least output any model call asks for (#556). A model that thinks although the app asks it not to spends this limit before
+// its first word, and at the few hundred tokens an answer needs it answered nothing. It is a ceiling, not a length: the length is
+// asked for in the prompt, and a model that does not think stops where it did. The same block is in every plugin that calls a model.
+const OUTPUT_FLOOR = 4000;
+const roomy = (answer) => Math.max(answer, OUTPUT_FLOOR);
+
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 /** The shared outside-news feed. Derived (every device fetches its own), so it lives in the app's .cache folder, which sync and backups leave out: two devices never fight over it. Same path in the three plugins. */
 const WORLD_FILE = ".cache/life/world.json";
@@ -954,10 +960,11 @@ function requestFold(host, key, profile, chat, plan) {
     systemPrompt:
       "You keep the memory of " + str(profile.name) + ", a character who chats in a messenger with " + who + ". You are given the facts already known, the current note (it may be empty) and older messages that are leaving the chat's context. Update the memory.\n" +
       "Reply with one JSON object and nothing else: {\"facts\": [{\"text\": \"...\", \"kind\": \"about_you\", \"private\": true, \"replaces\": \"f3\"}], \"note\": \"...\"}\n" +
-      "facts: only facts that are NEW or CHANGED in the leaving messages, none that are already listed, and only what would still be worth knowing a month from now (skip greetings, small talk, passing moods and what the two just did in the chat), at most 6 per answer. One short sentence each, at most " + FACT_MAX + " characters, in the third person, names, numbers, dates and places exactly as written. kind is one of: about_you (what the person said about themselves), about_me (what " + str(profile.name) + " said about themselves), plan, promise (who promised what, and by when), shared (something that happened or was agreed between them), joke (a running joke, a nickname). private is true unless the fact is plainly public (a name, a job, a city, a hobby the person states openly). If a fact changes or contradicts one in the list, put that fact's id in replaces. An empty list is fine.\n" +
-      "note: the narrative only, about 80 words of plain text in the third person: how the two get on, the mood, open questions and running topics. Leave details to the facts. Write in the language of the conversation.",
+      "facts: only facts that are NEW or CHANGED in the leaving messages, none that are already listed, and only what would still be worth knowing a month from now (skip greetings, small talk, passing moods, advice, one-off jokes and what the two just did in the chat), at most 6 per answer. One short sentence each, at most " + FACT_MAX + " characters, in the third person, names, numbers, dates and places exactly as written. kind is one of: about_you (what the person said about themselves), about_me (what " + str(profile.name) + " said about themselves), plan, promise (who promised what, and by when), shared (something that happened or was agreed between them), joke (a running joke, a nickname). private is true unless the fact is plainly public (a name, a job, a city, a hobby the person states openly). If a fact changes or contradicts one in the list (a move, a new day or time, a promise now kept), put that fact's id in replaces, and keep in the new text what stays true of the old one, above all who or what it is about. News that only mentions the same thing replaces nothing. A promise is kept only when the promised thing itself is in the messages. An empty list is fine.\n" +
+      "note: the narrative only, about 80 words of plain text in the third person: how the two get on, the mood, open questions and running topics. Leave details to the facts.\n" +
+      "Write every fact and the note in the language the messages are written in, never translated into another one.",
     messages: [{ role: "user", content: "Facts already known:\n" + (known.length ? known.join("\n") : "(none)") + "\n\nCurrent note:\n" + (chat.summary && chat.summary.text ? chat.summary.text : "(empty)") + "\n\nMessages leaving the context:\n" + lines.join("\n") }],
-    presetParams: { temperature: 0.3, max_tokens: 900 },
+    presetParams: { temperature: 0.3, max_tokens: roomy(900) },
   });
 }
 
@@ -1526,7 +1533,7 @@ function requestReply(host, key, profile, chat, qv) {
       gossip: knowsOf(host.fs, profile) === "stranger" ? "" : chatGossipLine(host.fs, profile, Date.now(), Math.random, []),
     }),
     messages: ctx.messages,
-    presetParams: { temperature: 0.85, max_tokens: MAX_TOKENS[length] },
+    presetParams: { temperature: 0.85, max_tokens: roomy(MAX_TOKENS[length]) },
   });
 }
 
@@ -2087,7 +2094,7 @@ function requestFirst(host, plan, chat) {
     ...(model ? { model } : {}),
     systemPrompt: systemPromptFor(p, you, recentDays(host.fs, p, Date.now()), { summary: ctx.summary, facts: ctx.facts, met: metUser(host.fs, p, chat.persona), place: placeLineFor(host.fs, p), stranger: knowsOf(host.fs, p) === "stranger" }),
     messages: [...ctx.messages.slice(-6), { role: "user", content: ask }],
-    presetParams: { temperature: 0.9, max_tokens: MAX_TOKENS[length] },
+    presetParams: { temperature: 0.9, max_tokens: roomy(MAX_TOKENS[length]) },
   });
 }
 

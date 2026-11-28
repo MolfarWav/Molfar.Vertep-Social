@@ -42,7 +42,11 @@ files.set("chats/lesya.json", JSON.stringify({ id: "lesya", messages: [], pendin
 files.set("settings.json", JSON.stringify({ messengerContext: WINDOW, language: "uk" }));
 files.set("you.json", JSON.stringify({ active: "u1", personas: [{ id: "u1", name: "Сергій", about: "Музикант." }] }));
 
-async function call(req) {
+// The app sends a request that names no reasoning level with reasoning off, and a model that refuses that gets its lowest level
+// (engine src/models.ts); the check does the same. FOLD_REASONING="" leaves the field out (a server that does not know it).
+let reasoning = process.env.FOLD_REASONING ?? "none";
+// `floor`: the least output an answer may take. A fold runs with the plugin's own limit, the one the app sends.
+async function call(req, floor = 0) {
   const messages = [{ role: "system", content: req.systemPrompt }, ...req.messages];
   const t0 = Date.now();
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -50,11 +54,12 @@ async function call(req) {
       const r = await fetch(BASE + "/chat/completions", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer " + KEY },
-        body: JSON.stringify({ model: MODEL, messages, temperature: req.presetParams?.temperature ?? 0.8, max_tokens: Math.max(req.presetParams?.max_tokens ?? 500, 1500) }),
+        body: JSON.stringify({ model: MODEL, messages, temperature: req.presetParams?.temperature ?? 0.8, max_tokens: Math.max(req.presetParams?.max_tokens ?? 500, floor), ...(reasoning ? { reasoning_effort: reasoning } : {}) }),
       });
       const j = await r.json().catch(() => ({}));
       const text = j?.choices?.[0]?.message?.content;
       if (text) return { text, ms: Date.now() - t0 };
+      if (r.status === 400 && reasoning === "none" && /reasoning/i.test(JSON.stringify(j))) { reasoning = "low"; attempt--; continue; }
       console.error("empty answer", r.status, JSON.stringify(j).slice(0, 200));
       if (r.status === 401 || r.status === 403) { console.error("the key was rejected: stopping"); process.exit(1); }
       if (r.status === 429) await new Promise((ok) => setTimeout(ok, 15000));
@@ -119,14 +124,15 @@ async function settle() {
     plugin.onTick({}, host);
     if (!pendingReq) return;
     const { key, req } = pendingReq;
-    const r = await call(req);
+    const r = await call(req, key.startsWith("sum:") ? 0 : 1500);
     results[key] = r;
     plugin.onTick({}, host);
     delete results[key];
     if (key.startsWith("sum:")) {
       folds++;
-      const s = readChat().summary;
-      log.push({ turn: log.length, fold: folds, noteLen: s ? s.text.length : 0, note: s ? s.text : null, failed: !!r.error, ms: r.ms });
+      const c = readChat();
+      const s = c.summary;
+      log.push({ turn: log.length, fold: folds, noteLen: s ? s.text.length : 0, note: s ? s.text : null, facts: (c.facts || []).map((f) => f.id + " " + f.text), failed: !!r.error || c.foldFailAt > 0, ms: r.ms });
     }
   }
 }
@@ -137,7 +143,7 @@ for (let i = 0; i < USER.length; i++) {
   pendingReq = null;
   let res = plugin.handleRoute({ method: "POST", path: "/messenger/send", body: { id: "lesya", text: USER[i] } }, host);
   if (res && res.__llmPending && pendingReq) {
-    const r = await call(pendingReq.req);
+    const r = await call(pendingReq.req, 1500);
     host.llm.results.reply = r;
     t += 20_000;
     res = plugin.handleRoute({ method: "POST", path: "/messenger/send", body: { id: "lesya", text: USER[i] }, stash: res.stash }, host);
@@ -159,7 +165,7 @@ const checks = { "Барсик": /Барсик/i, "Київ": /Ки[їє]в|Ки
 const hit = Object.fromEntries(Object.entries(checks).map(([k, re]) => [k, re.test(memory)]));
 const hitNote = Object.fromEntries(Object.entries(checks).map(([k, re]) => [k, re.test(note)]));
 const probes = replies.slice(-6);
-const out = { model: MODEL, window: WINDOW, turns: USER.length, folds, finalNoteLen: note.length, noteMax: Math.max(0, ...log.map((l) => l.noteLen)), failedFolds: log.filter((l) => l.failed).length, factCount: facts.length, factChars: facts.join("\n").length, hit, hitNote, finalNote: note, facts, probes, log: log.map((l) => ({ fold: l.fold, len: l.noteLen, note: l.note })), replies };
+const out = { model: MODEL, window: WINDOW, turns: USER.length, folds, finalNoteLen: note.length, noteMax: Math.max(0, ...log.map((l) => l.noteLen)), failedFolds: log.filter((l) => l.failed).length, factCount: facts.length, factChars: facts.join("\n").length, hit, hitNote, finalNote: note, facts, probes, log: log.map((l) => ({ fold: l.fold, len: l.noteLen, note: l.note, facts: l.facts, failed: l.failed })), replies };
 fs.writeFileSync(path.join(OUT, "fold-" + MODEL.replace(/[^a-z0-9.]+/gi, "_") + ".json"), JSON.stringify(out, null, 1));
 console.log(JSON.stringify({ model: MODEL, folds, finalNoteLen: out.finalNoteLen, noteMax: out.noteMax, failedFolds: out.failedFolds, factCount: out.factCount, factChars: out.factChars, hit, hitNote }, null, 1));
 console.log("\nFINAL NOTE:\n" + note);

@@ -18,6 +18,12 @@
  * Permissions: routes, fs, llm, schedule.
  */
 
+// The least output any model call asks for (#556). A model that thinks although the app asks it not to spends this limit before
+// its first word, and at the few hundred tokens an answer needs it answered nothing. It is a ceiling, not a length: the length is
+// asked for in the prompt, and a model that does not think stops where it did. The same block is in every plugin that calls a model.
+const OUTPUT_FLOOR = 4000;
+const roomy = (answer) => Math.max(answer, OUTPUT_FLOOR);
+
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 const KEY = /^([A-Za-z0-9_-]{1,60})__([A-Za-z0-9_-]{1,60})$/;
 const STATUSES = ["online", "away", "dnd", "na", "off"];
@@ -467,7 +473,7 @@ export function onTick(_ctx, host) {
     ...(model ? { model } : {}),
     systemPrompt: chatSystem(pick.speaker, pick.other, [relationLine(fsx, pick.speaker.id, pick.other.id), jealousChatLine(fsx, pick.speaker.id, pick.other.id), chatGossipLine(fsx, pick.speaker, now, Math.random, [pick.other.id])].filter(Boolean).join(" ")),
     messages: [{ role: "user", content: chatUser(pick.speaker, pick.other, pick.pair.messages, seed) }],
-    presetParams: { temperature: 0.9, max_tokens: 220 },
+    presetParams: { temperature: 0.9, max_tokens: roomy(220) },
   });
 }
 

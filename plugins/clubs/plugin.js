@@ -35,6 +35,12 @@
  * Permissions: routes, fs, llm, schedule.
  */
 
+// The least output any model call asks for (#556). A model that thinks although the app asks it not to spends this limit before
+// its first word, and at the few hundred tokens an answer needs it answered nothing. It is a ceiling, not a length: the length is
+// asked for in the prompt, and a model that does not think stops where it did. The same block is in every plugin that calls a model.
+const OUTPUT_FLOOR = 4000;
+const roomy = (answer) => Math.max(answer, OUTPUT_FLOOR);
+
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 const STATUSES = ["online", "away", "dnd", "na", "off"];
 const MAX_CLUBS = 3;
@@ -520,7 +526,7 @@ export function buildRequest(fsx, settings, club, speaker) {
     ...(model ? { model } : {}),
     systemPrompt: clubSystem(speaker, club, others, { userName, userFacts, jealous, level: communityLevel(fsx) }),
     messages: [{ role: "user", content: clubUser(club, talk, nameOf, userName, asked) }],
-    presetParams: { temperature: 0.9, max_tokens: 220 },
+    presetParams: { temperature: 0.9, max_tokens: roomy(220) },
   };
 }
 
