@@ -55,6 +55,12 @@
  * Permissions: routes, fs, schedule.
  */
 
+// The least output any model call asks for (#556). A model that thinks although the app asks it not to spends this limit before
+// its first word, and at the few hundred tokens an answer needs it answered nothing. It is a ceiling, not a length: the length is
+// asked for in the prompt, and a model that does not think stops where it did. The same block is in every plugin that calls a model.
+const OUTPUT_FLOOR = 4000;
+const roomy = (answer) => Math.max(answer, OUTPUT_FLOOR);
+
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 const YOU = "you";
 /** File names in journal/ that are not a journal. A profile can not have these ids. */
@@ -1014,7 +1020,7 @@ function writeNow(fsx, host, settings, now) {
       ...(model ? { model } : {}),
       systemPrompt: commentSystem(pick.profile, ownerName, pick.owed),
       messages: [{ role: "user", content: commentUser(pick.post, ownerName, pick.comments, names, pick.note) }],
-      presetParams: { temperature: 0.9, max_tokens: 160 },
+      presetParams: { temperature: 0.9, max_tokens: roomy(160) },
     });
   };
   const askPost = (pick) => {
@@ -1025,7 +1031,7 @@ function writeNow(fsx, host, settings, now) {
       ...(model ? { model } : {}),
       systemPrompt: postSystem(pick.profile, settings.pictures),
       messages: [{ role: "user", content: postUser(pick.entries) }],
-      presetParams: { temperature: 0.9, max_tokens: 400 },
+      presetParams: { temperature: 0.9, max_tokens: roomy(400) },
     });
   };
   // someone answered a character under its own post: it replies, whatever the chance
@@ -1041,7 +1047,7 @@ function writeNow(fsx, host, settings, now) {
       ...(model ? { model } : {}),
       systemPrompt: viewSystem(v.profile),
       messages: [{ role: "user", content: viewUser(v.name, v.said) }],
-      presetParams: { temperature: 0.7, max_tokens: 120 },
+      presetParams: { temperature: 0.7, max_tokens: roomy(120) },
     });
     return;
   }

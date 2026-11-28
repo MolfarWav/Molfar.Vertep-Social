@@ -41,6 +41,12 @@
  * Permissions: routes, fs (the profile files), llm (suggest, fill, import), peer (read Roleplay).
  */
 
+// The least output any model call asks for (#556). A model that thinks although the app asks it not to spends this limit before
+// its first word, and at the few hundred tokens an answer needs it answered nothing. It is a ceiling, not a length: the length is
+// asked for in the prompt, and a model that does not think stops where it did. The same block is in every plugin that calls a model.
+const OUTPUT_FLOOR = 4000;
+const roomy = (answer) => Math.max(answer, OUTPUT_FLOOR);
+
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 /** A picture is an engine asset (a generated one): a same-origin URL, never an outside address. */
 const PICTURE = /^\/v1\/assets\/[A-Za-z0-9_-]{1,80}$/;
@@ -877,7 +883,7 @@ function suggestRoute(req, host) {
       systemPrompt: IDEAS_SYSTEM,
       messages: [{ role: "user", content: (idea ? "The idea:\n" + idea : "No words: build on the attached picture.") + (img ? "\n\nA picture of the look is attached." : "") + (wish ? "\n\nA wish: " + wish : "") }],
       ...(img ? { images: [img] } : {}),
-      presetParams: { temperature: 0.9, max_tokens: 3000 },
+      presetParams: { temperature: 0.9, max_tokens: roomy(3000) },
     });
     return { __llmPending: true, stash: {} };
   }
@@ -975,7 +981,7 @@ function fillRoute(req, host) {
       ...(model ? { model } : {}),
       systemPrompt: FILL_SYSTEM,
       messages: [{ role: "user", content: profileText(p) + "\n\nEmpty fields to fill: " + fields.join(", ") }],
-      presetParams: { temperature: 0.7, max_tokens: 1500 },
+      presetParams: { temperature: 0.7, max_tokens: roomy(1500) },
     });
     return { __llmPending: true, stash: { fields } };
   }
@@ -1034,7 +1040,7 @@ function wordsRoute(req, host) {
       ...(model ? { model } : {}),
       systemPrompt: WORDS_SYSTEM,
       messages: [{ role: "user", content: [profileText(p), ...more].join("\n") }],
-      presetParams: { temperature: 0.9, max_tokens: 500 },
+      presetParams: { temperature: 0.9, max_tokens: roomy(500) },
     });
     return { __llmPending: true, stash: {} };
   }
@@ -1087,7 +1093,7 @@ function tagsRoute(req, host) {
       ...(model ? { model } : {}),
       systemPrompt: TAGS_SYSTEM,
       messages: [{ role: "user", content: prompt }],
-      presetParams: { temperature: 0.3, max_tokens: 300 },
+      presetParams: { temperature: 0.3, max_tokens: roomy(300) },
     });
     return { __llmPending: true, stash: {} };
   }
@@ -1509,7 +1515,7 @@ function digestPass(host, ref, model) {
     ...(picked ? { model: picked } : {}),
     systemPrompt: DIGEST_SYSTEM,
     messages: [{ role: "user", content: material.text }],
-    presetParams: { temperature: 0.6, max_tokens: 2000 },
+    presetParams: { temperature: 0.6, max_tokens: roomy(2000) },
   });
   return { __llmPending: true, stash: { name: material.name, title: material.title, hash: hashText(material.text), adult: material.adult === true } };
 }
@@ -1819,7 +1825,7 @@ function youRoute(req, host, path) {
           ...(picked ? { model: picked } : {}),
           systemPrompt: PERSONA_SYSTEM,
           messages: [{ role: "user", content: material }],
-          presetParams: { temperature: 0.5, max_tokens: 800 },
+          presetParams: { temperature: 0.5, max_tokens: roomy(800) },
         });
         return { __llmPending: true, stash: { name: row.name } };
       }

@@ -45,6 +45,12 @@
  * the vectors in `.cache/recall/`, a reply embeds its query in one extra pass), else by keywords over the stored chat. See the recall section below.
  */
 
+// The least output any model call asks for (#556). A model that thinks although the app asks it not to spends this limit before
+// its first word, and at the few hundred tokens an answer needs it answered nothing. It is a ceiling, not a length: the length is
+// asked for in the prompt, and a model that does not think stops where it did. The same block is in every plugin that calls a model.
+const OUTPUT_FLOOR = 4000;
+const roomy = (answer) => Math.max(answer, OUTPUT_FLOOR);
+
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 /** The shared outside-news feed. Derived (every device fetches its own), so it lives in the app's .cache folder, which sync and backups leave out: two devices never fight over it. Same path in the three plugins. */
 const WORLD_FILE = ".cache/life/world.json";
@@ -958,9 +964,7 @@ function requestFold(host, key, profile, chat, plan) {
       "note: the narrative only, about 80 words of plain text in the third person: how the two get on, the mood, open questions and running topics. Leave details to the facts.\n" +
       "Write every fact and the note in the language the messages are written in, never translated into another one.",
     messages: [{ role: "user", content: "Facts already known:\n" + (known.length ? known.join("\n") : "(none)") + "\n\nCurrent note:\n" + (chat.summary && chat.summary.text ? chat.summary.text : "(empty)") + "\n\nMessages leaving the context:\n" + lines.join("\n") }],
-    // a ceiling, not a target: a model that thinks even when asked not to spends it before the first word of the answer, and at 900
-    // such a model returned nothing for every other fold (#345)
-    presetParams: { temperature: 0.3, max_tokens: 3000 },
+    presetParams: { temperature: 0.3, max_tokens: roomy(900) },
   });
 }
 
@@ -1529,7 +1533,7 @@ function requestReply(host, key, profile, chat, qv) {
       gossip: knowsOf(host.fs, profile) === "stranger" ? "" : chatGossipLine(host.fs, profile, Date.now(), Math.random, []),
     }),
     messages: ctx.messages,
-    presetParams: { temperature: 0.85, max_tokens: MAX_TOKENS[length] },
+    presetParams: { temperature: 0.85, max_tokens: roomy(MAX_TOKENS[length]) },
   });
 }
 
@@ -2090,7 +2094,7 @@ function requestFirst(host, plan, chat) {
     ...(model ? { model } : {}),
     systemPrompt: systemPromptFor(p, you, recentDays(host.fs, p, Date.now()), { summary: ctx.summary, facts: ctx.facts, met: metUser(host.fs, p, chat.persona), place: placeLineFor(host.fs, p), stranger: knowsOf(host.fs, p) === "stranger" }),
     messages: [...ctx.messages.slice(-6), { role: "user", content: ask }],
-    presetParams: { temperature: 0.9, max_tokens: MAX_TOKENS[length] },
+    presetParams: { temperature: 0.9, max_tokens: roomy(MAX_TOKENS[length]) },
   });
 }
 

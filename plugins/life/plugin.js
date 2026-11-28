@@ -32,6 +32,12 @@
  * Permissions: routes, fs, llm, schedule, network. This is the only plugin with `network`.
  */
 
+// The least output any model call asks for (#556). A model that thinks although the app asks it not to spends this limit before
+// its first word, and at the few hundred tokens an answer needs it answered nothing. It is a ceiling, not a length: the length is
+// asked for in the prompt, and a model that does not think stops where it did. The same block is in every plugin that calls a model.
+const OUTPUT_FLOOR = 4000;
+const roomy = (answer) => Math.max(answer, OUTPUT_FLOOR);
+
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 /** The shared outside-news feed. Derived (every device fetches its own), so it lives in the app's .cache folder, which sync and backups leave out: two devices never fight over it. Same path in the three plugins. */
 const WORLD_FILE = ".cache/life/world.json";
@@ -542,7 +548,7 @@ function requestDay(host, key, settings, profile, diary, shape, now) {
     ...(model ? { model } : {}),
     systemPrompt: daySystem(profile),
     messages: [{ role: "user", content: dayUser(profile, diary, shape, now, settings.tz) }],
-    presetParams: { temperature: 0.9, max_tokens: 500 },
+    presetParams: { temperature: 0.9, max_tokens: roomy(500) },
   });
 }
 
@@ -1402,7 +1408,7 @@ function requestNotes(host, settings, profile, pf, now) {
     ...(model ? { model } : {}),
     systemPrompt: noteSystem(profile),
     messages: [{ role: "user", content: noteUser(pf, now, settings.tz) }],
-    presetParams: { temperature: 0.8, max_tokens: 450 },
+    presetParams: { temperature: 0.8, max_tokens: roomy(450) },
   });
 }
 
