@@ -330,6 +330,8 @@ function readProfile(fsx, id) {
     life: isObj(p.life) ? p.life : {},
     knows: KNOWS.includes(p.knows) ? p.knows : "",
     adult: p.adult === true,
+    // (#449 M4) hears its card's news from Roleplay (rp-news/feed.json lists the items per profile)
+    rpNews: p.source === "roleplay" && p.rpNews === true,
     createdAt: num(p.createdAt),
     forum: {
       rank: str(f.rank),
@@ -991,9 +993,31 @@ export function itemFitsBoard(item, board) {
  * (see `lifeSubject`), else one of its interests, else nothing (the model decides). Returns {text, ref}: the sentence for the
  * prompt and the id of the entry or item to remember once the topic is filed ("" for an interest).
  */
+/** (#449 M4) Social's copy of Roleplay's news (written by the profiles plugin): the items for this profile not told here yet. */
+export const RP_NEWS_FILE = "rp-news/feed.json";
+export const RP_NEWS_SHARE = 0.5;
+export function rpNewsFor(fsx, profileId) {
+  const f = readJson(fsx, RP_NEWS_FILE, null);
+  const used = new Set(lifeUsed(fsx)[profileId] || []);
+  return (isObj(f) && Array.isArray(f.items) ? f.items : []).filter(
+    (it) => isObj(it) && Array.isArray(it.profiles) && it.profiles.includes(profileId) && typeof it.id === "string" && ID.test("rp-" + it.id) && !used.has("rp-" + it.id) && typeof it.text === "string" && it.text.trim(),
+  );
+}
+
 export function pickSubject(profile, world, rand) {
   const r = rand || Math.random;
   const w = isObj(world) ? world : {};
+  // (#449 M4) something that happened to this character in its Roleplay story, or a rumour it heard there: told as its own news
+  if (w.fsx && profile.rpNews === true) {
+    const news = rpNewsFor(w.fsx, profile.id);
+    if (news.length && r() < RP_NEWS_SHARE) {
+      const it = news.sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))[0];
+      const text = it.kind === "rumour"
+        ? "A rumour you heard lately: " + cut(it.text, 300) + " If it fits this board, pass it on as gossip you heard, without claiming it is true."
+        : "Something that happened to you lately: " + cut(it.text, 300) + " If it fits this board, share it as your own news, in your own words; add nothing that did not happen.";
+      return { text, ref: "rp-" + it.id };
+    }
+  }
   // (#367) the community's own life: something that happened between other members, by rules, a share of the new topics
   if (isObj(w.rel) && r() < GOSSIP_SHARE) {
     const g = pickGossip(w.rel, profile.id, Number.isFinite(w.now) ? w.now : Date.now(), r);

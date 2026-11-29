@@ -15,7 +15,7 @@ const dayLabel = (e: DiaryEntry, lang: string) => {
   return Number.isNaN(d.getTime()) ? e.day : d.toLocaleDateString(lang, { day: "numeric", month: "long" });
 };
 
-export function LifeTab({ form, set, profileId }: TabProps) {
+export function LifeTab({ form, set, profileId, source }: TabProps) {
   const t = useT();
   const lang = currentLang();
   const [view, setView] = useState<DiaryView | null>(null);
@@ -106,6 +106,12 @@ export function LifeTab({ form, set, profileId }: TabProps) {
           <div className="k">{t(appOff ? "profiles.life.appOff" : "profiles.life.onNote")}</div>
           <Switch on={form.life.world} onChange={(world) => set({ life: { ...form.life, world } })}>{t("profiles.life.world")}</Switch>
           <div className="k">{t(worldOff && !appOff ? "profiles.life.worldAppOff" : "profiles.life.worldNote")}</div>
+          {source === "roleplay" && (
+            <>
+              <Switch on={form.rpNews === true} onChange={(rpNews) => set({ rpNews })}>{t("profiles.life.rpNews")}</Switch>
+              <div className="k">{t("profiles.life.rpNewsNote")}</div>
+            </>
+          )}
         </div>
       ),
     },

@@ -17,6 +17,7 @@ import { Profiles } from "@/screens/profiles";
 import { Settings } from "@/screens/settings";
 import { You } from "@/screens/you";
 import { ensureYou, useYou } from "@/screens/you/store";
+import { syncRoleplayNews } from "@/screens/profiles/import-api";
 
 const MAIN: Tab[] = ["messenger", "forum", "profiles", "journal", "city"];
 
@@ -40,6 +41,12 @@ function Chrome() {
   useBadgePoll();
   useImageWorker();
   useEffect(ensureYou, []);
+  // (#449 M4) Roleplay's off-screen news for the profiles that hear it: copied when Social opens and every half hour while it is open
+  useEffect(() => {
+    void syncRoleplayNews();
+    const id = window.setInterval(() => void syncRoleplayNews(), 30 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, []);
   // the shell's Settings lists Social under "App settings" (manifest `settingsView`) and opens it on Settings
   useEffect(() => onShellView((v) => { if (v === "settings") go("settings"); }), [go]);
   const you = useYou();

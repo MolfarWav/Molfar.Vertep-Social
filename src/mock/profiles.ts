@@ -51,6 +51,8 @@ export interface ProfileForm {
   habitsAuto: boolean;
   /** Life (issue #311): does the profile keep a diary, and does it follow the outside world. */
   life: { on: boolean; world: boolean };
+  /** (#449 M4) a profile made from a Roleplay card hears that card's off-screen news (the forum may tell one item); off when absent. */
+  rpNews?: boolean;
   /** "provider/model" used for this profile alone; "" = the app's model (Settings > Models). */
   model: string;
   /** How well the character knows you in the messenger: "" = the app default (Settings > Messenger), else "knows", "name" or "stranger". */

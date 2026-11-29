@@ -335,7 +335,7 @@ test("the plugin asks for the peer permission and the app declares what it reads
   const app = JSON.parse(await Bun.file(path.join(root, "manifest.json")).text());
   expect(app.reads).toHaveLength(1);
   expect(app.reads[0].app).toBe("roleplay");
-  expect(app.reads[0].paths).toEqual(["characters/*/card.json", "personas/*.json", "litopys/portraits.json"]);
+  expect(app.reads[0].paths).toEqual(["characters/*/card.json", "personas/*.json", "litopys/portraits.json", "meanwhile/feed.json"]);
   expect(app.reads[0].why.length).toBeGreaterThan(20);
   expect(app.reads[0].why.length).toBeLessThanOrEqual(200);
 });

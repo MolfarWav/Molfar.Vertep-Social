@@ -61,6 +61,6 @@ for (const [id, want] of Object.entries(PLUGINS)) {
 test("the app reads only these Roleplay files", () => {
   const m = read("manifest.json");
   expect(m.reads.map((r: { app: string; paths: string[] }) => ({ app: r.app, paths: [...r.paths].sort() }))).toEqual([
-    { app: "roleplay", paths: ["characters/*/card.json", "litopys/portraits.json", "personas/*.json"] },
+    { app: "roleplay", paths: ["characters/*/card.json", "litopys/portraits.json", "meanwhile/feed.json", "personas/*.json"] },
   ]);
 });

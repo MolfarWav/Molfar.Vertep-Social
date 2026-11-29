@@ -79,6 +79,7 @@ export function formOf(p: MockProfile): ProfileForm {
     habits: p.habits,
     habitsAuto: p.habitsAuto,
     life: p.life,
+    ...(p.rpNews ? { rpNews: true } : {}),
     model: p.model,
     knows: p.knows,
     adult: p.adult,

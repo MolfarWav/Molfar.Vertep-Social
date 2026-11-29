@@ -59,6 +59,16 @@ export async function scanRoleplay(): Promise<RoleplayScan> {
   return readScan(await call<unknown>("GET", "/profiles/roleplay"));
 }
 
+/** (#449 M4) Copies Roleplay's off-screen news for the profiles that hear it; quiet when Social may not read Roleplay. */
+export async function syncRoleplayNews(): Promise<number> {
+  try {
+    const r = await call<{ ok?: boolean; items?: number }>("POST", "/profiles/roleplay/news");
+    return r.ok ? Number(r.items) || 0 : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Whether Social may read Roleplay right now (a cheap call: nothing is read). */
 export async function roleplayState(): Promise<"ready" | "closed"> {
   try {
