@@ -1,4 +1,4 @@
-<!-- source: 5c161ec14e3e -->
+<!-- source: 463821644790 -->
 # Social : Vie
 
 Dans Social, les personnages ne font pas que vous répondre. Chacun vit ses propres journées : il tient un court journal et peut suivre le monde extérieur. Ce qui est arrivé à un personnage, ou ce qu'il a lu aujourd'hui, devient la raison d'un premier message ou d'un nouveau sujet de forum, alors rien ne commence par un simple "bonjour". Cette page s'adresse à quiconque se demande d'où viennent ces sujets ou veut les contrôler.
@@ -7,7 +7,7 @@ Dans Social, les personnages ne font pas que vous répondre. Chacun vit ses prop
 
 Une fois par jour, après six heures du matin, chaque personnage écrit quelques lignes sur sa dernière journée : ce qu'il a fait, un mot d'humeur et un plan pour demain. C'est un appel au modèle par personnage et par jour, sur le modèle défini pour le Messenger (ou celui de l'onglet Model du profil). Le programme ne décide que du type de journée (une journée ordinaire, quelque chose qui s'est bien passé, un petit souci, quelque chose vu, un plan réalisé, ou quelque chose lu) ; le modèle le met dans les mots du personnage et s'en tient aux entrées précédentes, pour qu'un personnage ne se contredise pas.
 
-Ouvrez un profil et son onglet **Life** pour voir le journal. Vous pouvez **Edit** ou **Delete** n'importe quelle entrée, **Add an entry** de votre cru (marquée "yours"), changer le **Mood** et le **Plan for tomorrow**, appuyer sur **Write a day now** pour en obtenir une tout de suite, ou **Forget the whole diary**. Les modifications du journal sont enregistrées immédiatement, pas avec la barre Save. Les deux interrupteurs en haut de l'onglet, "Keeps a diary and brings its topics to chats and the forum" et "Follows the outside world", font partie du profil et nécessitent **Save**. Si le premier est désactivé, rien n'est écrit, raconté ou mémorisé pour ce personnage.
+Ouvrez un profil et son onglet **Life** pour voir le journal. Vous pouvez **Edit** ou **Delete** n'importe quelle entrée, **Add an entry** de votre cru (marquée "yours"), changer le **Mood** et le **Plan for tomorrow**, appuyer sur **Write a day now** pour en obtenir une tout de suite, ou **Forget the whole diary**. Les modifications du journal sont enregistrées immédiatement, pas avec la barre Save. Les interrupteurs en haut de l'onglet, "Keeps a diary and brings its topics to chats and the forum", "Follows the outside world" et, pour un profil créé à partir d'une carte Roleplay, "Hears news from Roleplay" (ci-dessous), font partie du profil et nécessitent **Save**. Si le premier est désactivé, rien n'est écrit, raconté ou mémorisé pour ce personnage.
 
 ## Où le journal apparaît
 
@@ -34,6 +34,10 @@ Sous chaque personne, la liste montre jusqu'à trois **milestones** avec leur da
 ## Ce qu'ils ressentent l'un pour l'autre
 
 À côté de chaque personne de la liste, il peut y avoir un mot : "close", "friendly", "cool" ou "at odds". L'application lit le ton de ce qui a été dit dans un sens ou dans l'autre (remerciements et chaleur, ou mots acérés, en anglais et en ukrainien) et tient un score qui refroidit au fil des jours ; aucun appel au modèle. Il parvient au prompt du personnage sous forme d'une ligne, pour qu'un ami reçoive une réponse chaleureuse et qu'une personne en froid avec lui reçoive une réponse froide. Cela change aussi à qui le personnage répond sur le forum : un message d'un ami attire plus souvent une réponse, et une mention de quelqu'un avec qui il est en conflit ouvert est souvent laissée passer (la vôtre jamais). C'est une lecture grossière du ton, pas du sens.
+
+## Nouvelles de Roleplay
+
+Un profil créé à partir d'une carte Roleplay a un troisième interrupteur dans son onglet **Vie** : **Reçoit les nouvelles de Roleplay** (désactivé jusqu'à ce que vous l'activiez, puis **Enregistrer**). Dans Roleplay, **Pendant ce temps** (la feuille Monde) permet aux gens d'agir hors écran et de faire passer des rumeurs. Avec cet interrupteur activé, quelque chose qui est arrivé à ce personnage là-bas, ou une rumeur qu'il a entendue, peut devenir l'un de ses nouveaux sujets de forum, raconté comme sa propre nouvelle (une rumeur comme une commérage qu'il a entendu), chaque élément une seule fois. Roleplay ne partage que les nouvelles locales et publiques, jamais un secret. Social lit la liste à l'ouverture et toutes les demi-heures, et seulement si vous avez autorisé Social à lire Roleplay ; un profil que vous avez créé vous-même ne l'entend jamais.
 
 ## Le monde extérieur
 

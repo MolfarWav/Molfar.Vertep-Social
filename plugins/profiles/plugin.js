@@ -22,6 +22,8 @@
  *   POST   /settings/reset {parts}    clears parts (forum, chats, diaries, journal, personas, profiles, settings) for good: {ok, cleared}
  *          (clearing the profiles also clears their chats, diaries and journals)
  *   GET    /profiles/roleplay/status  {state: "ready" | "closed"}: may Social read Roleplay right now
+ *   POST   /profiles/roleplay/news    (#449 M4) copies Roleplay's off-screen news for the profiles that hear it into rp-news/feed.json:
+ *                                     {ok, items, state} | {ok:false, state:"closed"}
  *   GET    /profiles/roleplay         what can be imported: {state, characters, hidden, truncated}
  *   POST   /profiles/import {kind: "card", id, key?, model?}   one card -> one profile (the one-time digest)
  *   POST   /profiles/check                             which Roleplay profiles have a changed card (no model: the card text is hashed)
@@ -299,6 +301,8 @@ export function cleanProfile(raw, id, now, prev) {
     ...(source === "roleplay" && cardDate ? { cardDate } : {}),
     ...(source === "roleplay" && cardHash ? { cardHash } : {}),
     ...(source === "roleplay" && from ? { from } : {}),
+    // (#449 M4) this profile hears its card's off-screen news from Roleplay; off unless set
+    ...(source === "roleplay" && from && raw.rpNews === true ? { rpNews: true } : {}),
     nick: plain(raw.nick, 80) || name,
     about: multi(raw.about, 4000),
     interests: list(raw.interests, 12, 40),
@@ -1241,6 +1245,43 @@ function scanRoleplay(peer) {
 }
 
 /** The Roleplay personas the user can bring into Your profile: [{id, name, hue}] (names only). */
+// ---------- Roleplay's news (#449 M4) ----------
+// Roleplay writes meanwhile/feed.json (local and public events and rumours, never a secret). Only this plugin may read Roleplay, so it
+// copies the items that concern a profile set to hear them (`rpNews`, a profile made from that card) into Social's own
+// rp-news/feed.json, which the forum reads. Social stays its own world: a character only mentions its own news, as its own.
+
+export const NEWS_FILE = "rp-news/feed.json";
+export const NEWS_KEEP = 30;
+
+/** The profiles a feed item concerns: imported from one of its cards (a narrator card's soul also by name). */
+export function newsFor(items, profiles) {
+  const out = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!isObj(it) || typeof it.id !== "string" || !ID.test(it.id) || typeof it.text !== "string" || !it.text.trim()) continue;
+    if (it.visibility !== "local" && it.visibility !== "public") continue;
+    const cards = Array.isArray(it.cardIds) ? it.cardIds.map(String) : [];
+    const people = Array.isArray(it.people) ? it.people.map((n) => String(n).toLowerCase()) : [];
+    const who = profiles.filter((p) => p.rpNews === true && isObj(p.from) && cards.includes(p.from.id) && (!p.from.key || people.includes(String(p.from.key).toLowerCase()))).map((p) => p.id);
+    if (!who.length) continue;
+    out.push({ id: it.id, kind: it.kind === "rumour" ? "rumour" : "event", text: plain(it.text, 300), at: Number(it.at) || 0, profiles: who });
+    if (out.length === NEWS_KEEP) break;
+  }
+  return out;
+}
+
+function newsRoute(host) {
+  const fsx = host.fs;
+  const peer = roleplayPeer(host);
+  if (!peer) return ok({ ok: false, state: "closed" });
+  const r = readRoleplayJson(peer, "meanwhile/feed.json");
+  // no feed yet (Meanwhile never ran, or an older Roleplay): nothing to hear
+  const items = r && !r.error && isObj(r.doc) && Array.isArray(r.doc.items) ? r.doc.items : [];
+  if (r && r.error && !r.gone) return ok({ ok: false, state: "error", error: r.error });
+  const list = newsFor(items, listProfiles(fsx));
+  fsx.write(NEWS_FILE, JSON.stringify({ v: 1, at: Date.now(), items: list }, null, 2));
+  return ok({ ok: true, state: "ready", items: list.length });
+}
+
 function scanPersonas(peer) {
   const t0 = Date.now();
   const personas = [];
@@ -1893,6 +1934,7 @@ export function handleRoute(req, host) {
   if (path === "/profiles/check" && method === "POST") return checkRoute(req, host);
   if (path === "/profiles/refresh" && method === "POST") return refreshRoute(req, host);
   if (path === "/profiles/avatar" && method === "POST") return avatarRoute(req, host);
+  if (path === "/profiles/roleplay/news" && req.method === "POST") return newsRoute(host);
   if (path === "/profiles/roleplay" || path === "/profiles/roleplay/status") return roleplayRoute(req, host, path);
   const m = /^\/profiles\/([A-Za-z0-9_-]{1,60})$/.exec(path);
   if (m && method === "PUT") return saveRoute(req, host, m[1]);

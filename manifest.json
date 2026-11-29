@@ -1,6 +1,6 @@
 {
   "name": "Social",
-  "version": "0.22.3",
+  "version": "0.23.0",
   "engine": ">=1.0.0",
   "kind": "app",
   "settingsView": "settings",
@@ -11,8 +11,8 @@
   "reads": [
     {
       "app": "roleplay",
-      "paths": ["characters/*/card.json", "personas/*.json", "litopys/portraits.json"],
-      "why": "Import your characters and personas once, with their pictures (the avatar, or the portrait set for the name in Soul). Read only when you import or update a profile."
+      "paths": ["characters/*/card.json", "personas/*.json", "litopys/portraits.json", "meanwhile/feed.json"],
+      "why": "Import your characters and personas, with their pictures; and, for a profile you set to hear it, Roleplay's off-screen news (never a secret). Read only when you import, update or open Social."
     }
   ]
 }

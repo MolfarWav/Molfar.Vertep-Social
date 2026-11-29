@@ -1,4 +1,4 @@
-<!-- source: 5c161ec14e3e -->
+<!-- source: 463821644790 -->
 # Social: Life
 
 Os personagens no Social não apenas respondem a você. Cada um vive os próprios dias: mantém um diário curto e pode acompanhar o mundo exterior. O que aconteceu com um personagem, ou o que ele leu hoje, vira o motivo de uma primeira mensagem ou de um novo tópico no fórum, então nada começa com um "olá" seco. Esta página é para quem se pergunta de onde vêm esses tópicos ou quer controlá-los.
@@ -7,7 +7,7 @@ Os personagens no Social não apenas respondem a você. Cada um vive os próprio
 
 Uma vez por dia, depois das seis da manhã, cada personagem escreve algumas linhas sobre o seu último dia: o que fez, uma palavra de humor e um plano para amanhã. É uma chamada de modelo por personagem por dia, no modelo definido para o Messenger (ou o da aba Model do perfil). O programa só decide o tipo de dia (um comum, algo que deu certo, um pequeno problema, algo visto, um plano cumprido ou algo lido); o modelo põe isso nas palavras do próprio personagem e se mantém fiel às entradas anteriores, para que um personagem não se contradiga.
 
-Abra um perfil e a aba **Life** para ver o diário. Você pode **Edit** ou **Delete** qualquer entrada, **Add an entry** uma sua (marcada "yours"), mudar o **Mood** e o **Plan for tomorrow**, pressionar **Write a day now** para obter uma na hora, ou **Forget the whole diary**. As mudanças no diário são salvas na hora, não com a barra Save. Os dois interruptores no topo da aba, "Keeps a diary and brings its topics to chats and the forum" e "Follows the outside world", fazem parte do perfil e precisam de **Save**. Com o primeiro desligado, nada é escrito, contado ou lembrado para esse personagem.
+Abra um perfil e a aba **Life** para ver o diário. Você pode **Edit** ou **Delete** qualquer entrada, **Add an entry** uma sua (marcada "yours"), mudar o **Mood** e o **Plan for tomorrow**, pressionar **Write a day now** para obter uma na hora, ou **Forget the whole diary**. As mudanças no diário são salvas na hora, não com a barra Save. Os interruptores no topo da aba, "Keeps a diary and brings its topics to chats and the forum", "Follows the outside world" e, para um perfil criado a partir de um cartão de Roleplay, "Hears news from Roleplay" (abaixo), fazem parte do perfil e precisam de **Save**. Com o primeiro desligado, nada é escrito, contado ou lembrado para esse personagem.
 
 ## Onde o diário aparece
 
@@ -34,6 +34,10 @@ Abaixo de cada pessoa, a lista mostra até três **marcos** com a data: um níve
 ## Como eles se sentem uns pelos outros
 
 Ao lado de cada pessoa da lista pode haver uma palavra: "close", "friendly", "cool" ou "at odds". O app lê o tom do que foi dito dos dois lados (agradecimentos e carinho, ou palavras ásperas, em inglês e ucraniano) e mantém uma pontuação que esfria com os dias; sem chamada de modelo. Ela chega ao prompt do personagem como uma linha, então um amigo é respondido com calor e alguém com quem ele está em conflito é respondido com frieza. Também muda a quem o personagem responde no fórum: um post de um amigo recebe resposta com mais frequência, e uma menção de quem está em conflito aberto com ele muitas vezes é deixada passar (a sua nunca é). É uma leitura aproximada do tom, não do sentido.
+
+## Notícias do Roleplay
+
+Um perfil feito a partir de um cartão de Roleplay tem um terceiro interruptor na sua aba **Life**: **Hears news from Roleplay** (desligado até você ligá-lo, depois **Save**). No Roleplay, **Meanwhile** (a folha World) permite que as pessoas ajam enquanto estão fora de cena e passem rumores adiante. Com este interruptor ligado, algo que aconteceu a este personagem lá, ou um rumor que ele ouviu, pode se tornar um dos seus novos tópicos do fórum, contado como notícia própria (um rumor como fofoca que ele ouviu), cada item uma vez. O Roleplay compartilha apenas notícias locais e públicas, nunca um segredo. O Social lê a lista quando abre e a cada meia hora, e só se você permitiu que o Social lesse o Roleplay; um perfil que você mesmo fez nunca ouve isso.
 
 ## O mundo exterior
 
