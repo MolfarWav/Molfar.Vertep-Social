@@ -5,6 +5,8 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+- Added: **a character made from a Roleplay card can hear its news from Roleplay (Molfar.Vertep#449).** A new switch on the profile's Life tab, **Hears news from Roleplay** (off by default, only on profiles made from a Roleplay card). Roleplay's Meanwhile now keeps a short list of local and public off-screen events and rumours (never a secret); Social reads it when it opens and every half hour, only if you allowed it to read Roleplay, and the character may open a forum topic about one item, as its own news or as gossip it heard, each item once. Only the profiles plugin reads Roleplay, as before; the app's read list gains that one file.
+
 ## 0.22.3 (2026-11-29)
 
 - Fixed: **Social works with a model that thinks before it answers (Molfar.Vertep#556).** The app's calls asked for 120 to 3000 output tokens, and such a model spends them on thinking first. Measured on every call, twice each: with one model that thinks, 51 of 56 answers came back empty (replies, forum posts, diaries, journals, club talk, the profile import); with another, 1 empty and 5 cut off. Every call now allows at least 4000: the first model still thought past it 3 times of 56, the second never. That is a ceiling, not a length: on three models that do not think, no call had reached its old limit and the answers stayed as short. A thinking model spends more tokens than before for the same message, because it now finishes.
