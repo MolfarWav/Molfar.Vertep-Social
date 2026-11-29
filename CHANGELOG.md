@@ -5,6 +5,8 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.23.0 (2026-11-30)
+
 - Added: **a character made from a Roleplay card can hear its news from Roleplay (Molfar.Vertep#449).** A new switch on the profile's Life tab, **Hears news from Roleplay** (off by default, only on profiles made from a Roleplay card). Roleplay's Meanwhile now keeps a short list of local and public off-screen events and rumours (never a secret); Social reads it when it opens and every half hour, only if you allowed it to read Roleplay, and the character may open a forum topic about one item, as its own news or as gossip it heard, each item once. Only the profiles plugin reads Roleplay, as before; the app's read list gains that one file.
 
 ## 0.22.3 (2026-11-29)

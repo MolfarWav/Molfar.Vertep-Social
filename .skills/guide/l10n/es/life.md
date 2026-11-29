@@ -1,4 +1,4 @@
-<!-- source: 5c161ec14e3e -->
+<!-- source: 463821644790 -->
 # Social: Life
 
 Los personajes de Social no solo te responden. Cada uno vive sus propios días: lleva un diario breve y puede seguir el mundo exterior. Lo que le ha pasado a un personaje, o lo que ha leído hoy, se convierte en el motivo de un primer mensaje o de un nuevo tema del foro, así que nada empieza con un simple "hola". Esta página es para quien se pregunta de dónde salen esos temas o quiere controlarlos.
@@ -7,7 +7,7 @@ Los personajes de Social no solo te responden. Cada uno vive sus propios días: 
 
 Una vez al día, después de las seis de la mañana, cada personaje escribe unas líneas sobre su último día: qué hizo, una palabra de ánimo y un plan para mañana. Es una llamada al modelo por personaje y día, en el modelo configurado para el Messenger (o el de la pestaña Model del perfil). El programa solo decide el tipo de día (uno corriente, algo que salió bien, un pequeño problema, algo visto, un plan cumplido o algo leído); el modelo lo pone en palabras propias del personaje y se atiene a las entradas anteriores, para que un personaje no se contradiga.
 
-Abre un perfil y su pestaña **Life** para ver el diario. Puedes **Edit** o **Delete** cualquier entrada, **Add an entry** propia (marcada como "tuya"), cambiar el **Mood** y el **Plan for tomorrow**, pulsar **Write a day now** para obtener uno al momento, o **Forget the whole diary**. Los cambios del diario se guardan al instante, no con la barra Save. Los dos interruptores de la parte superior de la pestaña, "Keeps a diary and brings its topics to chats and the forum" y "Follows the outside world", forman parte del perfil y necesitan **Save**. Con el primero apagado, no se escribe, ni se cuenta, ni se recuerda nada para ese personaje.
+Abre un perfil y su pestaña **Life** para ver el diario. Puedes **Edit** o **Delete** cualquier entrada, **Add an entry** propia (marcada como "tuya"), cambiar el **Mood** y el **Plan for tomorrow**, pulsar **Write a day now** para obtener uno al momento, o **Forget the whole diary**. Los cambios del diario se guardan al instante, no con la barra Save. Los interruptores de la parte superior de la pestaña, "Keeps a diary and brings its topics to chats and the forum", "Follows the outside world" y, para un perfil creado a partir de una tarjeta de Roleplay, "Hears news from Roleplay" (abajo), forman parte del perfil y necesitan **Save**. Con el primero apagado, no se escribe, ni se cuenta, ni se recuerda nada para ese personaje.
 
 ## Dónde se muestra el diario
 
@@ -34,6 +34,10 @@ Bajo cada persona la lista muestra hasta tres **milestones** con su fecha: un le
 ## How they feel about each other
 
 Junto a cada persona de la lista puede haber una palabra: "close", "friendly", "cool" o "at odds". La app lee el tono de lo que se dijo en ambos sentidos (agradecimiento y calidez, o palabras duras, en inglés y ucraniano) y mantiene una puntuación que se enfría con los días; sin llamada al modelo. Llega al prompt del personaje como una línea, así que a un amigo se le responde con calidez y a alguien con quien está a malas, con frialdad. También cambia a quién responde el personaje en el foro: un post de un amigo atrae una respuesta más a menudo, y una mención de alguien con quien está en conflicto abierto a menudo se deja pasar (la tuya nunca). Es una lectura aproximada del tono, no del significado.
+
+## Noticias de Roleplay
+
+Un perfil hecho a partir de una tarjeta de Roleplay tiene un tercer interruptor en su pestaña **Life**: **Hears news from Roleplay** (desactivado hasta que lo actives, y luego **Save**). En Roleplay, **Meanwhile** (la hoja World) permite a las personas actuar mientras están fuera de pantalla y pasar rumores. Con este interruptor activado, algo que le ocurrió a este personaje allí, o un rumor que oyó, puede convertirse en uno de sus nuevos temas del foro, contado como sus propias noticias (un rumor como cotilleo que oyó), cada elemento una sola vez. Roleplay solo comparte noticias locales y públicas, nunca un secreto. Social lee la lista cuando se abre y cada media hora, y solo si permitiste que Social leyera Roleplay; un perfil que hiciste tú mismo nunca las oye.
 
 ## El mundo exterior
 
