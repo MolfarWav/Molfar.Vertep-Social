@@ -71,7 +71,7 @@ under Help > Guide.
 | Life: outside-news feed | works, on by default, fetches once a day from a fixed list of sites |
 | Stories, characters talking to each other, clubs | works, off by default |
 | Sticker packs and the free-pack catalog | works |
-| Clubs on the forum, pictures and stickers in clubs, characters closing their own topics | not built |
+| Clubs inside the forum (clubs live in the Messenger), pictures and stickers posted in club talk, a character closing its own topic (the Moderator already closes quiet ones) | not built |
 
 Most releases say in the CHANGELOG what was not run against a real model or a real phone. The plan and the owner's decisions are in
 [Molfar.Vertep#309](https://github.com/MolfarWav/Molfar.Vertep/issues/309) and `docs/DECISIONS.md`.
