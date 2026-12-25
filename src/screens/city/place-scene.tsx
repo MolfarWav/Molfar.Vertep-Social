@@ -391,7 +391,7 @@ export function PlaceScene({ sceneId, place, quarter, picture, lit, part, phone,
       )}
 
       {leaving && scene && (
-        <div className="ps-exit" role="alertdialog" aria-label={t(watch || scene.whatif ? "city.scene.watch.exit" : "city.scene.exit.title")}>
+        <div className="ps-exit" role="alertdialog" aria-modal="true" aria-label={t(watch || scene.whatif ? "city.scene.watch.exit" : "city.scene.exit.title")} onKeyDown={(e) => { if (e.key === "Escape" && !busy) { e.stopPropagation(); setLeaving(false); } }}>
           <div className="ps-exit-box">
             <h3>{t(watch || scene.whatif ? "city.scene.watch.exit" : "city.scene.exit.title")}</h3>
             {!played(scene) || scene.whatif ? (
@@ -399,7 +399,7 @@ export function PlaceScene({ sceneId, place, quarter, picture, lit, part, phone,
                 <p>{t(scene.whatif ? "city.scene.whatif.exit" : "city.scene.exit.empty")}</p>
                 <div className="ps-exit-bt">
                   <button type="button" className="btn cta" onClick={() => void drop()}>{t("city.scene.exit.drop")}</button>
-                  <button type="button" className="btn" onClick={() => setLeaving(false)}>{t("city.scene.exit.stay")}</button>
+                  <button type="button" className="btn" autoFocus onClick={() => setLeaving(false)}>{t("city.scene.exit.stay")}</button>
                 </div>
               </>
             ) : (
@@ -411,7 +411,7 @@ export function PlaceScene({ sceneId, place, quarter, picture, lit, part, phone,
                 <div className="ps-exit-bt">
                   <button type="button" className="btn cta" disabled={busy} onClick={() => void finish()}>{t("city.scene.exit.end")}</button>
                   {endFailed && <button type="button" className="btn" disabled={busy} onClick={onExit}>{t("city.scene.exit.skip")}</button>}
-                  <button type="button" className="btn" disabled={busy} onClick={() => setLeaving(false)}>{t("city.scene.exit.stay")}</button>
+                  <button type="button" className="btn" autoFocus disabled={busy} onClick={() => setLeaving(false)}>{t("city.scene.exit.stay")}</button>
                 </div>
               </>
             )}
