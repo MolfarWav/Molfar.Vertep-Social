@@ -6,8 +6,9 @@
 // Preview: ?screen=sites, with &page=cart|things, &page=item&item=flowers, &cart=groceries:2,thermos:1, &at=market (in the shop), &coins=N.
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import "./sites.css";
-import { currentLang, pluralForm, useT } from "@/i18n/index";
+import { useT } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
+import { useCoins } from "@/lib/use-coins";
 import { useIsPhone } from "@/lib/use-phone";
 import { useChrome, useNav } from "@/shell/nav";
 import { RailIcon } from "@/shell/icons";
@@ -69,12 +70,6 @@ function Hero({ title, text }: { title: string; text: string }) {
       <p>{text}</p>
     </div>
   );
-}
-
-/** "54 coins" / "54 монети", by the language's plural forms. */
-function useCoins(): (n: number) => string {
-  const t = useT();
-  return (n) => t(`sites.coins.${pluralForm(n, currentLang())}`, { n });
 }
 
 const startRoute = (): Route => {
