@@ -22,7 +22,7 @@ At the foot of the contact list (on a phone, in the strip above it) a flower and
 
 ## A conversation
 
-Select a contact to open the chat. Your messages and theirs are lines with a coloured name and a time, not bubbles. Type in the box and press Enter to send; Shift+Enter starts a new line. "Clear" empties the box.
+Select a contact to open the chat. Your messages and theirs are lines with a coloured name and a time, not bubbles. Type in the box and press Enter to send; Shift+Enter starts a new line.
 
 The status changes how a character behaves. An online character answers within seconds. An away character answers in a few minutes. A character who is offline gets the message and answers when they are back; the chat says that the message will be answered then. While a reply is on its way you see "<name> is typing…". If no reply comes, the chat tells you what went wrong and offers "Try again". If no model is chosen for the Messenger, the chat says so and links to the settings.
 
