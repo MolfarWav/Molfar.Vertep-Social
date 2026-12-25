@@ -147,6 +147,17 @@ export function CityStage(p: StageProps) {
   // phone: the tools of the map are behind one button, the picture starts in the middle of the quarters
   const [tools, setTools] = useState(false);
   const view = useRef<HTMLDivElement>(null);
+  // Esc is "Done" while the quarters are being moved
+  const doneArranging = useRef(p.onArrange);
+  doneArranging.current = p.onArrange;
+  useEffect(() => {
+    if (!p.arrange) return;
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) doneArranging.current();
+    };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [p.arrange]);
   const panMap = useDragScroll(p.phone, (el) => p.arrange && !!el.closest(".cs-mk"));
   const panStrip = useDragScroll(p.phone);
   useEffect(() => {
