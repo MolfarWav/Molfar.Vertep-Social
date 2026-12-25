@@ -1,9 +1,9 @@
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
+import { useBrokenPictures } from "@/lib/broken-pictures";
 
 /** A square letter avatar. The hue comes from the profile; `dim` is for offline contacts. A picture that does not load gives way to the letter. */
 export function Avatar({ name, hue, size = 32, dim = false, radius = 6, picture }: { name: string; hue: number; size?: number; dim?: boolean; radius?: number; picture?: string }) {
-  // the address that failed, not a flag: a new picture gets its own try
-  const [broken, setBroken] = useState("");
+  const pics = useBrokenPictures();
   const style: CSSProperties = {
     width: size,
     height: size,
@@ -13,7 +13,7 @@ export function Avatar({ name, hue, size = 32, dim = false, radius = 6, picture 
   };
   return (
     <div className="av" style={style} aria-hidden="true">
-      {picture && picture !== broken ? <img className="av-img" src={picture} alt="" draggable={false} style={dim ? { opacity: 0.55 } : undefined} onError={() => setBroken(picture)} /> : name.trim().slice(0, 1).toUpperCase()}
+      {pics.shown(picture) ? <img className="av-img" src={picture} alt="" draggable={false} style={dim ? { opacity: 0.55 } : undefined} onError={() => pics.failed(picture)} /> : name.trim().slice(0, 1).toUpperCase()}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 // rows by generation, a double line between spouses, one bus from parents down to their children, dotted arcs for siblings with no known parent
 // and for relatives. Pick a person: the lines they are on light up and the rest fade. People are buttons (Tab goes row by row, Enter picks,
 // Escape puts the choice down). The outline is the same trees as nested rows: the text version, and the phone's first view for a wide family.
+import { useBrokenPictures } from "@/lib/broken-pictures";
 import { Avatar } from "@/components/Avatar";
 import { useT } from "@/i18n/index";
 import { FAMILY_NODE, type FamilyGroup, type OutlineItem } from "./family-model";
@@ -10,6 +11,7 @@ import type { MapPerson } from "./RelationMap";
 const half = FAMILY_NODE / 2;
 
 export function FamilyTree({ groups, people, selected, onSelect }: { groups: FamilyGroup[]; people: Map<string, MapPerson>; selected: string | null; onSelect: (k: string | null) => void }) {
+  const pics = useBrokenPictures();
   const t = useT();
   return (
     <div className="ft" onKeyDown={(e) => e.key === "Escape" && selected && onSelect(null)}>
@@ -46,9 +48,9 @@ export function FamilyTree({ groups, people, selected, onSelect }: { groups: Fam
                     <title>{p.name}</title>
                     <rect className="pm-hit" x={-half - 8} y={-half - 8} width={FAMILY_NODE + 16} height={FAMILY_NODE + 16} rx={12} />
                     <rect className="pm-av" x={-half} y={-half} width={FAMILY_NODE} height={FAMILY_NODE} rx={8} style={{ fill: `hsl(${p.hue} 40% 32%)` }} />
-                    {p.picture ? (
+                    {pics.shown(p.picture) ? (
                       <foreignObject className="pm-pic" x={-half} y={-half} width={FAMILY_NODE} height={FAMILY_NODE}>
-                        <img src={p.picture} alt="" draggable={false} />
+                        <img src={p.picture} alt="" draggable={false} onError={() => pics.failed(p.picture!)} />
                       </foreignObject>
                     ) : (
                       <text className="pm-ini" y={1} textAnchor="middle" dominantBaseline="central" style={{ fontSize: 19 }}>
