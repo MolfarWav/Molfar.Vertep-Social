@@ -7,6 +7,7 @@ import "./crossings.css";
 import { useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { useT } from "@/i18n/index";
+import { useBrokenPictures } from "@/lib/broken-pictures";
 import { PREVIEW } from "@/lib/api";
 import { useIsPhone } from "@/lib/use-phone";
 import { WinActions, useInWindow } from "@/shell/in-window";
@@ -33,6 +34,7 @@ const Ico = ({ d, size = 18 }: { d: string; size?: number }) => (
 const HEART = "M12 20c-5-3.4-8-6.2-8-9.6A4.4 4.4 0 0 1 12 8a4.4 4.4 0 0 1 8 2.4c0 3.4-3 6.2-8 9.6z";
 const CROSS = "M6 6l12 12M18 6L6 18";
 const CHAT = "M4 5h16v11H9l-5 4z";
+const PEN = "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4";
 const PIN = "M12 21s-6.5-5.7-6.5-11A6.5 6.5 0 0 1 12 3.5 6.5 6.5 0 0 1 18.5 10C18.5 15.3 12 21 12 21zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z";
 
 type Said = { kind: "mutual" | "quiet" | "pass"; id: string; name: string } | null;
@@ -169,10 +171,18 @@ export function Crossings() {
       <div className="cr-scroll">
         <div className="cr-page">
           {inWin ? <WinActions scope="s-profiles s-crossings">{tabs}</WinActions> : tabs}
-          <p className="k cr-intro">
+          <div className="k cr-intro">
             {!phone && t("crossings.intro")}{" "}
-            {data && <button type="button" className="btn" onClick={() => setMine(true)}>{data.likes.length > 0 ? t("crossings.mine.edit", { likes: data.likes.join(", ") }) : t("crossings.mine.add")}</button>}
-          </p>
+            {data && (data.likes.length > 0 ? (
+              <span className="cr-mine">
+                <span>{t("crossings.mine.lead")}</span>
+                {data.likes.map((x) => <span key={x} className="cr-like">{x}</span>)}
+                <button type="button" className="btn cr-pen" onClick={() => setMine(true)}><Ico d={PEN} size={15} />{t("crossings.mine.change")}</button>
+              </span>
+            ) : (
+              <button type="button" className="btn" onClick={() => setMine(true)}>{t("crossings.mine.add")}</button>
+            ))}
+          </div>
           {body}
         </div>
       </div>
@@ -185,12 +195,13 @@ const bg = (p: CrossPlace): string => sceneBackground({ background: p.picture, b
 
 function Card({ card, placeName, busy, onPass, onLike, onWrite }: { card: CrossCard; placeName: (p: CrossPlace) => string; busy: boolean; onPass: () => void; onLike: () => void; onWrite: () => void }) {
   const t = useT();
+  const pics = useBrokenPictures();
   return (
     <article className="cr-card" style={{ "--ch": card.hue } as React.CSSProperties}>
       <div className="cr-stage">
         {card.place && bg(card.place) && <div className="cr-bg" style={{ backgroundImage: `url("${bg(card.place)}")` }} />}
         <span className="cr-here"><Ico d={PIN} size={15} />{card.place ? t("crossings.here", { place: placeName(card.place) }) : t("crossings.home")}</span>
-        {card.picture ? <img className="cr-portrait" src={card.picture} alt="" /> : <span className="cr-av"><Avatar name={card.name} hue={card.hue} size={132} radius={66} /></span>}
+        {pics.shown(card.picture) ? <img className="cr-portrait" src={card.picture} alt="" onError={() => pics.failed(card.picture!)} /> : <span className="cr-av"><Avatar name={card.name} hue={card.hue} size={132} radius={66} /></span>}
       </div>
       <div className="cr-body">
         <h2 className="cr-name">{card.name}</h2>
@@ -228,7 +239,7 @@ function Row({ x, busy, placeName, onWrite, onMeet, onAnswer, onNo }: { x: Cross
       <div className="cr-row-acts">
         {x.kind === "waiting" ? (
           <>
-            <button type="button" className="btn cta" disabled={busy} onClick={onAnswer}>{t("crossings.answer")}</button>
+            <button type="button" className="btn cr-answer" disabled={busy} onClick={onAnswer}>{t("crossings.answer")}</button>
             <button type="button" className="btn" disabled={busy} aria-label={t("crossings.pass")} title={t("crossings.pass")} onClick={onNo}><Ico d={CROSS} size={16} /></button>
           </>
         ) : (
