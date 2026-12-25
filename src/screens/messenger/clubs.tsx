@@ -375,7 +375,7 @@ export function ClubView({
   const club = chat?.club;
   const head = club ? <ClubHead club={club} phone={phone} busy={switching} onBack={onBack} onEdit={() => onEdit(club)} onLeave={() => void leave()} onToggle={(v) => void toggle(v)} extra={club?.room ? <SceneToggle on={sceneOn} onToggle={toggleScene} /> : undefined} compact={!!club?.room && sceneOn} /> : <div className={phone ? "hd" : "tbar chat-tbar"} />;
   const log = <ClubLog chat={chat} busy={busy} queued={queued} err={err} globalOn={globalOn} phone={phone} onSettings={onSettings} />;
-  const composer = <Composer c={{ name: club?.name ?? "" }} value={draft} phone={phone} real busy={busy || !chat} onChange={setDraft} onSend={() => void send()} onClear={() => setDraft("")} />;
+  const composer = <Composer c={{ name: club?.name ?? "" }} value={draft} phone={phone} real busy={busy || !chat} onChange={setDraft} onSend={() => void send()} />;
   const stage = chat && club?.room && sceneOn ? roomStage(chat.messages, club.members, focus) : null;
   const body = (
     <>

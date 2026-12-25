@@ -120,7 +120,6 @@ export interface PhoneChatProps {
   busy: boolean;
   onDraft: (v: string) => void;
   onSend: () => void;
-  onClear: () => void;
   /** A sticker tapped in the picker: sent at once (real mode). */
   onSticker?: (sticker: Attached) => void;
   /** The attach control of the message box. */
@@ -172,7 +171,7 @@ export function PhoneChat(p: PhoneChatProps) {
       onSettings={p.onSettings}
     />
   );
-  const composer = <Composer c={c} value={p.draft} phone real={p.real} busy={p.busy} onChange={p.onDraft} onSend={p.onSend} onClear={p.onClear} pic={p.pic} onSticker={p.onSticker} ignored={p.ignored} />;
+  const composer = <Composer c={c} value={p.draft} phone real={p.real} busy={p.busy} onChange={p.onDraft} onSend={p.onSend} pic={p.pic} onSticker={p.onSticker} ignored={p.ignored} />;
   return (
     <div className="pscreen">
       <div className="hd">

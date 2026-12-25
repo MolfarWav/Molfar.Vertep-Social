@@ -312,7 +312,6 @@ export function Messenger() {
       live.send(cur.id, "", sticker);
     } else setLogs((l) => ({ ...l, [cur.id]: [...(l[cur.id] ?? []), { kind: "msg", who: "me", time: hhmm(), text: "", image: imageShown(sticker) }] }));
   };
-  const clear = () => setDraft("");
   const retry = () => {
     if (real) live.retry(curId);
     else setFailed(false);
@@ -404,7 +403,6 @@ export function Messenger() {
             onDraft={setDraft}
             onSend={send}
             onSticker={sendSticker}
-            onClear={clear}
             pic={pic}
             onBack={() => setOpen(false)}
             onRetry={retry}
@@ -468,7 +466,7 @@ export function Messenger() {
       onSettings={toSettings}
     />
   ) : null;
-  const chatComposer = cur ? <Composer c={cur} value={draft} phone={false} real={real} busy={busy} onChange={setDraft} onSend={send} onClear={clear} pic={pic} onSticker={sendSticker} ignored={muted} /> : null;
+  const chatComposer = cur ? <Composer c={cur} value={draft} phone={false} real={real} busy={busy} onChange={setDraft} onSend={send} pic={pic} onSticker={sendSticker} ignored={muted} /> : null;
   const search = (
     <input
       className="search"
