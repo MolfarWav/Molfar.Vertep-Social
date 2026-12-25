@@ -484,7 +484,8 @@
 .s-city.is-phone .pd-cols, .s-city .qd.is-narrow .pd-cols { grid-template-columns: 1fr; }
 @media (max-width: 760px) { .s-city .pd-cols { grid-template-columns: 1fr; } }
 /* the way in stays in sight while the rest of the place scrolls under it */
-.s-city .pd-go { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 10px 0 12px; background: linear-gradient(0deg, var(--panel) 78%, transparent); }
+.s-city .pd-go { position: sticky; bottom: -16px; z-index: 3; display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 14px 0 16px; background: linear-gradient(0deg, var(--panel) 84%, transparent); }
+.s-city.ct-dlg-body.is-phone .pd-go { bottom: 0; padding-bottom: 12px; }
 .s-city .pd-btn { min-height: 48px; font-size: 16px; font-weight: 600; }
 .s-city .pd-go .k { text-align: center; }
 .s-city .pd-watch { min-height: 44px; }
@@ -524,6 +525,8 @@
 .s-city.is-phone .cs-top { display: contents; }
 .s-city .cs-wallet { gap: 8px; padding-left: 4px; }
 .s-city .cs-coins { display: inline-flex; align-items: center; gap: 8px; height: 100%; min-height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.s-city .cs-n, .s-city.is-phone .cs-w { display: none; }
+.s-city.is-phone .cs-n { display: inline; }
 .s-city .cs-coins:hover { background: var(--raised); }
 .s-city .cs-coins:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
 .s-city .cs-wallet b { font-variant-numeric: tabular-nums; }
@@ -537,7 +540,8 @@
 .s-city .pd-act b { font-weight: 600; }
 .s-city .pd-act-meta { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .s-city .pd-act.is-work .pd-act-meta { color: var(--ok, var(--muted)); }
-.s-city .pd-why { grid-column: 1 / -1; color: var(--warn); font-size: 12px; }
+.s-city .pd-why { grid-column: 1 / -1; color: var(--ink); font-size: 13px; }
+.s-city .pd-why-all { padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--ink); font-size: 14px; line-height: 1.4; }
 .s-city .pd-act:disabled { opacity: 0.7; }
 .s-city .ct-log ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.4; }
 .s-city .ct-log li { display: flex; gap: 8px; align-items: baseline; }
@@ -600,7 +604,7 @@
 .s-city.ct-dlg-body.is-phone button.plc-card .plc-who { left: 8px; top: 8px; bottom: auto; }
 .s-city.ct-dlg-body.is-phone button.plc-card .plc-bd { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; gap: 1px; padding: 26px 10px 9px; background: linear-gradient(0deg, rgb(8 10 16 / 0.94) 35%, rgb(8 10 16 / 0)); color: #f4efe4; }
 .s-city.ct-dlg-body.is-phone button.plc-card .plc-bd b { font: 400 16px/1.15 Kurale, Georgia, serif; color: #f4efe4; }
-.s-city.ct-dlg-body.is-phone button.plc-card .plc-bd small { font-size: 11px; color: #c4cbdc; }
+.s-city.ct-dlg-body.is-phone button.plc-card .plc-bd small { font-size: 12px; color: #c4cbdc; }
 .s-city.ct-dlg-body.is-phone .plc-new { min-height: 156px; border-radius: 18px; border-color: color-mix(in srgb, var(--cta) 30%, var(--line)); }
 .s-city.ct-dlg-body.is-phone .plc-new span { display: none; }
 .s-city.ct-dlg-body.is-phone .qd-foot { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 6px 12px 12px; border-top: 0; }
@@ -614,7 +618,7 @@
 .s-city .cs-q i { position: absolute; inset: 0; width: auto; height: auto; border: 0; border-radius: 0; color: hsl(var(--h) 80% 70%); }
 .s-city .cs-q span { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 7px; background: linear-gradient(0deg, rgb(8 10 16 / 0.92), rgb(8 10 16 / 0)); color: #f4efe4; }
 .s-city .cs-q b { font: 400 15px/1.15 Kurale, Georgia, serif; }
-.s-city .cs-q small { color: #c4cbdc; font-size: 11px; }
+.s-city .cs-q small { color: #c4cbdc; font-size: 12px; }
 .s-city .cs-menu { border-radius: 18px; }
 
 /* a scene on a phone: soft shapes, the picture first */

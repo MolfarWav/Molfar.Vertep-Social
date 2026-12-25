@@ -41,7 +41,8 @@ export function WalletChip({ you, labelOf, nameOf, onStop, stopping }: { you: Yo
     <span className="cs-chip cs-wallet" role="group" aria-label={t("city.wallet.label")}>
       <button type="button" className="cs-coins" title={t("city.log.title")} aria-label={`${coins(you.wallet)}. ${t("city.log.title")}`} onClick={() => go("you")}>
         <CoinIcon />
-        <b>{coins(you.wallet)}</b>
+        <b className="cs-w">{coins(you.wallet)}</b>
+        <b className="cs-n">{you.wallet}</b>
       </button>
       {b && <small>{doing}</small>}
       {b && (
@@ -92,6 +93,8 @@ export function PlaceActions({ p, you, fromDistrict, onYou }: { p: CityPlace; yo
       setAsking("");
     }
   };
+  // "you are not here" and "you are busy" stop the whole group: they are said once over it, in full colour
+  const whole = you ? (["busy", "away"] as const).find((r) => list.some((a) => blockedBy(p, a, you) === r)) : undefined;
   return (
     <div className="ct-who pd-acts" role="group" aria-label={t("city.actions")}>
       <h3>{t("city.actions")}</h3>
@@ -120,17 +123,18 @@ export function PlaceActions({ p, you, fromDistrict, onYou }: { p: CityPlace; yo
           })()}
         </div>
       )}
+      {whole && <span id="pd-why-all" className="pd-why-all" role="note">{t(`city.action.why.${whole}`)}</span>}
       {list.map((a) => {
         const why = you ? blockedBy(p, a, you) : "none";
         const off = why !== "";
         const label = labelOf(p.by, a);
         return (
-          <button key={a.id} type="button" className={`btn pd-act${a.kind === "work" ? " is-work" : ""}`} disabled={off || asking === a.id} aria-describedby={off ? `pd-why-${a.id}` : undefined} onClick={() => void run(a)}>
+          <button key={a.id} type="button" className={`btn pd-act${a.kind === "work" ? " is-work" : ""}`} disabled={off || asking === a.id} aria-describedby={off ? (why === whole ? "pd-why-all" : `pd-why-${a.id}`) : undefined} onClick={() => void run(a)}>
             <b>{label}</b>
             <span className="pd-act-meta">
               {t("city.action.min", { n: a.minutes })} {"\u00b7"} {coinWords(coinsText(a, you?.skills, you?.bag))}
             </span>
-            {off && why !== "none" && <span id={`pd-why-${a.id}`} className="pd-why">{why === "skill" && you ? whySkill(a, you) : t(`city.action.why.${why}`)}</span>}
+            {off && why !== whole && why !== "none" && <span id={`pd-why-${a.id}`} className="pd-why">{why === "skill" && you ? whySkill(a, you) : t(`city.action.why.${why}`)}</span>}
           </button>
         );
       })}

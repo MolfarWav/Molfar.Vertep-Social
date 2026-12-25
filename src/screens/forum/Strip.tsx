@@ -158,7 +158,7 @@ export function StripMenu({ data, onSwitch, onWriteNow, writing }: { data: Strip
     <div className="smenu" ref={box}>
       <button type="button" className={`btn smenu-b${warn ? " is-warn" : ""}`} aria-expanded={open} aria-haspopup="dialog" aria-label={label} title={label} onClick={() => setOpen((v) => !v)}>
         <Flower status={status} size={18} />
-        <span className="smenu-n">{data.posted}/{data.max}</span>
+        <span className="smenu-n">{t("forum.strip.countShort", { n: data.posted, max: data.max })}</span>
       </button>
       {open && (
         <div className="smenu-pop" role="dialog" aria-label={label}>
