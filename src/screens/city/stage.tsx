@@ -234,7 +234,7 @@ export function CityStage(p: StageProps) {
                   {q.mark && <span className="tl-mark" role="img" aria-label={t("city.tale.something")} title={t("city.tale.something")}><GlassIcon size={14} /></span>}
                   {q.fest && <span className="fe-mark" role="img" aria-label={q.fest} title={q.fest}><LanternIcon size={15} /></span>}
                   {q.mine && <span className="ve-mark" role="img" aria-label={t("city.venue.mine")} title={t("city.venue.mine")}><KeyIcon size={15} /></span>}
-                  {q.count > 0 && <span className="cs-cnt" title={q.homes ? t("city.stage.lit", { n: q.count }) : t("city.stage.here", { n: q.count })}>{q.count}</span>}
+                  {q.count > 0 && <span className="cs-cnt" title={q.homes ? t("city.stage.lit", { n: q.count }) : t("city.stage.here", { n: q.count })}><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5" /><path d="M3.5 21c0-4.7 3.8-7.5 8.5-7.5s8.5 2.8 8.5 7.5z" /></svg>{q.count}</span>}
                 </span>
                 <span className="cs-nm">{q.name}</span>
                 {faces.length > 0 && (

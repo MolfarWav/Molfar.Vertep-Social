@@ -154,7 +154,8 @@
 .s-city .cs-mk:focus-visible .cs-md { box-shadow: 0 0 0 4px color-mix(in srgb, var(--cta) 70%, transparent), 0 4px 12px rgb(0 0 0 / 0.5); }
 .s-city .cs-mk.on .cs-md { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 45%, transparent), 0 4px 12px rgb(0 0 0 / 0.5); }
 .s-city .cs-kind { position: absolute; right: -7px; bottom: -7px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--panel); color: var(--c); border: 1.5px solid var(--c); }
-.s-city .cs-cnt { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--accent); color: var(--onacc); border: 2px solid var(--base); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; box-sizing: border-box; }
+/* how many are here: neutral, because a red number means something new everywhere else */
+.s-city .cs-cnt { position: absolute; top: -8px; right: -12px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 34px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--panel); color: var(--ink); border: 1.5px solid var(--c); font-size: 12px; font-weight: 700; line-height: 1; box-sizing: border-box; }
 .s-city .cs-nm { max-width: 150px; padding: 2px 9px; border-radius: 8px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 92%, transparent); font-size: 12.5px; font-weight: 600; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
 .s-city .cs-faces { display: flex; }
 .s-city .cs-faces .av { margin-left: -7px; border: 2px solid var(--panel); box-sizing: content-box; }
