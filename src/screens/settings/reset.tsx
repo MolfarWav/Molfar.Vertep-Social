@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
+import { resetTown } from "@/screens/city/api";
 import { clearParts, effectiveParts, loadCounts, RESET_PARTS, WITH_PROFILES, type ResetCounts, type ResetPart } from "./reset-api";
 
 type Step = "pick" | "ask" | "busy" | "done";
@@ -105,6 +106,47 @@ export function ResetRows() {
           </div>
         </div>
       )}
+      <TownReset />
     </div>
+  );
+}
+
+/** The stock town again: the user's own places and quarters go. It asks once, and Social reloads so the map shows the new town. */
+function TownReset() {
+  const t = useT();
+  const [step, setStep] = useState<Step>("pick");
+  const [problem, setProblem] = useState("");
+  const run = async () => {
+    setStep("busy");
+    setProblem("");
+    try {
+      await resetTown();
+      setStep("done");
+      if (!PREVIEW) window.setTimeout(() => window.location.reload(), 1500);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e));
+      setStep("ask");
+    }
+  };
+  return (
+    <section className="reset-town" aria-label={t("shell.city")}>
+      <b>{t("shell.city")}</b>
+      <span className="k">{t(step === "done" ? "settings.reset.town.done" : "settings.reset.town.hint")}</span>
+      {step === "pick" && (
+        <div className="reset-actions">
+          <button type="button" className="btn reset-danger" onClick={() => setStep("ask")}>{t("city.restore")}</button>
+        </div>
+      )}
+      {(step === "ask" || step === "busy") && (
+        <div className="reset-ask" role="alert">
+          <span>{t("city.restore.ask")}</span>
+          {problem && <span className="reset-problem">{t("settings.reset.failed", { message: problem })}</span>}
+          <div className="reset-actions">
+            <button type="button" className="btn reset-danger" disabled={step === "busy"} onClick={() => void run()}>{t("city.restore.yes")}</button>
+            <button type="button" className="btn" disabled={step === "busy"} onClick={() => setStep("pick")}>{t("settings.reset.keep")}</button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

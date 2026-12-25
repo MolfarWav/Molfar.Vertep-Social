@@ -219,6 +219,7 @@
 .s-settings .reset-ask { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
 .s-settings .reset-problem { color: var(--bad); }
 .s-settings .reset-note { font-size: 13px; }
+.s-settings .reset-town { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
 .s-settings.is-phone .reset-row { min-height: 44px; }
 .s-settings.is-phone .reset-row .cb { width: 24px; height: 24px; margin-top: 0; }
 .s-settings.is-phone .reset .btn { height: 44px; }
