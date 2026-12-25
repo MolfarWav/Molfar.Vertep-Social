@@ -3,6 +3,7 @@
 // The route lives in `history.state` under one key and is checked before it is used (a state can come from anywhere).
 // In a frame where the history is not writable (a sandbox without it) nothing is pushed and the in-page links still work.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LAYER_KEY, ROUTE_MARK, depthOf } from "./back-layers";
 
 const KEY = "socialForumRoute";
 
@@ -18,7 +19,8 @@ export function routeFromState<R>(state: unknown, valid: (r: unknown) => r is R)
 /** Writes the route as a new entry (or over the current one); false when the browser refused. */
 export function writeRoute<R>(win: Win, route: R, replace: boolean): boolean {
   try {
-    const state = { [KEY]: route };
+    // the layers of a phone's Back button (back-layers.ts) are counted in the same state: a route keeps their number
+    const state = { [KEY]: route, [LAYER_KEY]: depthOf(win.history.state), [ROUTE_MARK]: true };
     if (replace) win.history.replaceState(state, "");
     else win.history.pushState(state, "");
     return true;

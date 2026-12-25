@@ -5,6 +5,7 @@ import { Flower } from "@/components/Flower";
 import { currentLang, useT } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
 import { scenePicture } from "@/mock/cast-art";
+import { useBackLayer } from "@/lib/back-layers";
 import { useIsPhone } from "@/lib/use-phone";
 import { CONTACTS, LOGS, type Contact, type LogItem } from "@/mock/messenger";
 import type { Status } from "@/mock/status";
@@ -119,6 +120,7 @@ export function Messenger() {
   const [query, setQuery] = useState(pv.state === "nohits" ? NOHITS_QUERY : "");
   const [sel, setSel] = useState(() => (PREVIEW ? (pv.state === "offline" ? "horpyna" : pv.view === "chat" ? "pereles" : "mavka") : ""));
   const [open, setOpen] = useState(() => pv.view === "chat" || pv.view === "club" || pv.view === "room"); // phone: is the chat screen showing
+  useBackLayer(phone && open, () => setOpen(false), 1);
   const [searchOpen, setSearchOpen] = useState(() => pv.state === "nohits"); // phone: the search row
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [sides, setSides] = useState<Sides>(loadSides); // desktop: the list and the card fold away

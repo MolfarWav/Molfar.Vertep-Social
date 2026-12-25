@@ -706,6 +706,7 @@ export function City() {
           hue={current === "" ? undefined : `hsl(${kindHue(isHomes ? "homes" : (currentDistrict?.kind ?? "custom"))} 80% 62%)`}
           sheet={phone}
           onClose={closeQuarter}
+          onBack={() => (editor ? setEditor(null) : open && isQuarter ? setOpen("") : closeQuarter())}
           title={
             <>
               {current !== "" && <span className="qd-hi" style={{ "--h": kindHue(isHomes ? "homes" : (currentDistrict?.kind ?? "custom")) } as CSSProperties}><KindIcon kind={isHomes ? "homes" : (currentDistrict?.kind ?? "custom")} size={20} /></span>}

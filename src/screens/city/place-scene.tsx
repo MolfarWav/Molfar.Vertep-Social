@@ -17,6 +17,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Avatar, themColor } from "@/components/Avatar";
 import { useEmoji } from "@/emoji/use-emoji";
 import { useT } from "@/i18n/index";
+import { useBackLayer } from "@/lib/back-layers";
+import { useNav } from "@/shell/nav";
 import { clock } from "@/screens/messenger/real";
 import { exprFor } from "@/screens/messenger/scene-rules";
 import { kindInUse, stageUrl } from "@/screens/profiles/art";
@@ -174,6 +176,9 @@ export function PlaceScene({ sceneId, place, quarter, picture, lit, part, phone,
     if (!scene || ended) onExit();
     else setLeaving(true);
   };
+  const { tab: shown } = useNav();
+  // only while the City shows: a phone keeps the scene mounted under the pages opened from it
+  useBackLayer(phone && shown === "city", () => (leaving ? setLeaving(false) : askLeave()), 1);
   const finish = async () => {
     setEndFailed(false);
     if (await st.end()) setLeaving(false);

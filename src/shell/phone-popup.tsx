@@ -3,6 +3,8 @@
 // dimmed and says "coming later". Esc, a press outside or the Phone button puts it away.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useT } from "@/i18n/index";
+import { useBackLayer } from "@/lib/back-layers";
+import { useIsPhone } from "@/lib/use-phone";
 import { RailIcon, TabIcon } from "@/shell/icons";
 import { useNav, type Tab } from "@/shell/nav";
 import { PHONE_APPS, type PhoneApp } from "@/shell/phone-apps";
@@ -33,6 +35,7 @@ export function PhonePopup({ onClose, go, badgeOf }: { onClose: () => void; go: 
   const { openCalendar, openVenue } = useNav();
   const box = useRef<HTMLElement>(null);
   const [time, setTime] = useState(clock);
+  useBackLayer(useIsPhone(), onClose, 3);
   useEffect(() => {
     const id = window.setInterval(() => setTime(clock()), 20_000);
     return () => window.clearInterval(id);

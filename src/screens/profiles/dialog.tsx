@@ -7,18 +7,21 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/i18n/index";
+import { useBackLayer } from "@/lib/back-layers";
+import { useIsPhone } from "@/lib/use-phone";
 import { attachPopupWindow, type PopupWindow } from "@/lib/popup-window";
 
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
-export function Dialog({ title, width = 620, sheet = false, memo, cross, hue, onClose, children }: { title: ReactNode; width?: number; sheet?: boolean; /** The colour of the title strip (a CSS colour); default the theme accent. */ hue?: string; /** The name its place and size are remembered by, when the title changes (default: the title). */ memo?: string; /** A close cross at the end of the title. Default: shown when the dialog is a window (desktop); pass false when the title brings its own. */ cross?: boolean; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, width = 620, sheet = false, memo, cross, hue, onClose, onBack, children }: { title: ReactNode; width?: number; sheet?: boolean; /** The colour of the title strip (a CSS colour); default the theme accent. */ hue?: string; /** The name its place and size are remembered by, when the title changes (default: the title). */ memo?: string; /** A close cross at the end of the title. Default: shown when the dialog is a window (desktop); pass false when the title brings its own. */ cross?: boolean; onClose: () => void; /** A phone's Back inside a window with steps: one step back; default `onClose`. */ onBack?: () => void; children: ReactNode }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
   }, [onClose]);
+  useBackLayer(useIsPhone(), onBack ?? onClose, 3);
 
   // on a desktop the dialog is a window: its title drags it, its edges resize it, a side or the top of the screen snaps it
   const t = useT();

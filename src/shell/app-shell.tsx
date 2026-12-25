@@ -4,6 +4,7 @@ import { PhonePopup } from "@/shell/phone-popup";
 import { inPhone, PHONE_BAR, phoneBadge } from "@/shell/phone-apps";
 import { Logo } from "@/components/Logo";
 import { useT } from "@/i18n/index";
+import { useBackLayer } from "@/lib/back-layers";
 import { useIsPhone } from "@/lib/use-phone";
 import { NavProvider, sceneAllows, useNav, type Tab } from "@/shell/nav";
 import { RailIcon, TabIcon } from "@/shell/icons";
@@ -52,6 +53,9 @@ function Chrome() {
     const id = window.setTimeout(() => setToldShut(false), 3500);
     return () => window.clearTimeout(id);
   }, [refused]);
+  // a phone's Back: from any page to the City, from a page opened in More back to More; only the City lets it leave the app
+  const parent: Tab = tab === "more" || PHONE_BAR.includes(tab) || inPhone(tab) ? "city" : "more";
+  useBackLayer(phone && tab !== "city", () => go(parent));
   useBadgePoll();
   useImageWorker();
   useEffect(ensureYou, []);
