@@ -10,7 +10,7 @@ export function flagsOf(s: SettingsMock, g: FoldGroup): boolean[] {
     case "forum":
       return [s.autonomous];
     case "messenger":
-      return [s.messengerFirst, s.messengerInvites, s.messengerPromises, s.messengerSummary, s.messengerRecall, s.messengerPlace, s.factsShare];
+      return [s.messengerFirst, s.messengerInvites, s.messengerPromises, s.messengerSummary, s.messengerRecall, s.messengerPlace, s.factsShare, s.factsLearn];
     case "life":
       return [s.life.on];
     case "lore":
