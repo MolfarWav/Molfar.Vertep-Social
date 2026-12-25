@@ -15,10 +15,10 @@ export function useLeaveAsk(dirty: boolean, onClose: () => void, onSave?: () => 
         <div className="pf-body">
           <p>{t("profiles.unsaved.typed")}</p>
         </div>
-        <div className="pf-foot">
+        <div className="pf-foot stack">
           <span className="grow" />
-          <button type="button" className="btn" onClick={onClose}>{t(onSave ? "profiles.unsaved.discard" : "profiles.unsaved.close")}</button>
-          <button type="button" className={onSave ? "btn" : "btn cta"} onClick={stay}>{t("profiles.unsaved.stay")}</button>
+          <button type="button" className="btn cancel" onClick={onClose}>{t(onSave ? "profiles.unsaved.discard" : "profiles.unsaved.close")}</button>
+          <button type="button" className={onSave ? "btn home" : "btn cta"} onClick={stay}>{t("profiles.unsaved.stay")}</button>
           {onSave && <button type="button" className="btn cta" onClick={() => { stay(); onSave(); }}>{t("profiles.save.save")}</button>}
         </div>
       </Dialog>

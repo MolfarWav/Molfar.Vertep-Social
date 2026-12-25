@@ -114,7 +114,8 @@ export function StatusesTab({ form, set, name }: TabProps) {
                             aria-label={t("profiles.status.cellLabel", { day: t(dk), band, status: t(`profiles.status.${s}`) })}
                             onClick={() => paint(r, d)}
                           >
-                            {t(`profiles.status.${s}`).toLowerCase()}
+                            <span className="cell-w">{t(`profiles.status.${s}`).toLowerCase()}</span>
+                            <span className="cell-f" aria-hidden="true"><Flower status={s} size={20} /></span>
                             {isNow && <span className="now">{t("profiles.status.now")}</span>}
                           </button>
                         );

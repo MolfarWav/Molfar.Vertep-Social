@@ -175,7 +175,11 @@
 .s-profiles.is-phone .hab .x { width: 44px; height: 44px; }
 .s-profiles.is-phone .hab { min-height: 44px; }
 .s-profiles.is-phone .cols, .s-profiles.is-phone .grid2 { grid-template-columns: minmax(0, 1fr); }
-.s-profiles.is-phone .grid-scroll .grid { min-width: 640px; }
+/* a phone's cell is too narrow for the word: the status flower stands for it (the brushes above name each one) */
+.s-profiles .cell-f { display: none; }
+.s-profiles.is-phone .cell-w { display: none; }
+.s-profiles.is-phone .cell-f { display: grid; }
+.s-profiles.is-phone .grid-scroll .grid { grid-template-columns: 48px repeat(7, minmax(38px, 1fr)); gap: 3px; }
 .s-profiles.is-phone .post { grid-template-columns: 110px minmax(0, 1fr); }
 .s-profiles.is-phone .pg .tab-stack, .s-profiles.is-phone .pg .cols { padding-top: 0; }
 
@@ -308,7 +312,7 @@
 }
 @media (max-width: 767px) {
   .s-profiles .choice { min-height: 56px; }
-  .s-profiles .seg.full button { height: 44px; }
+  .s-profiles .seg.full button, .s-profiles .seg button, .s-profiles .seg.seg-small button, .s-profiles .ro-bar .seg button, .s-profiles .pm-phone-switch .seg button { height: 44px; }
   .s-profiles .dtabs .pill { height: 44px; }
   .s-profiles .fill-btn { height: 44px; align-self: flex-start; }
   .s-profiles .fill-phone .linkbtn { min-height: 44px; }
@@ -716,7 +720,7 @@
 .s-profiles.is-phone .secpage { flex-direction: column; }
 .s-profiles.is-phone .secnav { width: auto; flex-direction: row; gap: 4px; padding: 6px 10px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); background: var(--base); flex: none; }
 .s-profiles.is-phone .secnav-i { flex: none; padding: 6px; gap: 8px; }
-.s-profiles.is-phone .secnav-i:not(.on) .secnav-t { display: none; }
+.s-profiles .secnav-t { white-space: nowrap; }
 .s-profiles.is-phone .secbody { padding: 14px 12px; }
 
 /* section pages: Voice and Statuses (#369) */
@@ -940,6 +944,13 @@
 .s-profiles .sc-chead h2 { margin: 0; font: 400 20px Kurale, Georgia, serif; color: var(--tt); white-space: nowrap; }
 .s-profiles .sc-jumps { flex: 1; display: flex; gap: 4px; justify-content: flex-end; min-width: 0; }
 .s-profiles .sc-jb { width: 38px; height: 38px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; flex: none; }
+/* room for the names only on a wide card; elsewhere the tooltip and the open card's title name them */
+.s-profiles .sc-jb span { display: none; }
+.s-profiles .sc-card { container-type: inline-size; }
+@container (min-width: 860px) {
+  .s-profiles .sc-jb { width: auto; height: auto; min-width: 58px; padding: 4px 7px; gap: 1px; font: 12px/1.25 Inter, "Inter Variable", system-ui, sans-serif; }
+  .s-profiles .sc-jb span { display: block; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .s-profiles .sc-jb:hover { color: var(--tt); background: color-mix(in srgb, var(--tn) 12%, transparent); }
 .s-profiles .sc-jb.on { color: var(--tt); border-color: var(--tn); background: color-mix(in srgb, var(--tn) 18%, var(--panel)); }
 .s-profiles .sc-jb:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
