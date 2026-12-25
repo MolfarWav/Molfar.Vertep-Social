@@ -125,7 +125,7 @@ export function TimeRange({ from, to, onFrom, onTo }: { from: string; to: string
   const t = useT();
   return (
     <div className="stp time">
-      <select className="tm first" aria-label={t("settings.quiet.from")} value={from} onChange={(e) => onFrom(e.target.value)}>
+      <select className="tm tm-from" aria-label={t("settings.quiet.from")} value={from} onChange={(e) => onFrom(e.target.value)}>
         {TIME_OPTIONS.map((v) => (
           <option key={v} value={v}>
             {v}
@@ -135,7 +135,7 @@ export function TimeRange({ from, to, onFrom, onTo }: { from: string; to: string
       <span className="b" aria-hidden="true">
         –
       </span>
-      <select className="tm last" aria-label={t("settings.quiet.to")} value={to} onChange={(e) => onTo(e.target.value)}>
+      <select className="tm tm-to" aria-label={t("settings.quiet.to")} value={to} onChange={(e) => onTo(e.target.value)}>
         {TIME_OPTIONS.map((v) => (
           <option key={v} value={v}>
             {v}

@@ -69,10 +69,10 @@
 .s-settings .stp button.b:disabled { opacity: 0.35; cursor: default; }
 .s-settings .stp .v { height: 38px; min-width: 48px; display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--ink); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 .s-settings .stp .tm { height: 38px; min-width: 52px; padding: 0 8px; border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); background: transparent; color: var(--ink); font: 600 14px Inter, system-ui, sans-serif; text-align: center; text-align-last: center; appearance: none; -webkit-appearance: none; border-radius: 0; }
-.s-settings .stp .tm.first { border-left: 0; }
-.s-settings .stp .tm.last { border-right: 0; }
+.s-settings .stp .tm-from { border-left: 0; }
+.s-settings .stp .tm-to { border-right: 0; }
 .s-settings .stp.time .b { min-width: 38px; padding: 0; }
-.s-settings .stp .tm.first, .s-settings .stp .tm.last { min-width: 48px; padding: 0; }
+.s-settings .stp .tm-from, .s-settings .stp .tm-to { min-width: 48px; padding: 0; }
 
 /* model select: a box with the current value and a ▾ */
 .s-settings .sel { height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--base); color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 240px; }
@@ -234,7 +234,7 @@
 .s-settings .st-tile .st-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .s-settings .st-tile .st-t b { font-weight: 600; font-size: 15px; }
 .s-settings .st-tile .st-t .k { color: var(--muted); font-size: 12.5px; }
-.s-settings .st-tile .st-state { flex: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--base); color: var(--ink); font-size: 12px; white-space: nowrap; }
+.s-settings .st-tile .st-state { align-self: flex-start; margin-top: 4px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--base); color: var(--ink); font-size: 12px; white-space: nowrap; }
 .s-settings .st-tile .go { flex: none; color: var(--muted); font-size: 20px; line-height: 1; }
 /* the block inside its window: the dialog's own scroll, not the page's */
 .s-settings.sd { display: block; flex: 1 1 auto; min-height: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; }

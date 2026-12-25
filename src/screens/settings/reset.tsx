@@ -131,7 +131,7 @@ function TownReset() {
   return (
     <section className="reset-town" aria-label={t("shell.city")}>
       <b>{t("shell.city")}</b>
-      <span className="k">{t(step === "done" ? "settings.reset.town.done" : "settings.reset.town.hint")}</span>
+      {(step === "pick" || step === "done") && <span className="k">{t(step === "done" ? "settings.reset.town.done" : "settings.reset.town.hint")}</span>}
       {step === "pick" && (
         <div className="reset-actions">
           <button type="button" className="btn reset-danger" onClick={() => setStep("ask")}>{t("city.restore")}</button>

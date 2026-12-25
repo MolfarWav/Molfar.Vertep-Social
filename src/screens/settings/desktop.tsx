@@ -213,8 +213,8 @@ export function DesktopSettings({ s, set, choices, error }: { s: SettingsMock; s
             <span className="st-t">
               <b>{t(`settings.section.${g}` as never).split(":")[0]}</b>
               <span className="k">{t(`settings.tile.${g}` as never)}</span>
+              {state(g) && <span className="st-state">{state(g)}</span>}
             </span>
-            {state(g) && <span className="st-state">{state(g)}</span>}
             <span className="go" aria-hidden="true">›</span>
           </button>
         ))}
