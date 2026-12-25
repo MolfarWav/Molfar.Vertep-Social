@@ -40,6 +40,11 @@
 
 /* the entry dialog */
 .s-lore.lo-form { flex: none; flex-direction: column; gap: 14px; padding: 16px 18px 18px; overflow: auto; background: transparent; }
+/* the fields scroll, Save stays in sight under them */
+.s-lore.lo-form:has(> .lo-form-body) { display: flex; flex: 0 1 auto; min-height: 0; gap: 0; padding: 0; overflow: hidden; }
+.s-lore .lo-form-body { display: flex; flex-direction: column; gap: 14px; flex: 1 1 auto; min-height: 0; padding: 16px 18px; overflow-y: auto; }
+.s-lore .lo-form-foot { display: flex; flex-direction: column; gap: 10px; flex: none; padding: 12px 18px; border-top: 1px solid var(--line); }
+.s-lore .lo-btns .grow { flex: 1; }
 .s-lore .lo-in { margin-left: 10px; color: var(--muted); font-weight: 400; font-size: 12px; }
 .s-lore .lo-two { display: grid; grid-template-columns: 1fr 180px; gap: 12px; }
 .s-lore.is-phone .lo-two { grid-template-columns: 1fr; }

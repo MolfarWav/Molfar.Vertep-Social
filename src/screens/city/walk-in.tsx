@@ -6,6 +6,7 @@ import { useState, type CSSProperties } from "react";
 import { Avatar } from "@/components/Avatar";
 import { useT } from "@/i18n/index";
 import { Dialog } from "../profiles/dialog";
+import { useLeaveAsk } from "../profiles/leave-ask";
 import type { CityPerson } from "./api";
 import { ClockIcon, LockIcon } from "./scenes";
 import { MAX_IN_SCENE, defaultCast, toggleCast, vibesOpen, type Vibe } from "./scene-rules";
@@ -53,6 +54,7 @@ export function WalkInDialog({ name, icon, picture, hue, open, note, people, pho
   const mood: Vibe | "" = vibe && vibesOpen(going).includes(vibe) ? vibe : "";
   const ownOk = mode === "write" || script.trim().length >= SCRIPT_MIN;
   const can = !busy && cast.length >= (watch ? 2 : 1) && ownOk;
+  const leaving = useLeaveAsk((mode === "own" ? script : wish).trim() !== "", onClose);
   const go = async () => {
     if (!can) return;
     setBusy(true);
@@ -66,7 +68,7 @@ export function WalkInDialog({ name, icon, picture, hue, open, note, people, pho
   };
   const who = t(guests ? "city.apt.guests" : watch ? "city.wi.watch.who" : "city.scene.with", { n: MAX_IN_SCENE });
   return (
-    <Dialog title={t(watch ? "city.wi.watch.title" : "city.wi.title", { name })} hue={`hsl(${hue} 80% 62%)`} width={640} sheet={phone} onClose={busy ? () => undefined : onClose}>
+    <Dialog title={t(watch ? "city.wi.watch.title" : "city.wi.title", { name })} hue={`hsl(${hue} 80% 62%)`} width={640} sheet={phone} onClose={busy ? () => undefined : leaving.close}>
       <form className={`s-city wi ${phone ? "is-phone" : "is-desk"}`} style={{ "--h": hue } as CSSProperties} onSubmit={(e) => { e.preventDefault(); void go(); }}>
         <div className="wi-body">
           <div className="wi-hero" style={picture ? ({ "--bd": `url("${picture}")` } as CSSProperties) : undefined}>
@@ -123,6 +125,7 @@ export function WalkInDialog({ name, icon, picture, hue, open, note, people, pho
           <button type="submit" className="btn cta" disabled={!can}>{busy ? t("city.scene.starting") : t("city.wi.start")}</button>
         </div>
       </form>
+      {leaving.ask}
     </Dialog>
   );
 }
