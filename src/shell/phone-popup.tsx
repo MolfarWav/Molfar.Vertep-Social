@@ -92,7 +92,7 @@ export function PhonePopup({ onClose, go, badgeOf }: { onClose: () => void; go: 
                 onClick={() => open(app)}
               >
                 <i><AppIcon app={app} /></i>
-                <span className="phone-lab">{label}</span>
+                <span className="phone-lab">{label}{!app.tab && <small>{t("shell.soon")}</small>}</span>
                 {n > 0 && <span className="ri-badge phone-badge">{n}</span>}
               </button>
             );

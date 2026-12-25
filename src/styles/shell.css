@@ -72,7 +72,9 @@
 .soc .phone-app:hover i { background: color-mix(in srgb, var(--h) 32%, rgb(255 255 255 / 0.06)); transform: translateY(-1px); }
 .soc .phone-app:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
 .soc .phone-lab { max-width: 100%; text-align: center; overflow-wrap: anywhere; font-weight: 500; }
-.soc .phone-app.is-soon { opacity: 0.5; cursor: default; }
+.soc .phone-app.is-soon { cursor: default; }
+.soc .phone-app.is-soon i { opacity: 0.45; }
+.soc .phone-lab small { display: block; font-size: 12px; font-weight: 400; opacity: 0.8; }
 .soc .phone-app.is-soon:hover i { background: color-mix(in srgb, var(--h) 20%, rgb(255 255 255 / 0.04)); transform: none; }
 .soc .phone-badge { top: 0; right: 10px; }
 .soc .phone-home { flex: none; display: grid; place-items: center; height: 30px; border: 0; background: none; cursor: pointer; }
