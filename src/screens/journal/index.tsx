@@ -4,7 +4,7 @@
 // Preview parameters (`?screen=journal&...`): state=empty, write=1 (the form is open).
 import "../profiles/profiles.css";
 import "./journal.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Seg } from "../profiles/ui";
 import { useLangPref, useT } from "@/i18n/index";
@@ -193,6 +193,36 @@ function Comments({ p, name, when, onCount }: { p: JournalPost; name: string; wh
   );
 }
 
+/** What is done with a post now and then, behind "…". */
+function PostMenu({ items }: { items: { label: string; bad?: boolean; run: () => void }[] }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    box.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const away = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  return (
+    <div className="jr-more" ref={box} onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); } }}>
+      <button type="button" className="btn jr-dots" aria-haspopup="menu" aria-expanded={open} aria-label={t("journal.actions")} title={t("journal.actions")} onClick={() => setOpen(!open)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="18.5" cy="12" r="1.8" /></svg>
+      </button>
+      {open && (
+        <div className="jr-menu" role="menu" aria-label={t("journal.actions")}>
+          {items.map((x) => (
+            <button key={x.label} type="button" role="menuitem" className={x.bad ? "is-bad" : ""} onClick={() => { setOpen(false); x.run(); }}>{x.label}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Post({ p, name, when, whenOf, onChanged, onRemoved, onFollow }: { p: JournalPost; name: string; when: string; whenOf: (ms: number) => string; onChanged: (p: JournalPost) => void; onRemoved: (id: string) => void; onFollow: (owner: string, on: boolean) => void }) {
   const t = useT();
   const placeName = usePlaceName();
@@ -248,6 +278,9 @@ function Post({ p, name, when, whenOf, onChanged, onRemoved, onFollow }: { p: Jo
           <b>{name}</b>
           <span className="k">{when}{p.fromStory ? ` · ${t("journal.fromStory")}` : ""}{p.mood ? ` · ${p.mood}` : ""}{p.place ? ` · ${t("journal.at", { place: placeName(p.place) })}` : ""}{p.visible !== "all" ? ` · ${t(p.visible === "me" ? "journal.visible.me" : "journal.visible.friends")}` : ""}</span>
         </div>
+        {!p.mine && (
+          <button type="button" className={`jr-follow${p.following ? " on" : ""}`} aria-pressed={!!p.following} onClick={() => void follow()}>{t(p.following ? "journal.following" : "journal.follow")}{p.following && <span aria-hidden="true">✓</span>}</button>
+        )}
       </div>
       {p.title && <h2 className="jr-pt">{p.title}</h2>}
       {p.text && <p className="jr-text">{p.text}</p>}
@@ -272,12 +305,12 @@ function Post({ p, name, when, whenOf, onChanged, onRemoved, onFollow }: { p: Jo
             {t("journal.comments.n", { n: p.comments ?? 0 })}
             {(p.fresh ?? 0) > 0 && <span className="jr-new">{t("journal.comments.new", { n: p.fresh ?? 0 })}</span>}
           </button>
-          {p.mine && <button type="button" className="btn" onClick={() => setEditing(true)}>{t("journal.edit")}</button>}
-          {!p.mine && (
-            <button type="button" className="btn" aria-pressed={!!p.following} onClick={() => void follow()}>{t(p.following ? "journal.following" : "journal.follow")}</button>
-          )}
-          {!p.mine && <button type="button" className="btn" onClick={() => void hide()}>{t(p.visible === "me" ? "journal.unhide" : "journal.hide")}</button>}
-          <button type="button" className="btn" onClick={() => setAsking(true)}>{t("journal.remove")}</button>
+          <PostMenu
+            items={[
+              p.mine ? { label: t("journal.edit"), run: () => setEditing(true) } : { label: t(p.visible === "me" ? "journal.unhide" : "journal.hide"), run: () => void hide() },
+              { label: t("journal.remove"), bad: true, run: () => setAsking(true) },
+            ]}
+          />
         </div>
       )}
       {talk && <Comments p={p} name={name} when={whenOf} onCount={(n) => onChanged({ ...p, comments: n })} />}
