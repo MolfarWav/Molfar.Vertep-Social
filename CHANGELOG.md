@@ -5,6 +5,8 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.25.1 (2026-12-26)
+
 One look for the whole app. Nothing to migrate.
 
 - Changed: **what is picked looks the same everywhere:** a light fill and a border in the colour of its section. A switch that is on is no longer red like a warning.
