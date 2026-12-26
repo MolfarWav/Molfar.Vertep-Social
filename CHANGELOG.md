@@ -5,6 +5,10 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.24.2 (2026-12-26)
+
+- Changed: the guide in the other twelve languages is up to date. Since 0.24.0 most of its pages showed the English text there.
+
 ## 0.24.1 (2026-12-26)
 
 The City after a look at every screen: easier to read, harder to lose your text in, and Back works on a phone. Nothing to migrate.

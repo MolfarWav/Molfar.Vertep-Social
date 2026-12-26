@@ -1,21 +1,25 @@
-<!-- source: c9f764259928 -->
-# Social: Je profiel
+<!-- source: 4705c5cf20c6 -->
+# Social: Jouw profiel
 
-Je profiel vertelt de personages wie je bent. Het is geen personage: het heeft geen chat, geen schema en verschijnt nooit in de contactenlijst of op het forum. Open het met je naam rechtsboven (op een telefoon: de tegel "Your profile" onder "More").
+Jouw profiel vertelt de personages wie je bent. Het is geen personage: het heeft geen chat, geen schema en het verschijnt nooit in de contactenlijst of op het forum. Open het met je naam rechtsboven (op een telefoon: de tegel "Jouw profiel" op "Meer").
 
 ## Persona's
 
-Je kunt een paar persona's bewaren, bijvoorbeeld één voor elke manier waarop je aangesproken wilt worden. Elk heeft een afbeelding, een naam en een korte About. Eén persona is actief (gemarkeerd met "Active"). In de messenger krijgt een personage de naam van de actieve persona en de About te horen, en verder niets over jou. Elke persona heeft zijn eigen chat met elk personage, met zijn eigen geschiedenis en geheugennootitie: wanneer je van actieve persona wisselt, toont de Messenger de chats van die persona (de chatkop zegt "as <name>" zodra je er meer dan één hebt). Een personage schrijft alleen als eerste naar de actieve persona, en antwoordt op een bericht dat je in welke chat dan ook hebt gestuurd, zelfs nadat je bent gewisseld. Het forum leest het niet. Zonder persona noemen personages je "the user".
+Je kunt een paar persona's bewaren, bijvoorbeeld één voor elke manier waarop je aangesproken wilt worden. Elk heeft een foto, een naam en een korte About. Eén persona is actief (gemarkeerd met "Actief"). In de messenger krijgt een personage de naam van de actieve persona en de About daarvan te horen, en niets anders over jou. Elke persona heeft zijn eigen chat met elk personage, met zijn eigen geschiedenis en geheugennoot: als je van actieve persona wisselt, toont de Messenger de chats van die persona (de chatkop zegt "as <name>" zodra je er meer dan één hebt). Een personage schrijft alleen als eerste naar de actieve persona, en antwoordt op een bericht dat je in welke chat dan ook hebt gestuurd, ook nadat je bent gewisseld. Het forum leest het niet. Zonder persona noemen personages je "the user".
 
-- Kies een persona in de rij bovenaan om die te bewerken. Verander de naam of de About en druk op "Save"; "Cancel" gooit de bewerking weg. Een niet-opgeslagen bewerking blijft bewaard terwijl je naar een andere persona of een ander tabblad kijkt, maar niet nadat de app is gesloten.
+- Kies een persona in de rij bovenaan om hem te bewerken. Wijzig de naam of de About en druk op "Opslaan"; "Annuleren" gooit de bewerking weg. Een niet-opgeslagen bewerking blijft bewaard terwijl je naar een andere persona of een ander tabblad kijkt, maar niet nadat de app is gesloten.
 - "Make active" in de editor schakelt over naar de persona die je bekijkt.
-- De afbeeldingsknop tekent een portret met een beeldmodel, zoals bij een profiel (zie [[profiles]]).
-- "Delete persona" verwijdert die uit Social, samen met de chats en wat de personages ervan onthouden. Een persona in Roleplay wordt nooit aangeraakt. Als de actieve wordt verwijderd, neemt de volgende zijn plaats in.
+- De fotoknop tekent een portret met een beeldmodel, zoals voor een profiel (zie [[profiles]]).
+- "Persona verwijderen" haalt hem uit Social, samen met zijn chats en wat de personages van hem onthouden. Een persona in Roleplay wordt nooit aangeraakt. Als de actieve wordt verwijderd, neemt de volgende zijn plaats in.
 
-## Hoe je er van buitenaf uitziet
+## Jouw stadsleven
 
-Onder een opgeslagen persona toont "How you look from outside" wat de personages ervan vinden: hoeveel van hen die hebben ontmoet, wie warm of vriendelijk is, wie koel, en een oordeel van één regel (goed bevonden, koel onthaal, gemengd, of nog niet bekend). Het wordt gelezen uit hoe elk personage over de persona denkt (de personenlijst op het Life-tabblad van elk profiel), volgens regels, zonder modelaanroep, en alleen jij ziet het. Het verandert terwijl je praat en post.
+Voor de actieve persona toont Jouw profiel ook zijn leven in de stad (zie [[city]]): de knop **Vaardigheden** naast de foto, de kaart van zijn appartement (druk erop om het appartement te openen), en zijn munten met de laatste regels van de dag. Op een breed venster staan deze rechts van de persona. Een persona die niet actief is, toont er niets van.
 
-## Er een toevoegen
+## Hoe je van buiten overkomt
 
-"Add" biedt twee manieren. **Write a new one** opent een blanco persona; er is een naam nodig voordat die kan worden opgeslagen. **Import from Roleplay** toont de persona's die Roleplay heeft; druk op "Add" naast een ervan. Social neemt de naam en de afbeelding over (de avatar van de persona, anders het portret dat je voor die naam hebt ingesteld op het Soul-tabblad van Roleplay), en het importmodel (Settings, Models) schrijft een korte About op basis van de beschrijving, titel, voornaamwoorden en het profiel van de persona, zoals het dat voor personages doet: derde persoon, een paar zinnen, geen {{user}}-macro's, geen seksuele details of geheimen. Dit is één modelaanroep, en die gebeurt één keer: latere bewerkingen in Roleplay volgen niet. Als het model faalt, wordt er niets toegevoegd en zegt het dialoogvenster waarom, zodat je het opnieuw kunt proberen. Een persona die al is binnengehaald, is gemarkeerd met "Already here". Voor het lezen van Roleplay is je toestemming nodig, die je één keer geeft op Home (zie [[settings]]); zonder die toestemming zegt het dialoogvenster dat en vertelt het waar je het kunt toestaan.
+Onder een opgeslagen persona toont "Hoe je van buiten overkomt" wat de personages van hem vinden: hoeveel van hen hem hebben ontmoet, wie warm of vriendelijk is, wie koel, en een oordeel in één regel (graag gezien, koele ontvangst, gemengd, of nog niet bekend). Het wordt gelezen uit hoe elk personage over de persona voelt (de mensenlijst op het Life-tabblad van elk profiel), volgens regels, zonder modelaanroep, en alleen jij ziet het. Het verandert terwijl je praat en post.
+
+## Eentje toevoegen
+
+"Toevoegen" biedt twee manieren. **Een nieuwe schrijven** opent een lege persona; die heeft een naam nodig voordat hij kan worden opgeslagen. **Importeren uit Roleplay** toont de persona's die Roleplay heeft; druk op "Toevoegen" naast een ervan. Social neemt zijn naam en zijn foto over (de avatar van de persona, anders het portret dat je voor die naam hebt ingesteld in het Soul-tabblad van Roleplay), en het importmodel (Instellingen, Models) schrijft een korte About uit de beschrijving, titel, voornaamwoorden en het profiel van de persona, zoals het dat voor personages doet: derde persoon, een paar zinnen, geen {{user}}-macros, geen seksuele details of geheimen. Dit is één modelaanroep, en die gebeurt één keer: latere bewerkingen in Roleplay volgen niet. Als het model faalt, wordt er niets toegevoegd en zegt het venster waarom, zodat je het opnieuw kunt proberen. Een persona die al is binnengehaald, is gemarkeerd met "Al hier". Roleplay lezen vereist je toestemming, die je één keer geeft op Home (zie [[settings]]); zonder die toestemming zegt het venster dat en vertelt het waar je het kunt toestaan.

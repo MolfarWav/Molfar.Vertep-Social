@@ -1,21 +1,25 @@
-<!-- source: c9f764259928 -->
-# Social: Profiliniz
+<!-- source: 4705c5cf20c6 -->
+# Social: Profilin
 
-Profiliniz, karakterlere kim olduğunuzu söyler. Bu bir karakter değildir: sohbeti yoktur, programı yoktur ve hiçbir zaman kişi listesinde ya da forumda görünmez. Sağ üstteki adınızla açın (telefonda: "More" içindeki "Your profile" karosu).
+Profilin, karakterlere kim olduğunu söyler. Bu bir karakter değildir: sohbeti yoktur, programı yoktur ve kişi listesinde ya da forumda hiç görünmez. Sağ üstteki adınla aç (telefonda: "Daha fazla" ekranındaki "Profilin" kutucuğu).
 
-## Personalar
+## Kimlikler
 
-Birkaç persona tutabilirsiniz, örneğin size hitap edilmesini sevdiğiniz her biçim için bir tane. Her birinin bir resmi, bir adı ve kısa bir About'u vardır. Bir persona aktiftir ("Active" ile işaretli). Messenger'da bir karaktere aktif personanın adı ve About'u söylenir, sizinle ilgili başka hiçbir şey söylenmez. Her personanın her karakterle kendi sohbeti, kendi geçmişi ve hafıza notu vardır: aktif personayı değiştirdiğinizde Messenger o personanın sohbetlerini gösterir (birden fazla personanız olduğunda sohbet başlığı "as <name>" yazar). Bir karakter yalnızca aktif personaya ilk mesajı yazar ve siz personayı değiştirdikten sonra bile herhangi bir sohbette gönderdiğiniz mesaja yanıt verir. Forum bunu okumaz. Personanız yoksa karakterler size "the user" diye hitap eder.
+Birkaç kimlik tutabilirsin, örneğin hitap edilmeyi sevdiğin her tarz için bir tane. Her birinin bir resmi, bir adı ve kısa bir Hakkında bölümü vardır. Bir kimlik etkindir ("Etkin" olarak işaretli). Mesajlaşmada bir karaktere etkin kimliğin adı ve Hakkında bölümü söylenir, senin hakkında başka hiçbir şey söylenmez. Her kimliğin her karakterle kendi sohbeti, kendi geçmişi ve hafıza notu vardır: etkin kimliği değiştirdiğinde Mesajlaşma o kimliğin sohbetlerini gösterir (birden fazla kimliğin olduğunda sohbet başlığı "as <name>" yazar). Bir karakter yalnızca etkin kimliğe ilk mesajı yazar ve sen değiştirdikten sonra bile herhangi bir sohbette gönderdiğin mesaja yanıt verir. Forum bunu okumaz. Kimlik yoksa karakterler sana "the user" der.
 
-- Düzenlemek için üstteki satırdan bir persona seçin. Adı ya da About'u değiştirin ve "Save" düğmesine basın; "Cancel" düzenlemeyi iptal eder. Kaydedilmemiş bir düzenleme, başka bir personaya ya da başka bir sekmeye baktığınız sürece korunur, ancak uygulama kapatıldıktan sonra korunmaz.
-- Düzenleyicideki "Make active", baktığınız personaya geçiş yapar.
-- Resim düğmesi, bir profil için olduğu gibi bir görsel modeliyle portre çizer (bkz. [[profiles]]).
-- "Delete persona", personayı sohbetleriyle ve karakterlerin onun hakkında hatırladıklarıyla birlikte Social'den kaldırır. Roleplay'deki bir personaya asla dokunulmaz. Aktif olan silinirse yerini bir sonraki alır.
+- Düzenlemek için üstteki satırdan bir kimlik seç. Adı ya da Hakkında bölümünü değiştir ve "Kaydet"e bas; "Vazgeç" düzenlemeyi iptal eder. Kaydedilmemiş bir düzenleme, başka bir kimliğe ya da başka bir sekmeye baktığın sürece korunur, ama uygulama kapandıktan sonra korunmaz.
+- Düzenleyicideki "Etkin yap" baktığın kimliğe geçer.
+- Resim düğmesi, profildeki gibi bir görsel modelle portre çizer (bkz. [[profiles]]).
+- "Kimliği sil" onu sohbetleriyle ve karakterlerin onun hakkında hatırladıklarıyla birlikte Social'den kaldırır. Roleplay'deki bir kimliğe asla dokunulmaz. Etkin olan silinirse yerini bir sonraki alır.
 
-## Dışarıdan nasıl görünüyorsunuz
+## Kasabadaki yönün
 
-Kaydedilmiş bir persona altında, "How you look from outside" karakterlerin onun hakkında ne düşündüğünü gösterir: kaç tanesi onunla tanıştı, kim sıcak ya da dostane, kim mesafeli ve tek satırlık bir yargı (well liked, cool reception, mixed ya da not known yet). Her karakterin persona hakkında ne hissettiğinden (her profilin Life sekmesindeki kişi listesi) okunur, kurallarla, hiçbir model çağrısı yapılmadan ve yalnızca siz görürsünüz. Siz konuştukça ve paylaşım yaptıkça değişir.
+Etkin kimlik için Profilin ayrıca kasabadaki hayatını gösterir (bkz. [[city]]): resmin yanındaki **Beceriler** düğmesi, dairesinin kartı (daireyi açmak için ona bas) ve günün son satırlarıyla birlikte paraları. Geniş bir pencerede bunlar kimliğin sağında durur. Etkin olmayan bir kimlik bunların hiçbirini göstermez.
+
+## Dışarıdan nasıl göründüğün
+
+Kaydedilmiş bir kimliğin altında "Dışarıdan nasıl göründüğün" karakterlerin onun hakkında ne düşündüğünü gösterir: kaç tanesi onunla tanışmış, kim sıcakkanlı ya da arkadaşça, kim soğuk ve tek satırlık bir yargı (sevilen, soğuk karşılama, karışık ya da henüz bilinmiyor). Her karakterin kimlik hakkında ne hissettiğinden (her profilin Hayat sekmesindeki kişi listesi) kurallarla okunur, model çağrısı yapılmaz ve yalnızca sen görürsün. Konuştukça ve paylaştıkça değişir.
 
 ## Bir tane eklemek
 
-"Add" iki yol sunar. **Write a new one** boş bir persona açar; kaydedilebilmesi için bir adı olması gerekir. **Import from Roleplay** Roleplay'in sahip olduğu personaları listeler; birinin yanındaki "Add" düğmesine basın. Social onun adını ve resmini alır (personanın avatarı, yoksa Roleplay'in Soul sekmesinde o ad için ayarladığınız portre) ve içe aktarma modeli (Settings, Models), karakterler için yaptığı gibi personanın açıklamasından, başlığından, zamirlerinden ve profilinden kısa bir About yazar: üçüncü şahıs, birkaç cümle, {{user}} makroları yok, cinsel ayrıntılar ya da sırlar yok. Bu tek bir model çağrısıdır ve bir kez olur: Roleplay'de sonradan yapılan düzenlemeler takip edilmez. Model başarısız olursa hiçbir şey eklenmez ve iletişim kutusu nedenini söyler, böylece yeniden deneyebilirsiniz. Zaten içeri alınmış bir persona "Already here" ile işaretlidir. Roleplay'i okumak izninizi gerektirir, bunu Home'da bir kez verirsiniz (bkz. [[settings]]); izin olmadan iletişim kutusu bunu söyler ve nereden izin verileceğini belirtir.
+"Ekle" iki yol sunar. **Yeni bir tane yaz** boş bir kimlik açar; kaydedilebilmesi için bir ada ihtiyacı vardır. **Roleplay'den içe aktar** Roleplay'deki kimlikleri listeler; birinin yanındaki "Ekle"ye bas. Social onun adını ve resmini alır (kimliğin avatarı, yoksa Roleplay'in Soul sekmesinde o ad için ayarladığın portre) ve içe aktarma modeli (Ayarlar, Modeller) kimliğin açıklamasından, unvanından, zamirlerinden ve profilinden kısa bir Hakkında yazar, tıpkı karakterler için yaptığı gibi: üçüncü şahıs, birkaç cümle, {{user}} makroları yok, cinsel ayrıntı ya da sır yok. Bu tek bir model çağrısıdır ve bir kez olur: Roleplay'deki sonraki düzenlemeler takip etmez. Model başarısız olursa hiçbir şey eklenmez ve iletişim kutusu nedenini söyler, böylece tekrar deneyebilirsin. Zaten getirilmiş bir kimlik "Zaten burada" olarak işaretlenir. Roleplay'i okumak iznini gerektirir, bunu Ana ekranda bir kez verirsin (bkz. [[settings]]); izin olmadan iletişim kutusu bunu söyler ve nerede izin vereceğini anlatır.
