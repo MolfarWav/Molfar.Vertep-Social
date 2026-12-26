@@ -21,7 +21,7 @@ The City after a look at every screen: easier to read, harder to lose your text 
 - Changed: **Profiles.** The blocks and, on a phone, the sections have their names; the week of statuses shows flowers.
 - Changed: the shop says "Coming later" or what is missing on a phone too, a closed mood says why, and the mood list of a chat has its name.
 - Changed: "Restore the stock town" moved to Settings > Start over.
-- Changed: the guide is up to date in all fourteen languages.
+- Changed: the guide is up to date in English and Ukrainian. The other languages show the English page where theirs is out of date; they follow in the next release.
 
 ## 0.24.0 (2026-12-26)
 
