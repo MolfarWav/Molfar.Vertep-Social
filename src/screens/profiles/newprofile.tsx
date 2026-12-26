@@ -305,7 +305,7 @@ export function NewProfileFlow({ phone, start, onClose, onRoleplay, onCreate, un
             </button>
           </div>
         </div>
-        <button type="button" className="linkbtn link-left" onClick={() => goStage("questions")}>{t("profiles.new.questionsLink")}</button>
+        <button type="button" className="btn link-left" onClick={() => goStage("questions")}>{t("profiles.new.questionsLink")}</button>
         {problem && <p className="fill-msg" role="alert">{problem}</p>}
         {phase === "fail" && (
           <div className="fill-msg" role="alert">

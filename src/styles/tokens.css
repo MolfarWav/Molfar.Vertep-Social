@@ -32,6 +32,10 @@
   --hue-more: #a1a1aa;
   --hue-roleplay: #fb923c;
   --hue-own: #34d399;
+  --hue-city: #f59e0b;
+  --hue-crossings: #f472b6;
+  --hue-phone: #818cf8;
+  --hue-sites: #2dd4bf;
 }
 
 [data-theme="dark"] {
@@ -61,6 +65,10 @@
   --hue-more: #a1a1aa;
   --hue-roleplay: #fb923c;
   --hue-own: #34d399;
+  --hue-city: #f59e0b;
+  --hue-crossings: #f472b6;
+  --hue-phone: #818cf8;
+  --hue-sites: #2dd4bf;
 }
 
 [data-theme="light"] {
@@ -90,4 +98,8 @@
   --hue-more: #71717a;
   --hue-roleplay: #c2410c;
   --hue-own: #047857;
+  --hue-city: #b45309;
+  --hue-crossings: #be185d;
+  --hue-phone: #4f46e5;
+  --hue-sites: #0f766e;
 }

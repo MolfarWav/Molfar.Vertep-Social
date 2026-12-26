@@ -2,3 +2,10 @@ node_modules/
 dist/
 *.log
 .DS_Store
+.city-preview.lock
+.impeccable/
+
+# reports of scripts/scenes-check.mjs
+scenes-*.json
+# the pinned fixture of the Scenes preset is not such a report
+!test/fixtures/scenes-classic.json

@@ -1,11 +1,12 @@
 // Mock clubs for the design preview (`?screen=messenger&view=clubs`): three clubs of the mock cast, one with a log. Character texts stay
 // Ukrainian in both languages (the characters' voice, not interface copy).
 import type { Club, ClubMessage } from "@/screens/messenger/clubs-model";
+import { castPicture, withCast } from "@/mock/cast-art";
 import { fakeWide } from "@/screens/city/api";
 
 const H = 3600e3;
 const NOW = Date.now();
-const P = (id: string, name: string, hue: number) => ({ id, name, hue, picture: "" });
+const P = (id: string, name: string, hue: number) => withCast({ id, name, hue, picture: "" });
 const yaryna = P("yaryna", "Ярина", 330);
 const berehynia = P("berehynia", "Берегиня", 190);
 const horpyna = P("horpyna", "Горпина", 290);
@@ -43,7 +44,16 @@ export const MOCK_CLUBS: Club[] = [
   { id: "cl-3", name: "Погода", interest: "", by: "user", room: null, on: false, count: 0, last: null, members: [domovyk, vodianyk, pereles] },
 ];
 
-const msg = (id: string, by: string, name: string, hue: number, ago: number, text: string, extra: Partial<ClubMessage> = {}): ClubMessage => ({ id, by, name, hue, picture: "", at: NOW - ago, text, mine: false, ...extra });
+const msg = (id: string, by: string, name: string, hue: number, ago: number, text: string, extra: Partial<ClubMessage> = {}): ClubMessage => ({ id, by, name, hue, picture: castPicture(by), at: NOW - ago, text, mine: false, ...extra });
+/** The preview's room (cl-2) talk: a mood emoji in a line shows in the scene as an expression. */
+export const MOCK_ROOM_LOG: ClubMessage[] = [
+  msg("r1", "lisovyk", "Лісовик", 100, 50 * 60e3, "Стежка знову зсунулась до озера. Це не я, чесно."),
+  msg("r2", "chuhaister", "Чугайстер", 260, 40 * 60e3, "Тобі ніхто й не вірить. Ходімо, подивимось разом."),
+  msg("r3", "mavka", "Мавка", 150, 20 * 60e3, "Тут тихо, шелестить очерет. Мені тут добре 😊"),
+  msg("r4", "me", "Ярослав", 210, 10 * 60e3, "Привіт усім! Можна з вами пройтись?", { mine: true }),
+  msg("r5", "pereles", "Перелесник", 20, 5 * 60e3, "Якщо не відстанеш, то можна 😄"),
+];
+
 export const MOCK_CLUB_LOG: ClubMessage[] = [
   msg("m1", "yaryna", "Ярина", 330, 3 * H, "Дошила край рушника, виходить схоже на хвилі. Хто що вишиває зараз?"),
   msg("m2", "horpyna", "Горпина", 290, 2.8 * H, "Я досі з тією скатертиною. Візерунок мені не піддається, ниточка рветься щоразу."),

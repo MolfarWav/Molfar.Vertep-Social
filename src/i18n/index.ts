@@ -1,18 +1,18 @@
-// Two languages, like Roleplay: English (source) and Ukrainian. Each screen
-// keeps its strings in its own `strings.ts` ({ en, uk }); this file merges them.
-// A missing Ukrainian key falls back to English, a missing English key to the
-// key itself, so a gap is visible rather than blank. test/i18n.test.ts keeps
-// the two key sets equal.
+// English is the source. Each screen keeps English and Ukrainian in its own `strings.ts` ({ en, uk }); this file merges them. The other
+// languages (`languages.ts`) are one file each and arrive when they are chosen. A missing translation falls back to English, a missing
+// English key to the key itself, so a gap is visible rather than blank. test/skeleton.test.ts keeps the en and uk key sets equal,
+// test/i18n-locales.test.ts checks the other files.
 import { useSyncExternalStore } from "react";
 import { shell } from "@/shell/strings";
 import { sources } from "@/i18n/sources";
+import { isLang, LOADERS, type Lang } from "@/i18n/languages";
 
-export type Lang = "en" | "uk";
+export { LANGS, LANGUAGES, pluralForm, type Lang } from "@/i18n/languages";
 export type Strings = Record<string, string>;
 export interface Bundle { en: Strings; uk: Strings }
 
 const all: Bundle[] = [shell, ...sources];
-const dict: Record<Lang, Strings> = { en: {}, uk: {} };
+const dict: { en: Strings; uk: Strings } & Partial<Record<Lang, Strings>> = { en: {}, uk: {} };
 for (const b of all) {
   Object.assign(dict.en, b.en);
   Object.assign(dict.uk, b.uk);
@@ -20,9 +20,9 @@ for (const b of all) {
 export const dictionary = dict;
 
 // Which language the UI wears, in this order:
-//   1. `?lang=en|uk` (previews and browser checks pin it),
-//   2. the user's own choice in Settings > Language ("en" or "uk"; "auto" is no choice),
-//   3. the language of the whole app: `window.molfarShell.locale()` from the engine (any appLang locale that is not Ukrainian reads as English),
+//   1. `?lang=<code>` (previews and browser checks pin it),
+//   2. the user's own choice in Settings > Language (a language; "auto" is no choice),
+//   3. the language of the whole app: `window.molfarShell.locale()` from the engine (a locale Social has no strings for reads as English),
 //   4. outside the engine (a bare browser tab): the browser's language.
 // The browser's language is never asked while the engine can answer: the device can be Ukrainian while the app is English.
 export type LangPref = "auto" | Lang;
@@ -39,14 +39,15 @@ interface LangInput {
 /** Pure: the language for these inputs. No answer from the engine yet reads as English. */
 export function resolveLang({ pinned, pref, appLang }: LangInput): Lang {
   if (pinned) return pinned;
-  if (pref === "en" || pref === "uk") return pref;
+  if (pref !== "auto") return pref;
   return appLang ?? "en";
 }
 
-/** The language a appLang locale code stands for: Ukrainian stays, everything else is English (Social has two languages). */
+/** The language a locale code stands for ("pt-BR" is "pt"); one Social has no strings for is English. */
 export function langFromLocale(code: unknown): Lang | null {
   if (typeof code !== "string" || !code.trim()) return null;
-  return code.trim().toLowerCase().startsWith("uk") ? "uk" : "en";
+  const base = code.trim().toLowerCase().split(/[-_]/)[0];
+  return isLang(base) ? base : "en";
 }
 
 function read(key: string): string | null {
@@ -64,8 +65,6 @@ function write(key: string, value: string): void {
   }
 }
 
-const isLang = (v: unknown): v is Lang => v === "en" || v === "uk";
-
 function pinnedLang(): Lang | null {
   try {
     const q = new URLSearchParams(location.search).get("lang");
@@ -79,6 +78,8 @@ let pref: LangPref = ((v) => (isLang(v) ? v : "auto"))(read(PREF_KEY));
 let appLang: Lang | null = ((v) => (isLang(v) ? v : null))(read(SHELL_KEY));
 let lang: Lang = resolveLang({ pinned: pinnedLang(), pref, appLang });
 const listeners = new Set<() => void>();
+/** Grows when a language file arrives, so the page redraws although the language is the same. */
+let version = 0;
 
 function update(): void {
   lang = resolveLang({ pinned: pinnedLang(), pref, appLang });
@@ -87,10 +88,25 @@ function update(): void {
   } catch {
     // no document (tests)
   }
+  void loadStrings(lang);
   listeners.forEach((l) => l());
 }
 
-/** The user's choice in Settings: "auto" follows the app, "en" and "uk" pin Social to one language. */
+/** Fetches the strings of a language that is not bundled, then redraws. Until they are here, or when they fail to load, English shows. */
+export async function loadStrings(want: Lang = lang): Promise<void> {
+  if (want === "en" || want === "uk" || dict[want]) return;
+  try {
+    dict[want] = (await LOADERS[want]()).default;
+    if (want === lang) {
+      version++;
+      listeners.forEach((l) => l());
+    }
+  } catch {
+    // the next change of language tries again
+  }
+}
+
+/** The user's choice in Settings: "auto" follows the app, a language pins Social to it. */
 export function setLangPref(next: LangPref): void {
   pref = next;
   write(PREF_KEY, next);
@@ -147,14 +163,14 @@ export function followShellLanguage(): void {
 }
 
 export function translate(key: string, vars?: Record<string, string | number>): string {
-  let s = dict[lang][key] ?? dict.en[key] ?? key;
+  let s = dict[lang]?.[key] ?? dict.en[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }
 
 /** `const t = useT(); t("shell.tab.forum")`. Re-renders when the language changes. */
 export function useT(): typeof translate {
-  useSyncExternalStore(subscribe, () => lang);
+  useSyncExternalStore(subscribe, () => `${lang}|${version}`);
   return translate;
 }
 
@@ -165,7 +181,7 @@ function subscribe(cb: () => void): () => void {
 
 /** The user's language choice, re-rendering when it or the app's language changes. */
 export function useLangPref(): { pref: LangPref; appLang: Lang | null; lang: Lang } {
-  useSyncExternalStore(subscribe, () => `${pref}|${appLang}|${lang}`);
+  useSyncExternalStore(subscribe, () => `${pref}|${appLang}|${lang}|${version}`);
   return { pref, appLang, lang };
 }
 

@@ -12,7 +12,7 @@
 import { PREVIEW, call } from "@/lib/api";
 import { errorText, flushProfile } from "./persist";
 
-export type FieldKey = "about" | "interests" | "habits" | "voiceText" | "rank" | "signature";
+export type FieldKey = "about" | "interests" | "habits" | "voiceText" | "rank" | "signature" | "wants" | "fears" | "coping" | "soft" | "lived" | "self" | "blind" | "think";
 
 /** One of the three drafts. `archetype`, `summary`, `traits` and `detail` are what the card shows; the rest are the profile's fields. */
 export interface Draft {
@@ -185,6 +185,14 @@ const CANNED_FILL: Record<FieldKey, string | string[]> = {
   voiceText: "Розмовляє рішуче і коротко, з легким жартом.",
   rank: "Господиня хутора",
   signature: "хутір, ярмарок, кужіль",
+  wants: ["спокійний врожай", "щоб хутір не розвалився"],
+  fears: ["повінь"],
+  coping: "Замовкає і береться до роботи, поки не відпустить.",
+  soft: ["тримає слово", "не терпить, коли кпинять з роботи"],
+  lived: "Пережила дві повені й тяжбу за межу. Ніколи не жила далеко від хутора.",
+  self: "Вважає, що без неї все розвалиться.",
+  blind: "Не помічає, що не дає іншим навчитися.",
+  think: "Спершу бачить, чого бракує, і вже потім людей.",
 };
 
 const DRAFTS: Draft[] = [

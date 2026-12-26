@@ -5,6 +5,38 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.24.0 (2026-12-26)
+
+The City release. Ten new plugins (crossings, festivals, goals, growth, lore, meetings, presets, scenes, tales, worldevents); an
+update from this repository gives them their permissions by itself. Nothing to migrate.
+
+Twice as many plugins make every request slower on an engine older than 1.31.0, which asks each plugin in turn. From 1.31.0 on it asks only the
+one a request belongs to: update the engine first.
+
+Before you update: the new default preset, Soul, sends about four times more input tokens than before in chats and on the forum
+(measured on a real model). Settings > Presets switches each of them back to Classic, which is the old prompt word for word. Growth, aims
+and meetings are on by default and make a few model calls of their own; the switches are in Settings > Life.
+
+- Added: **a town that is ready from the first start.** The City opens on a drawn map with quarters and 23 places, and every place has
+  a picture for the day, the evening and the night. The pictures come with the app and are put on by themselves the first time
+  you open the City; a town that already has a picture of yours keeps it, and a button on the map adds what is missing.
+- Added: **scenes.** Walk into a place, or invite guests home, and play a short roleplay scene with one to four characters, drawn
+  like a visual novel; step away, stay silent, or only watch. The characters who were there remember it.
+- Added: **a life in the town for you.** A wallet, work and skills, an online shop, an apartment for each persona with its own pictures,
+  and a cafe, bar or workshop of your own.
+- Added: **characters with a life of their own.** They change with time, go after small aims, have a mood of the day, meet each other,
+  invite you to a place and remember what was promised. The town holds festivals, has a calendar and small stories.
+- Added: **Crossings** (one card a day of a character you may click with), **Lore** (a world book, a book per character, events by your rules)
+  and **Presets** (how a character is told who it is; stock ones, your own, import and export).
+- Added: **character art.** Twelve expressions, wardrobes and three kinds of picture per character; an upload is sorted by file name and,
+  if you choose a model for it, by what is on the picture.
+- Added: twelve more interface languages, and a handbook for developers.
+- Changed: **the look.** On a computer every place opens as a window over the map, the Messenger and the Forum live in the Phone, a
+  character's editor is a stage with cards; on a phone the pages follow the same style.
+
+- Changed: **character art takes about a quarter of the space.** Every still PNG you add to a profile is now stored as WebP (quality 95, transparency kept exactly), even when it needs no scaling; before, a PNG up to 10 MB stayed as it was, and one character's art could weigh 60 MB. Animated pictures, and a PNG that WebP would not make smaller, stay as they are. Pictures already in a profile are not touched.
+- Added: **the forum and the clubs remember what you say (Molfar.Vertep#446, phase M4; #458).** When a forum topic you wrote in has been quiet for 6 hours, or a club 30 minutes after your last line, one short model call reads what you said openly about yourself and notes it as public facts for the characters who were there (one file per character and persona, `forum/facts/…`, `clubs/facts/…`). They use these facts on the forum, in clubs and in your chat with them. At most 6 calls a day for each; the facts are listed on the Facts page under "Noted in the forum and clubs", where any can be deleted (and is not noted again). New switch Settings > Messenger > "Forum and clubs remember what you say" (on). Start over and deleting a character or persona remove these files. Plugins: Forum, Clubs, Messenger, Profiles.
+
 ## 0.23.0 (2026-11-30)
 
 - Added: **a character made from a Roleplay card can hear its news from Roleplay (Molfar.Vertep#449).** A new switch on the profile's Life tab, **Hears news from Roleplay** (off by default, only on profiles made from a Roleplay card). Roleplay's Meanwhile now keeps a short list of local and public off-screen events and rumours (never a secret); Social reads it when it opens and every half hour, only if you allowed it to read Roleplay, and the character may open a forum topic about one item, as its own news or as gossip it heard, each item once. Only the profiles plugin reads Roleplay, as before; the app's read list gains that one file.

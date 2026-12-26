@@ -139,6 +139,7 @@ function StoryViewer({ who, start, phone, onClose }: { who: Who; start: number; 
       title={<><span className="pf-title">{who.name}</span><button type="button" className="pick-x" aria-label={t("messenger.stories.close")} onClick={onClose}><Gl name="x" size={18} /></button></>}
       width={420}
       sheet={phone}
+      cross={false}
       onClose={onClose}
     >
       <div className="pf-body story-view">

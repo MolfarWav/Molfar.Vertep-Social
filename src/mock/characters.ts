@@ -1,5 +1,7 @@
 // Mock cast used by every screen until the real profiles exist. Names come from
 // each character's Soul in the real app; the hue is the avatar colour.
+import { withCast } from "@/mock/cast-art";
+import type { ProfileArt } from "@/mock/profiles";
 import type { Status } from "@/mock/status";
 
 export interface MockProfile {
@@ -9,9 +11,11 @@ export interface MockProfile {
   status: Status;
   /** An engine asset URL of the profile's picture (real mode); absent = the letter avatar. */
   picture?: string;
+  /** The waist-up and full-length pictures (the design preview's real art); absent = none. */
+  art?: ProfileArt;
 }
 
-export const PROFILES: MockProfile[] = [
+const CAST: MockProfile[] = [
   { id: "mavka", name: "Мавка", hue: 150, status: "online" },
   { id: "yaryna", name: "Ярина", hue: 330, status: "online" },
   { id: "lisovyk", name: "Лісовик", hue: 100, status: "online" },
@@ -22,4 +26,5 @@ export const PROFILES: MockProfile[] = [
   { id: "horpyna", name: "Горпина", hue: 290, status: "off" },
   { id: "vodianyk", name: "Водяник", hue: 210, status: "off" },
 ];
+export const PROFILES: MockProfile[] = CAST.map(withCast);
 export const ME = { name: "Ти", hue: 210 };

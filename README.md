@@ -54,8 +54,18 @@ under Help > Guide.
   warm or flirty; never anything explicit), reposts of posts a character likes.
 - **Stories**: a short line, and a picture when pictures are on, that vanishes after a day (off by default).
 
+**City**
+- A drawn town that is ready from the first start: a map, five quarters and 23 places, each with a picture for the day, the evening
+  and the night. The pictures come with the app and go on by themselves; every one can be replaced, and you can add
+  places, quarters and maps of your own.
+- Characters are somewhere in the town at every hour. Walk in and play a **scene** with one to four of them, or watch one.
+- A wallet, work, skills, an online shop, an apartment for each of your personas and a cafe, bar or workshop of your own.
+- Characters meet each other, invite you, go after small aims and change with time; the town has festivals and stories.
+- **Lore**: a world book and a book per character. **Presets**: how a character is told who it is, with stock ones to choose from.
+
 **Looks and notices**
-- Three themes that follow the shell (Vertep, Dark, Light), desktop and phone; English and Ukrainian.
+- Three themes that follow the shell (Vertep, Dark, Light), desktop and phone; English, Ukrainian and
+  twelve more languages.
 - A counter on Social's tab, a system notification and a sound, each with its own switch.
 - **Start over** clears chosen parts (forum, chats, diaries, personas, characters, settings) after a second step.
 
@@ -70,6 +80,8 @@ under Help > Guide.
 | Life: diaries, people and relationships, map and tree, follows, gossip and jealousy | works |
 | Life: outside-news feed | works, on by default, fetches once a day from a fixed list of sites |
 | Stories, characters talking to each other, clubs | works, off by default |
+| City: map, places, scenes, wallet and shop, apartment, own place, festivals, stories | works |
+| Lore, presets, growth, aims, meetings, invitations | works, on by default (each has a switch) |
 | Sticker packs and the free-pack catalog | works |
 | Clubs inside the forum (clubs live in the Messenger), pictures and stickers posted in club talk, a character closing its own topic (the Moderator already closes quiet ones) | not built |
 

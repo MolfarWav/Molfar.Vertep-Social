@@ -1,5 +1,6 @@
 // Clubs in the messenger (issue #368): the types of the clubs plugin's answers and the pure parts of the screen (the member picker's
 // rules, the line under a club's name). No React and no network here, so test/clubs-ui.test.ts can drive them directly.
+import type { ProfileArt } from "@/mock/profiles";
 import type { Status } from "@/mock/status";
 
 export const MIN_MEMBERS = 3;
@@ -12,6 +13,8 @@ export interface ClubPerson {
   name: string;
   hue: number;
   picture: string;
+  /** The character's art for a room's scene (absent when it has none). */
+  art?: ProfileArt;
 }
 
 /** A club as GET /clubs lists it (plugins/clubs/plugin.js). */
@@ -44,6 +47,8 @@ export interface ClubMessage {
   picture: string;
   at: number;
   text: string;
+  /** The face the member chose for it (one of `ART_EXPRS`). */
+  mood?: string;
   mine: boolean;
   /** The persona the user wrote as, only when there is more than one. */
   as?: string;

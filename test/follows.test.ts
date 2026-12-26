@@ -61,7 +61,7 @@ const call = (h: any, method: string, path: string, body?: object) => life.handl
 
 /** A person as the plugin reads it (a legacy list with the level already settled), so a later `settle` can see a change. */
 const personOf = (extra: object) => {
-  const files = new Map([["life/people/anna.json", JSON.stringify({ people: [entry("c:boris", { lvl: "acquaintance", auto: 2, ...extra })] })]]);
+  const files = new Map([["life/people/anna.json", JSON.stringify({ people: [entry("c:boris", { lvl: "acquaintance", auto: 2, days: 30, ...extra })] })]]);
   return life.readPeople({ read: (p: string) => files.get(p)!, write: () => {}, remove: () => {}, list: () => [] } as any, "anna").people[0];
 };
 
@@ -117,7 +117,7 @@ test("a follow that starts by the rule leaves a milestone; one set by hand, one 
   expect(h.fol).toBe(true);
   expect(h.marks.some((m: any) => m.k === "follow")).toBe(false);
   // a person with no `lvl` yet (a list from before levels): worked out once, no mark
-  const files = new Map([["life/people/anna.json", JSON.stringify({ people: [entry("c:boris", { toMe: 9, fromMe: 9, feel: 5 })] })]]);
+  const files = new Map([["life/people/anna.json", JSON.stringify({ people: [entry("c:boris", { toMe: 9, fromMe: 9, days: 7, feel: 5 })] })]]);
   const old = life.readPeople({ read: (f: string) => files.get(f)!, write: () => {}, remove: () => {}, list: () => [] } as any, "anna").people[0];
   expect(old).toMatchObject({ lvl: "friend", fol: true, marks: [] });
 });
@@ -413,9 +413,11 @@ test("mergeEvents: meetings that take a person to pen friend make the character 
   const ev = (at: number) => ({ key: "u:p1", name: "Yaroslav", at, where: "messenger", seen: 1, toMe: 1, fromMe: 0, said: "", tone: 1 });
   life.mergeEvents(pf, [ev(NOW)]); // a new person: first reading, nothing marked
   expect(pf.people[0]).toMatchObject({ fol: false, marks: [] });
-  life.mergeEvents(pf, Array.from({ length: 5 }, (_, i) => ev(NOW + (i + 1) * 1000))); // 6 talks: acquaintance
+  life.mergeEvents(pf, Array.from({ length: 29 }, (_, i) => ev(NOW + (i + 1) * 1000))); // 30 warm lines, but one day: acquaintance
+  expect(pf.people[0]).toMatchObject({ lvl: "acquaintance", fol: false, days: 1 });
+  life.mergeEvents(pf, [ev(NOW + 86400000), ev(NOW + 86400000 + 1000)]); // the second day
   expect(pf.people[0].fol).toBe(false);
-  life.mergeEvents(pf, Array.from({ length: 3 }, (_, i) => ev(NOW + (i + 10) * 1000))); // 9 talks and a warm feeling: pen friend
-  expect(pf.people[0]).toMatchObject({ lvl: "penfriend", fol: true });
-  expect(pf.people[0].marks.filter((m: any) => m.k === "follow")).toEqual([{ at: NOW + 12000, k: "follow", v: "follows", up: true }]);
+  life.mergeEvents(pf, [ev(NOW + 2 * 86400000)]); // the third day and a warm feeling: pen friend
+  expect(pf.people[0]).toMatchObject({ lvl: "penfriend", fol: true, days: 3 });
+  expect(pf.people[0].marks.filter((m: any) => m.k === "follow")).toEqual([{ at: NOW + 2 * 86400000, k: "follow", v: "follows", up: true }]);
 });

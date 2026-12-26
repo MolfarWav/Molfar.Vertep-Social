@@ -34,7 +34,7 @@ export function useBadgePoll(): void {
     let lastReported = -1;
     const poll = async () => {
       const [forum, contacts, settings, journal] = await Promise.all([
-        call<{ unread: number; latest?: { title: string; who: string; at: number } | null }>("GET", "/forum/unread").catch(() => null),
+        call<{ unread: number; notices?: number; latest?: { title: string; who: string; at: number } | null }>("GET", "/forum/unread").catch(() => null),
         call<{ contacts: EngineContact[] }>("GET", "/messenger/contacts").catch(() => null),
         call<{ settings: { notify?: { tab?: boolean; system?: boolean } } }>("GET", "/settings").catch(() => null),
         call<{ unread: number }>("GET", "/journal/unread").catch(() => null),
@@ -45,7 +45,7 @@ export function useBadgePoll(): void {
         forum: forum ? forum.unread : (prev?.forum ?? 0),
         forumLatest: forum ? (forum.latest ?? null) : (prev?.forumLatest ?? null),
       };
-      set.current({ forum: now.forum, messenger: now.messenger.length, journal: journal ? journal.unread : (prevJournal ?? 0) });
+      set.current({ forum: now.forum, messenger: now.messenger.length, journal: journal ? journal.unread : (prevJournal ?? 0), ...(forum && typeof forum.notices === "number" ? { notices: forum.notices } : {}) });
       if (journal) prevJournal = journal.unread;
       // the app's own switches (Settings > Notifications): the counter on the shell's tab, and the messages
       const sw = settings?.settings.notify;

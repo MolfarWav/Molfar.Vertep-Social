@@ -1,0 +1,13 @@
+{
+  "engine": ["plugins/presets/plugin.js", "plugins/messenger/plugin.js", "plugins/forum/plugin.js", "plugins/scenes/plugin.js", "plugins/clubs/plugin.js", "plugins/chatter/plugin.js", "plugins/journal/plugin.js", "plugins/stories/plugin.js"],
+  "surface": ["plugins/messenger/plugin.js", "plugins/forum/plugin.js", "plugins/scenes/plugin.js", "plugins/clubs/plugin.js", "plugins/chatter/plugin.js", "plugins/journal/plugin.js", "plugins/stories/plugin.js"],
+  "classic": {
+    "plugins/messenger/plugin.js": "classic-messenger",
+    "plugins/forum/plugin.js": "classic-forum",
+    "plugins/scenes/plugin.js": "classic-scenes",
+    "plugins/clubs/plugin.js": "classic-messenger",
+    "plugins/chatter/plugin.js": "classic-messenger",
+    "plugins/journal/plugin.js": "classic-forum",
+    "plugins/stories/plugin.js": "classic-forum"
+  }
+}

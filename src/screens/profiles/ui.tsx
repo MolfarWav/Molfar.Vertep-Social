@@ -25,8 +25,8 @@ export function Seg<T extends number | string>({ label, options, value, onChange
   );
 }
 
-/** A 0..100 slider with a label at each end, drawn like the board (track, fill, knob). */
-export function Slider({ label, value, onChange, left, right, middle }: { label: string; value: number; onChange: (v: number) => void; left: string; right: string; middle?: string }) {
+/** A 0..100 slider with a label at each end, drawn like the board (track, fill, knob). `unset` = nothing is chosen yet: an empty knob on a bare track, and a press on it chooses the value under the knob. */
+export function Slider({ label, value, onChange, left, right, middle, unset }: { label: string; value: number; onChange: (v: number) => void; left: string; right: string; middle?: string; unset?: boolean }) {
   return (
     <div className="slider">
       <input
@@ -35,9 +35,11 @@ export function Slider({ label, value, onChange, left, right, middle }: { label:
         max={100}
         value={value}
         aria-label={label}
-        className="slide"
-        style={{ background: `linear-gradient(to right, var(--accent) 0 ${value}%, var(--line) ${value}% 100%)` }}
+        className={unset ? "slide is-unset" : "slide"}
+        style={{ background: unset ? "var(--line)" : `linear-gradient(to right, var(--accent) 0 ${value}%, var(--line) ${value}% 100%)` }}
         onChange={(e) => onChange(Number(e.target.value))}
+        // a press in the middle changes nothing for the browser, so it has to be told apart from no press at all
+        onPointerUp={unset ? (e) => onChange(Number(e.currentTarget.value)) : undefined}
       />
       <div className="sll">
         <span>{left}</span>

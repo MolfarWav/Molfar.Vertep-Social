@@ -1,0 +1,88 @@
+/* Lore. It borrows the Profiles screen's controls (fields, buttons, chips, switches); these rules only lay the page out.
+ * Every rule hangs off .s-lore. */
+.s-lore { flex-direction: column; }
+.s-lore h1 { margin: 0; }
+.s-lore .lo-head { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 860px; margin: 0 auto; box-sizing: border-box; padding: 20px 24px 8px; flex: none; }
+.s-lore .lo-h { font: 26px/1.2 Kurale, Georgia, serif; }
+.s-lore .lo-title { margin: 0; font: 22px/1.2 Kurale, Georgia, serif; }
+.s-lore .lo-scroll { flex: 1; min-height: 0; overflow: auto; }
+.s-lore .lo-page { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 860px; margin: 0 auto; box-sizing: border-box; padding: 12px 24px 28px; }
+.s-lore.is-phone .lo-page { padding: 14px 16px 28px; }
+.s-lore .lo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.s-lore .lo-off, .s-lore .lo-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 13px; }
+.s-lore .lo-off { border-color: var(--warn); color: var(--ink); }
+
+.s-lore .lo-who { display: flex; flex-direction: column; gap: 6px; }
+.s-lore .lo-who-row { display: flex; align-items: center; gap: 10px; }
+.s-lore .lo-who-row .inp { flex: 1; min-width: 0; }
+.s-lore .lo-tools { display: flex; gap: 10px; align-items: stretch; }
+.s-lore .lo-tools .inp { flex: 1; min-width: 0; }
+.s-lore.is-phone .lo-tools { flex-direction: column; }
+.s-lore .lo-tools .inp { min-height: 40px; }
+
+.s-lore .lo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.s-lore .lo-row { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; min-width: 0; }
+.s-lore .lo-row:hover, .s-lore .lo-row:focus-visible { border-color: var(--accent); }
+.s-lore .lo-row.is-off { opacity: 0.6; }
+.s-lore .lo-sug { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); min-width: 0; }
+.s-lore .lo-logged { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+.s-lore .lo-sub { margin: 0; font-size: 15px; }
+.s-lore .lo-event { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.s-lore .lo-text.lo-full { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.s-lore .lo-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.s-lore .lo-name { font: 700 15px/1.3 Inter, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.s-lore .lo-kind { flex: none; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--raised); border: 1px solid var(--line); }
+.s-lore .lo-text { color: var(--muted); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.s-lore .lo-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.s-lore .lo-tags .chip { height: 22px; font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-lore .lo-empty { display: flex; flex-direction: column; gap: 8px; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; }
+.s-lore .lo-empty h2 { margin: 0; font: 700 16px/1.3 Inter, sans-serif; }
+
+/* the entry dialog */
+.s-lore.lo-form { flex: none; flex-direction: column; gap: 14px; padding: 16px 18px 18px; overflow: auto; background: transparent; }
+.s-lore .lo-in { margin-left: 10px; color: var(--muted); font-weight: 400; font-size: 12px; }
+.s-lore .lo-two { display: grid; grid-template-columns: 1fr 180px; gap: 12px; }
+.s-lore.is-phone .lo-two { grid-template-columns: 1fr; }
+.s-lore .lo-area { min-height: 150px; resize: vertical; }
+.s-lore .lo-count { display: block; margin-top: 4px; }
+.s-lore .lo-pick { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.s-lore .lo-add { width: auto; max-width: 100%; height: 30px; min-height: 30px; padding: 0 10px; font-size: 13px; }
+.s-lore .lo-switches { display: flex; flex-direction: column; gap: 10px; }
+.s-lore .lo-err { color: var(--warn); font-size: 13px; }
+.s-lore .lo-btns, .s-lore .lo-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.s-lore.is-phone .lo-btns .btn, .s-lore.is-phone .lo-ask .btn { min-height: 44px; }
+.s-lore .lo-field-link { display: flex; flex-direction: column; gap: 6px; }
+.s-lore .lo-three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.s-lore.is-phone .lo-three { grid-template-columns: 1fr; }
+.s-lore .lo-two.lo-even { grid-template-columns: 1fr 1fr; }
+.s-lore.is-phone .lo-two.lo-even { grid-template-columns: 1fr; }
+.s-lore .lo-form-inner { display: flex; flex-direction: column; gap: 14px; }
+
+/* the kinds: one hue each, used by the pills, the card stripe and the kind chip (after the world book of the Vertep worlds) */
+.s-lore [data-kind="place"] { --k: #2fbf8f; }
+.s-lore [data-kind="quarter"] { --k: #2aa9c9; }
+.s-lore [data-kind="faction"] { --k: #9b7cf0; }
+.s-lore [data-kind="event"] { --k: #f0a13a; }
+.s-lore [data-kind="rule"] { --k: #e6c34a; }
+.s-lore [data-kind="other"] { --k: #8a93a6; }
+.s-lore .lo-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-lore .lo-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--k, var(--muted)) 55%, var(--line)); background: transparent; color: color-mix(in srgb, var(--k, var(--ink)) 70%, var(--ink)); font: 600 13px/1 Inter, sans-serif; cursor: pointer; }
+.s-lore .lo-pill b { font-weight: 700; opacity: 0.8; }
+.s-lore .lo-pill:hover, .s-lore .lo-pill:focus-visible { border-color: var(--k, var(--accent)); }
+.s-lore .lo-pill.on { background: color-mix(in srgb, var(--k, var(--accent)) 20%, transparent); border-color: var(--k, var(--accent)); }
+.s-lore .lo-pill.is-zero:not(.on) { opacity: 0.55; }
+.s-lore.is-phone .lo-pill { min-height: 44px; }
+.s-lore .lo-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 12px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); min-width: 0; overflow: hidden; }
+.s-lore .lo-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--k, var(--line)); }
+.s-lore .lo-card.is-off { opacity: 0.65; }
+.s-lore .lo-card .lo-top { flex-wrap: wrap; }
+.s-lore .lo-card .lo-kind { color: color-mix(in srgb, var(--k, var(--muted)) 75%, var(--ink)); border-color: color-mix(in srgb, var(--k, var(--muted)) 50%, var(--line)); background: color-mix(in srgb, var(--k, var(--muted)) 12%, transparent); }
+.s-lore .lo-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.s-lore .lo-keys .chip { height: 22px; font-size: 12px; }
+.s-lore .lo-body { -webkit-line-clamp: 3; }
+.s-lore .lo-card .lo-text.lo-full { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.s-lore .lo-more { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent); font: 600 13px/1.2 Inter, sans-serif; cursor: pointer; }
+.s-lore .lo-acts .btn { height: 34px; min-height: 34px; padding: 0 12px; font-size: 13px; }
+.s-lore .lo-acts .btn.is-on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.s-lore .lo-acts .lo-del { color: var(--bad); }
+.s-lore.is-phone .lo-acts .btn { min-height: 44px; }

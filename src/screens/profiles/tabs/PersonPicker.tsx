@@ -88,7 +88,7 @@ export function PersonPicker({ mode, name, people, candidates, sheet, onClose, o
 
   if (who) {
     return (
-      <Dialog title={<><span className="pf-title">{t("profiles.pick.typeTitle", { who: who.name, name })}</span>{close}</>} width={440} sheet={sheet} onClose={onClose}>
+      <Dialog title={<><span className="pf-title">{t("profiles.pick.typeTitle", { who: who.name, name })}</span>{close}</>} width={440} sheet={sheet} cross={false} onClose={onClose}>
         <div className="pf-body">
           {(TIE_GROUPS.family as readonly TieType[]).map((x) => (
             <button key={x} type="button" className="pick-row" onClick={() => onRelative(who, x)}>
@@ -104,7 +104,7 @@ export function PersonPicker({ mode, name, people, candidates, sheet, onClose, o
   }
 
   return (
-    <Dialog title={<><span className="pf-title">{rel ? t("profiles.pick.titleRel", { name }) : t("profiles.pick.title")}</span>{close}</>} width={460} sheet={sheet} onClose={onClose}>
+    <Dialog title={<><span className="pf-title">{rel ? t("profiles.pick.titleRel", { name }) : t("profiles.pick.title")}</span>{close}</>} width={460} sheet={sheet} cross={false} onClose={onClose}>
       <div className="pf-body pick-body">
         <div className="pick-search">
           <Gl name="search" size={16} />

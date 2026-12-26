@@ -1,0 +1,10 @@
+{
+  "name": "Social growth",
+  "version": "0.1.0",
+  "description": "Characters change with time: about once a week one model call per character looks at what happened to it (diary, scenes, chats, forum, relationships) and proposes at most two small changes; code checks them. A change replaces the old wording with the new one in a layer above the profile, which is never edited. The user reads, edits, undoes or writes changes in the profile editor. Files live in the app's data folder (growth/).",
+  "origin": "local",
+  "permissions": ["routes", "fs", "llm", "schedule"],
+  "routes": ["/growth"],
+  "schedule": { "intervalMs": 60000 },
+  "priority": 47
+}

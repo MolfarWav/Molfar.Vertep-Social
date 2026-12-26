@@ -2,11 +2,13 @@
 // strip, the boards (a table on desktop, cards on phone), who is here and the statistics.
 import { useState } from "react";
 import { useT } from "@/i18n/index";
+import { WinActions, useInWindow } from "@/shell/in-window";
 import { BarActions } from "@/shell/nav";
-import { BoardCards, BoardTable } from "./Boards";
+import { BoardCards, BoardGrid } from "./Boards";
 import { BellIcon, PlusIcon, SearchIcon } from "./Icons";
-import type { ForumCategory, StripData, WriteNotice } from "./model";
-import { NoticeLine, Strip } from "./Strip";
+import { FeaturedGrid } from "./Featured";
+import type { FeaturedTopic, ForumCategory, StripData, WriteNotice } from "./model";
+import { NoticeLine, Strip, StripMenu } from "./Strip";
 
 export interface HomeStats {
   posts: number;
@@ -20,6 +22,8 @@ export interface HomeProps {
   /** false in the design preview: the search, "Ask Molfar" and the board buttons are mock there. */
   live: boolean;
   categories: ForumCategory[];
+  /** The big cards of the desktop front page: the Moderator's topics, the much talked about ones, the newest. */
+  featured?: FeaturedTopic[];
   strip: StripData;
   online: string[];
   selfName: string;
@@ -34,7 +38,7 @@ export interface HomeProps {
   onNewTopic: () => void;
   onDefaults: () => void;
   /** Adds a board; resolves to an error text, or null when it worked. */
-  onAddBoard: (category: string, name: string, desc: string) => Promise<string | null>;
+  onAddBoard: (category: string, name: string, desc: string, parent?: string) => Promise<string | null>;
   /** Opens the search page with the words typed in the field (real forum only; the preview's search is mock). */
   onSearch?: (q: string) => void;
   /** Replies and reactions to the user's posts that have not been seen, and the button that opens the list (real forum only). */
@@ -44,13 +48,15 @@ export interface HomeProps {
 
 export function Home(p: HomeProps) {
   const t = useT();
+  const inWin = useInWindow();
   const has = p.categories.length > 0;
   const strip = <Strip data={p.strip} phone={p.phone} onSwitch={p.onSwitchOn} onWriteNow={p.onWriteNow} writing={p.writing} />;
+  const stripMenu = <StripMenu data={p.strip} onSwitch={p.onSwitchOn} onWriteNow={p.onWriteNow} writing={p.writing} />;
   const notice = <NoticeLine notice={p.notice} onClose={p.onCloseNotice} />;
   const boards = has ? (
     <>
-      {p.phone ? <BoardCards categories={p.categories} onBoard={p.onBoard} onTopic={p.onTopic} /> : <BoardTable categories={p.categories} onBoard={p.onBoard} onTopic={p.onTopic} />}
-      {p.live && <NewBoard categories={p.categories.map((c) => c.name)} onAdd={p.onAddBoard} />}
+      {p.phone ? <BoardCards categories={p.categories} onBoard={p.onBoard} onTopic={p.onTopic} /> : <BoardGrid categories={p.categories} onBoard={p.onBoard} onTopic={p.onTopic} />}
+      {p.live && <NewBoard categories={p.categories.map((c) => c.name)} tops={p.categories.flatMap((c) => c.boards.map((b) => ({ category: c.name, id: b.id, name: b.name })))} onAdd={p.onAddBoard} />}
     </>
   ) : (
     <Empty live={p.live} onDefaults={p.onDefaults} onAdd={p.onAddBoard} />
@@ -91,31 +97,43 @@ export function Home(p: HomeProps) {
             <div className="ban-text">
               <div className="ban-title">{t("forum.title")}</div>
             </div>
+            {has && stripMenu}
             {newTopic}
           </div>
-          {strip}
+          {!has && strip}
           {notice}
+          {has && p.featured && p.featured.length > 0 && <FeaturedGrid items={p.featured} onTopic={(id) => p.onTopic(id)} />}
           {boards}
         </div>
       </div>
     );
   }
+  const actions = (
+    <>
+      {!p.live && <input className="search" aria-label={t("forum.search")} placeholder={t("forum.search.placeholder")} />}
+      {p.live && p.onSearch && <HomeSearch onSearch={p.onSearch} />}
+      {has && stripMenu}
+      {bell}
+      {newTopic}
+    </>
+  );
   return (
     <div className="s-forum">
       <div key="home" className="fscroll">
         <div className="wrap">
-          <div className="ban">
-            <div className="ban-text">
-              <div className="ban-title">{t("forum.title")}</div>
-              <div className="mut">{t("forum.intro")}</div>
+          {inWin ? (
+            <WinActions scope="s-forum">{actions}</WinActions>
+          ) : (
+            <div className="ban">
+              <div className="ban-text">
+                <div className="ban-title">{t("forum.title")}</div>
+              </div>
+              {actions}
             </div>
-            {!p.live && <input className="search" aria-label={t("forum.search")} placeholder={t("forum.search.placeholder")} />}
-            {p.live && p.onSearch && <HomeSearch onSearch={p.onSearch} />}
-            {bell}
-            {newTopic}
-          </div>
-          {strip}
+          )}
           {notice}
+          {has && p.featured && p.featured.length > 0 && <FeaturedGrid items={p.featured} onTopic={(id) => p.onTopic(id)} />}
+          {!has && strip}
           {boards}
           {has && (
             <div className="two">
@@ -152,14 +170,17 @@ export function Home(p: HomeProps) {
 }
 
 /** A small form that adds one board; closed it is a quiet button under the boards. */
-function NewBoard({ categories, onAdd, open: initial = false }: { categories: string[]; onAdd: HomeProps["onAddBoard"]; open?: boolean }) {
+export function NewBoard({ categories, tops = [], onAdd, open: initial = false, onClose }: { categories: string[]; /** The top-level boards a new one can sit in. */ tops?: { category: string; id: string; name: string }[]; onAdd: HomeProps["onAddBoard"]; open?: boolean; /** In a dialog: called when the form is cancelled or has added the board. */ onClose?: () => void }) {
   const t = useT();
   const [open, setOpen] = useState(initial);
   const [category, setCategory] = useState(categories[0] ?? t("forum.board.new.defaultCategory"));
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
+  const [parent, setParent] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const parents = tops.filter((x) => x.category.toLowerCase() === category.trim().toLowerCase());
+  const parentNow = parents.some((x) => x.id === parent) ? parent : "";
   if (!open) {
     return (
       <div>
@@ -173,14 +194,16 @@ function NewBoard({ categories, onAdd, open: initial = false }: { categories: st
   const add = async () => {
     if (!name.trim() || busy) return;
     setBusy(true);
-    const err = await onAdd(category.trim() || t("forum.board.new.defaultCategory"), name.trim(), desc.trim());
+    const err = await onAdd(category.trim() || t("forum.board.new.defaultCategory"), name.trim(), desc.trim(), parentNow || undefined);
     setBusy(false);
     if (err) setError(err);
     else {
       setName("");
       setDesc("");
+      setParent("");
       setError("");
       setOpen(false);
+      onClose?.();
     }
   };
   return (
@@ -200,6 +223,15 @@ function NewBoard({ categories, onAdd, open: initial = false }: { categories: st
           ))}
         </datalist>
       </div>
+      {parents.length > 0 && (
+        <div className="field">
+          <label htmlFor="nb-parent">{t("forum.board.new.parent")}</label>
+          <select id="nb-parent" className="line" value={parentNow} onChange={(e) => setParent(e.target.value)}>
+            <option value="">{t("forum.board.new.parent.none")}</option>
+            {parents.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </div>
+      )}
       <div className="field">
         <label htmlFor="nb-name">{t("forum.board.new.name")}</label>
         <input id="nb-name" className="line" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoFocus />
@@ -210,7 +242,7 @@ function NewBoard({ categories, onAdd, open: initial = false }: { categories: st
       </div>
       {error && <div className="form-err" role="alert">{error}</div>}
       <div className="form-acts">
-        <button type="button" className="btn" onClick={() => setOpen(false)}>{t("forum.new.cancel")}</button>
+        <button type="button" className="btn" onClick={() => (onClose ? onClose() : setOpen(false))}>{t("forum.new.cancel")}</button>
         <button type="submit" className="btn cta" disabled={!name.trim() || busy}>{t("forum.board.new.add")}</button>
       </div>
     </form>

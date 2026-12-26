@@ -12,11 +12,12 @@ import { usePlaceName } from "@/screens/city/place-name";
 import { PREVIEW } from "@/lib/api";
 import { useIsPhone } from "@/lib/use-phone";
 import { refreshImages } from "@/pictures/worker";
-import { useChrome, useNav } from "@/shell/nav";
+import { useChrome } from "@/shell/nav";
 import { useYou } from "../you/store";
 import { addComment, editPost, loadComments, loadFeed, removeComment, removePost, setFollow, writePost, loadFriends, markSeen, setVisible, type Friend, type JournalComment, type JournalPost, type PostInput } from "./api";
 import { loadCity, type CityView } from "@/screens/city/api";
 import { refreshBadges } from "@/lib/badges";
+import { WinActions, useInWindow } from "@/shell/in-window";
 
 /** (#453) The town's places for a post's "Where": [{id, name}] by district, names in the page's language for the stock town. */
 function usePlaces(): { id: string; name: string; group: string; raw: string }[] | null {
@@ -48,11 +49,6 @@ const param = (k: string): string => {
   }
 };
 
-const BackIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
 
 const BLANK: PostInput = { title: "", text: "", mood: "", tags: "", visible: "all" };
 
@@ -294,7 +290,6 @@ export function Journal() {
   useChrome({ bar: false });
   const t = useT();
   const { lang } = useLangPref();
-  const { go } = useNav();
   const you = useYou();
   const myName = you?.personas.find((p) => p.id === you.active)?.name || t("journal.you");
   const [owner, setOwner] = useState<"" | "you" | "follow">("");
@@ -347,17 +342,15 @@ export function Journal() {
   const when = (ms: number) => new Date(ms).toLocaleString(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const nameOf = (p: JournalPost) => (p.mine ? myName : p.by);
 
+  const inWin = useInWindow();
   const header = phone ? (
     <header className="hd">
-      <button type="button" className="hbtn" aria-label={t("journal.back")} onClick={() => go("more")}>
-        <BackIcon />
-      </button>
       <h1 className="hd-title jr-title">{t("journal.title")}</h1>
     </header>
   ) : (
     <div className="jr-head">
       <div>
-        <h1 className="jr-h">{t("journal.title")}</h1>
+        {!inWin && <h1 className="jr-h">{t("journal.title")}</h1>}
         <p className="k">{t("journal.intro")}</p>
       </div>
     </div>
@@ -375,7 +368,11 @@ export function Journal() {
               <button type="button" className={`chip${owner === "follow" ? " on" : ""}`} aria-pressed={owner === "follow"} onClick={() => setOwner("follow")}>{t("journal.filter.follow")}</button>
               <button type="button" className={`chip${owner === "you" ? " on" : ""}`} aria-pressed={owner === "you"} onClick={() => setOwner("you")}>{t("journal.filter.you")}</button>
             </div>
-            {!writing && <button type="button" className="btn cta" onClick={() => setWriting(true)}>{t("journal.write")}</button>}
+            {!writing && (inWin ? (
+              <WinActions scope="s-profiles s-journal"><button type="button" className="btn cta" onClick={() => setWriting(true)}>{t("journal.write")}</button></WinActions>
+            ) : (
+              <button type="button" className="btn cta" onClick={() => setWriting(true)}>{t("journal.write")}</button>
+            ))}
           </div>
           {writing && (
             <Form

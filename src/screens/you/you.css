@@ -6,9 +6,28 @@
 .s-you .you-head > div:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .s-you .you-h { font: 26px/1.2 Kurale, Georgia, serif; }
 .s-you .you-title { margin: 0; font: 22px/1.2 Kurale, Georgia, serif; }
-.s-you .you-scroll { flex: 1; min-height: 0; overflow: auto; }
+.s-you .you-scroll { flex: 1; min-height: 0; overflow: auto; container: you / inline-size; }
 .s-you .you-page { display: flex; flex-direction: column; gap: 16px; max-width: 640px; padding: 12px 24px 24px; }
 .s-you.is-phone .you-page { padding: 14px 16px 24px; }
+.s-you .you-main, .s-you .you-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* a wide window: the persona on the left; its flat, wallet and reputation beside it */
+@container you (min-width: 880px) {
+  .s-you .you-page.is-two { display: grid; grid-template-columns: minmax(0, 600px) minmax(320px, 520px); align-items: start; gap: 24px; max-width: 1180px; }
+}
+.s-you .you-skillbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: auto; flex: none; }
+.s-you .you-wallet { display: block; }
+.s-you .you-flat-none { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 12px; }
+.s-profiles .you-skills { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.s-profiles .you-skills p { margin: 0; }
+.s-profiles .you-skill { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--base); }
+.s-profiles .you-skill-open { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.s-profiles .you-skill-open:hover, .s-profiles .you-skill-open:focus-visible { border-color: var(--hue-city); }
+.s-profiles .you-skill-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.s-profiles .you-skill-hd b { font: 400 19px/1.2 Kurale, Georgia, serif; }
+.s-profiles .you-skill progress { width: 100%; height: 8px; accent-color: var(--hue-city); }
+.s-profiles .you-skill ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+.s-profiles .you-skill li.is-locked { color: var(--muted); }
+.s-profiles .you-skill li.is-open b { color: var(--hue-city); }
 .s-you .you-note { padding: 8px 0; }
 
 .s-you .you-list { display: flex; flex-wrap: wrap; gap: 8px; }

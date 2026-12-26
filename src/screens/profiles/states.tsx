@@ -8,7 +8,7 @@ import type { DiffRow, UpdateDiff } from "./import-api";
 /** What the update dialog shows: the card is being read again, the read failed, or the result (null: no change). */
 export type DiffView = { phase: "busy" } | { phase: "fail"; message: string } | { phase: "diff"; diff: UpdateDiff | null; cardDate?: string; cardHash?: string };
 
-const FIELD_KEY: Record<DiffRow["field"], string> = { about: "profiles.tab.about", voice: "profiles.tab.voice", interests: "profiles.about.interests" };
+const FIELD_KEY: Record<DiffRow["field"], string> = { about: "profiles.tab.about", voice: "profiles.tab.voice", interests: "profiles.about.interests", inner: "profiles.sec.inner" };
 
 export function DiffDialog({ name, view, labels, onClose, onAccept, onRetry }: { name: string; view: DiffView; labels: boolean; onClose: () => void; onAccept: () => void; onRetry: () => void }) {
   const t = useT();

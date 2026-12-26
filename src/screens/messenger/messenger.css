@@ -3,13 +3,36 @@
  * list and full-screen chat). Shared pieces (.soc, .av, .btn, .ib) live in base.css. */
 
 .s-messenger { flex: 1; min-height: 0; min-width: 0; display: flex; }
-.s-messenger .desk { flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr) 288px; }
+.s-messenger .desk { position: relative; overflow: hidden; flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr) 288px; transition: grid-template-columns 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
+.s-messenger .desk.list-off { grid-template-columns: 0px minmax(0, 1fr) 288px; }
+.s-messenger .desk.info-off { grid-template-columns: 300px minmax(0, 1fr) 0px; }
+.s-messenger .desk.list-off.info-off { grid-template-columns: 0px minmax(0, 1fr) 0px; }
+/* a side keeps its width while its column slides shut: the chat grows over it, nothing reflows; once shut it leaves the tab order */
+.s-messenger .desk > .list { width: 300px; }
+.s-messenger .desk > .info { width: 288px; justify-self: start; }
+.s-messenger .desk > .chat { position: relative; }
+.s-messenger .desk.list-off > .list, .s-messenger .desk.info-off > .info { visibility: hidden; transition: visibility 0s linear 0.28s; }
+/* the tab on the edge of a side: it rides the edge while the column slides */
+.s-messenger .side-h { position: absolute; top: 50%; z-index: 3; width: 18px; height: 56px; margin-top: -28px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; transition: left 0.28s cubic-bezier(0.4, 0, 0.2, 1), right 0.28s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s, background 0.15s; }
+.s-messenger .side-h:hover { color: var(--ink); background: var(--raised); }
+.s-messenger .side-h:focus-visible { outline: 2px solid var(--cta); outline-offset: -2px; }
+.s-messenger .side-h.is-list { left: 300px; border-left: 0; border-radius: 0 8px 8px 0; }
+.s-messenger .side-h.is-info { right: 288px; border-right: 0; border-radius: 8px 0 0 8px; }
+.s-messenger .desk.list-off .side-h.is-list { left: 0; }
+.s-messenger .desk.info-off .side-h.is-info { right: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .s-messenger .desk, .s-messenger .side-h { transition: none; }
+  .s-messenger .desk.list-off > .list, .s-messenger .desk.info-off > .info { transition: none; }
+}
 .s-messenger .col { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .s-messenger .pscreen { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--base); }
 
 /* title bar (desktop list and chat) */
 .s-messenger .tbar { display: flex; align-items: center; gap: 10px; padding: 0 12px; min-height: 44px; font-weight: 600; font-size: 13px; flex: none; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, var(--raised)), color-mix(in srgb, var(--accent) 12%, var(--panel))); border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .s-messenger .tbar.chat-tbar { min-height: 56px; font-size: 15px; }
+/* in a window the list column's bar holds the search (the title bar already names the place) */
+.s-messenger .tbar.list-tbar { min-height: 56px; }
+.s-messenger .tbar.list-tbar .search { margin: 0; flex: 1; min-width: 0; }
 
 /* phone title bar of the chat */
 .s-messenger .hd { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 8px; flex: none; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, var(--raised)), color-mix(in srgb, var(--accent) 12%, var(--panel))); border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); }
@@ -39,10 +62,37 @@
 .s-messenger .crow .s { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-messenger .crow.p { min-height: 56px; padding: 6px 16px; gap: 12px; }
 .s-messenger .crow.p .av { font-size: 17px !important; }
+/* a row with a "..." button: the row and the button stand side by side; the button shows on hover or focus (always on a phone) */
+.s-messenger .crow-w { display: flex; align-items: stretch; flex: none; }
+.s-messenger .crow-w > .crow { flex: 1; min-width: 0; width: auto; padding-right: 4px; }
+.s-messenger .desk .crow-w:hover, .s-messenger .crow-w.rm-open { background: var(--hover); }
+.s-messenger .crow-w.on { background: var(--hover); }
+.s-messenger .rm-btn { flex: none; display: grid; place-items: center; align-self: center; width: 30px; height: 36px; margin-right: 6px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; opacity: 0; transition: opacity 0.12s; }
+.s-messenger .desk .crow-w:hover .rm-btn, .s-messenger .rm-btn:focus-visible, .s-messenger .crow-w.rm-open .rm-btn { opacity: 1; }
+.s-messenger .rm-btn:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+.s-messenger .rm-btn:focus-visible { outline: 2px solid var(--cta); }
+.s-messenger .rm-btn.p { width: 44px; height: 44px; opacity: 1; margin-right: 4px; }
+.s-messenger .rm-menu { position: fixed; z-index: 90; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 14px 36px rgb(0 0 0 / 0.5); outline: none; }
+.s-messenger .rm-item { display: flex; align-items: center; min-height: 36px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.s-messenger .rm-menu.p .rm-item { min-height: 44px; }
+.s-messenger .rm-item:hover, .s-messenger .rm-item:focus-visible { background: var(--hover); outline: none; }
+.s-messenger .rm-item.danger { color: var(--bad); }
+.s-messenger .rm-ask { display: flex; flex-direction: column; gap: 10px; padding: 6px; }
+.s-messenger .rm-ask p { margin: 0; font-size: 13px; line-height: 1.4; }
+.s-messenger .rm-ask-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.s-messenger .crow.is-muted .n, .s-messenger .crow.is-muted .s { opacity: 0.65; }
+/* the message box of an ignored or removed contact */
+.s-messenger .comp.ign { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; color: var(--muted); }
+.s-messenger .comp.ign.p { padding: 10px 12px; }
 
-.s-messenger .mine { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border-top: 1px solid var(--line); background: var(--raised); flex: none; }
+.s-messenger .mine:not(.cmsg) { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border-top: 1px solid var(--line); background: var(--raised); flex: none; }
 .s-messenger .mine.p { height: 52px; padding: 0 16px; gap: 10px; border-top: 0; border-bottom: 1px solid var(--line); background: var(--panel); }
 .s-messenger .mystat { flex: 1; font-weight: 600; }
+.s-messenger .mystat.b { align-self: stretch; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; border-radius: 8px; }
+.s-messenger .mystat.b:hover { color: var(--accent); }
+.s-messenger .mystat.b:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
+.s-messenger .rm-item.st-opt { display: flex; align-items: center; gap: 10px; }
+.s-messenger .rm-item.st-opt.is-on { font-weight: 700; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
 /* empty and no-hit blocks */
 .s-messenger .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px 16px; text-align: center; }
@@ -60,7 +110,6 @@
 .s-messenger .sys { align-self: center; max-width: 100%; text-align: center; color: var(--muted); font-size: 12px; padding: 2px 12px; border: 1px dashed var(--line); border-radius: 999px; }
 .s-messenger .note { align-self: center; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 14px; text-align: center; color: var(--muted); font-size: 12px; border: 1px dashed var(--line); border-radius: 10px; }
 .s-messenger .note .err { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-.s-messenger .link {min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--cta); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 
 .s-messenger .comp { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; gap: 8px; flex: none; }
 .s-messenger .inp { width: 100%; min-height: 72px; resize: none; border: 1px solid var(--line); background: var(--base); color: var(--ink); border-radius: 8px; padding: 10px 12px; font: inherit; }
@@ -93,6 +142,24 @@
 .s-profiles .mem-start { display: flex; flex-wrap: wrap; gap: 8px; }
 /* pinning and "Remembered" in the log (#446, M2) */
 .s-messenger .msg .who { display: flex; align-items: center; }
+/* an invitation under a message: where, when, the answers */
+.s-messenger .inv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 460px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--raised); color: var(--ink); font-size: 13px; }
+.s-messenger .inv-pin { flex: none; color: var(--accent); }
+.s-messenger .inv-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.s-messenger .inv-main b { font-size: 14px; }
+.s-messenger .inv-state { color: var(--muted); }
+.s-messenger .inv-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-messenger .inv.is-over { border-left-color: var(--line); }
+.s-messenger .inv.is-over .inv-pin { color: var(--muted); }
+.s-messenger .inv.is-kept { border-left-color: var(--ok, var(--accent)); }
+.s-messenger .pscreen .inv-btns { flex: 1 1 100%; }
+.s-messenger .pscreen .inv-btns .btn { flex: 1; height: 44px; }
+.s-messenger .agr { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-width: 460px; font-size: 13px; color: var(--muted); }
+.s-messenger .agr li { display: flex; gap: 8px; align-items: flex-start; }
+.s-messenger .agr svg { flex: none; margin-top: 1px; color: var(--acct); }
+.s-messenger .agr li > span { min-width: 0; overflow-wrap: anywhere; }
+.s-messenger .agr .agr-k { display: block; font-size: 12px; }
+.s-messenger .scn .inv { max-width: none; margin: 0 0 8px; }
 .s-messenger .pin { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 400; cursor: pointer; opacity: 0.7; }
 .s-messenger .pin:hover, .s-messenger .pin:focus-visible { opacity: 1; background: var(--raised); color: var(--ink); }
 .s-messenger .pin.on { opacity: 1; color: var(--accent); }
@@ -131,6 +198,8 @@
 .s-profiles .fact-btns .btn, .s-profiles .fact-edit .btn { min-height: 36px; padding: 0 12px; font-size: 13px; }
 .s-profiles .btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
 .s-profiles .fact-empty { margin: 4px 0; }
+.s-profiles .fact-learned { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.s-profiles .fact-learned-title { margin: 0; font-size: 15px; }
 @media (max-width: 767px) {
   .s-profiles .fact-btns .btn, .s-profiles .fact-edit .btn, .s-profiles .mem-facts .btn { min-height: 40px; }
 }
@@ -234,3 +303,145 @@
   .s-profiles .clb-pick-list { max-height: none; }
   .s-profiles .clb-pick .inp { min-height: 44px; }
 }
+
+/* ---- a chat as a scene (scene.tsx): the place behind, the character in the middle, their line small, the user's words big ---- */
+.s-messenger .scn { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; --scn-h: 150; }
+.s-messenger .scn::before { content: ""; position: absolute; inset: 0; z-index: -3; background: radial-gradient(120% 90% at 50% 20%, hsl(var(--scn-h) 22% 30%), hsl(var(--scn-h) 22% 12%) 70%), var(--base); }
+.s-messenger .scn.has-bd::before { background: var(--bd) center / cover no-repeat, var(--base); filter: blur(9px) saturate(1.1) brightness(0.8); transform: scale(1.08); }
+.s-messenger .scn::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(180deg, rgba(10, 12, 20, 0.18), rgba(10, 12, 20, 0.5)); }
+.s-messenger .scn.part-morning::after { background: linear-gradient(180deg, rgba(255, 196, 140, 0.28), rgba(20, 16, 30, 0.45)); }
+.s-messenger .scn.part-evening::after { background: linear-gradient(180deg, rgba(255, 110, 40, 0.3), rgba(40, 10, 40, 0.6)); }
+.s-messenger .scn.part-night::after { background: linear-gradient(180deg, rgba(8, 14, 50, 0.62), rgba(4, 6, 22, 0.8)); }
+.s-messenger .scn-bar { position: absolute; z-index: 4; top: 10px; right: 12px; display: flex; gap: 8px; }
+.s-messenger .scn-bar .btn { background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.s-messenger .scn-toggle.on { color: var(--cta); }
+.s-messenger .scn-sprite { position: absolute; z-index: 0; left: 50%; top: 48px; bottom: 0; width: 80%; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; filter: drop-shadow(0 12px 34px rgba(0, 0, 0, 0.55)); }
+.s-messenger .scn-sprite.k-full { bottom: auto; height: 150%; align-items: flex-start; }
+.s-messenger .scn-sprite.k-full .scn-sprite-i { object-position: top; }
+.s-messenger .scn-sprite-i { height: 100%; max-width: 100%; width: auto; object-fit: contain; object-position: bottom; display: block; }
+.s-messenger .scn-ph { aspect-ratio: 0.6; position: relative; display: grid; place-items: end center; }
+.s-messenger .scn-ph::before { content: ""; position: absolute; inset: 8% 14% 0; border-radius: 48% 48% 6% 6% / 30% 30% 6% 6%; background: linear-gradient(180deg, hsl(var(--scn-h) 26% 36% / 0.85), hsl(var(--scn-h) 26% 22% / 0.9)); border: 2px dashed hsl(var(--scn-h) 30% 62% / 0.6); }
+.s-messenger .scn-ph b { position: relative; margin-bottom: 38%; font: 400 64px Kurale, Georgia, serif; color: #fff; }
+.s-messenger .scn-main { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 52px 12px 0; }
+.s-messenger .scn-hist { position: relative; z-index: 1; }
+.s-messenger .scn-hist { flex: 1; min-height: 0; display: flex; flex-direction: column; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.s-messenger .scn-hist .log { background: none; }
+.s-messenger .scn-dock { position: relative; z-index: 3; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; margin-top: auto; }
+.s-messenger .scn-line { position: relative; margin-top: 18px; padding: 22px 20px 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); border-radius: 14px; }
+.s-messenger .scn-np { position: absolute; top: -15px; left: 18px; padding: 3px 14px; border-radius: 999px; font: 400 16px Kurale, Georgia, serif; color: #fff; background: hsl(var(--scn-h) 40% 28%); border: 1.5px solid; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.s-messenger .scn-say { max-height: 30vh; overflow-y: auto; }
+.s-messenger .scn-say p { margin: 0; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.s-messenger .scn-say.old p { color: var(--muted); }
+.s-messenger .scn-say.none { margin: 0; color: var(--muted); }
+.s-messenger .scn-note { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.s-messenger .scn-note .err { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.s-messenger .scn-line.has-port { margin-top: 150px; }
+.s-messenger .scn-port { position: absolute; left: 14px; bottom: calc(100% - 18px); width: 120px; height: 150px; border-radius: 14px 14px 0 0; overflow: hidden; border: 1px solid var(--line); border-bottom: 0; background: color-mix(in srgb, var(--panel) 92%, transparent); display: flex; align-items: flex-end; justify-content: center; }
+.s-messenger .scn-port-i { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; display: block; }
+.s-messenger .scn-sprite .scn-ph { display: grid; height: 100%; }
+.s-messenger .scn-port .scn-ph { display: grid; aspect-ratio: auto; width: 100%; height: 100%; place-items: center; background: hsl(var(--scn-h) 30% 30%); }
+.s-messenger .scn-port .scn-ph::before { display: none; }
+.s-messenger .scn-port .scn-ph b { font-size: 52px; margin: 0; }
+.s-messenger .scn-line.has-port .scn-np { left: 148px; top: -4px; }
+/* the user's words come first: a big box on a panel of its own */
+.s-messenger .scn-you .comp { border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.s-messenger .scn-you .comp:not(.p) .inp { min-height: 96px; font-size: 16px; line-height: 1.5; }
+.s-messenger .scn-you .comp-row .hint { display: none; }
+.s-messenger .scn-you .comp-row { justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.s-messenger .scn-you .comp.ign { background: color-mix(in srgb, var(--panel) 94%, transparent); }
+.s-messenger .scn.p .scn-main { padding: 52px 10px 0; }
+.s-messenger .scn.p .scn-dock { padding: 0 8px 8px; gap: 8px; }
+.s-messenger .scn.p .scn-sprite { width: 100%; }
+.s-messenger .scn.p .scn-bar { top: 8px; right: 8px; }
+.s-messenger .scn.p .scn-say { max-height: 26vh; }
+.s-messenger .scn.p .scn-line.has-port { margin-top: 140px; }
+.s-messenger .scn.p .scn-port { width: 104px; height: 130px; }
+.s-messenger .scn.p .scn-line.has-port .scn-np { left: 128px; }
+@media (prefers-reduced-motion: no-preference) { .s-messenger .scn::after { transition: background 0.5s; } }
+/* a room: the place's name, and the members who are not on the stage as small figures beside it */
+.s-messenger .scn-top { position: absolute; z-index: 4; top: 10px; left: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
+.s-messenger .scn-top > * { pointer-events: auto; }
+.s-messenger .scn-place { max-width: calc(100% - 130px); padding: 6px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); border-radius: 999px; }
+.s-messenger .scn-cast { display: flex; flex-wrap: nowrap; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.s-messenger .scn-cast::-webkit-scrollbar { display: none; }
+.s-messenger .scn.has-cast .scn-sprite { top: 128px; }
+.s-messenger .scn-mem { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 64px; padding: 6px 4px; font: inherit; font-size: 11.5px; color: var(--ink); cursor: pointer; background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); border-radius: 12px; }
+.s-messenger .clb-leave { flex: none; white-space: nowrap; }
+.s-messenger .clb-compact .clb-sw span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.s-messenger .clb-compact .clb-sw { padding: 0 4px; }
+.s-messenger .scn-mem span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-messenger .scn-mem:hover { border-color: var(--cta); }
+.s-messenger .scn-mem:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
+.s-messenger .scn.p .scn-mem { flex: none; width: 60px; min-height: 44px; }
+.s-messenger .scn.p.has-cast .scn-sprite { top: 128px; }
+.s-messenger .scn-sprite, .s-messenger .scn-port { animation: scn-in 0.25s ease-out; }
+@keyframes scn-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .s-messenger .scn-sprite, .s-messenger .scn-port { animation: none; } }
+.s-messenger .chat-vibe { flex: 0 0 auto; width: 104px; text-overflow: ellipsis; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--base); color: var(--ink); font: 600 13px Inter, "Inter Variable", system-ui, sans-serif; }
+.s-messenger .chat-vibe:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
+
+/* ---- The phone, as a visual novel (the owner, 2026-12-19): portraits first, few words, round shapes, thin glowing outlines. ---- */
+.s-messenger .pscreen .mine.p { height: auto; min-height: 56px; padding: 6px 12px; border: 0; background: none; }
+.s-messenger .pscreen .stories.p { padding: 6px 12px 10px; border: 0; gap: 14px; }
+.s-messenger .pscreen .stories.p .story-b { width: 76px; }
+.s-messenger .pscreen .stories.p .story-ring > .av { width: 64px !important; height: 64px !important; border-radius: 50% !important; font-size: 26px !important; }
+.s-messenger .pscreen .story-b.new .story-ring { box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 60%, transparent); }
+.s-messenger .pscreen .plist { padding: 0 12px 14px; gap: 6px; }
+.s-messenger .pscreen .grp.p { height: 36px; padding: 0 4px; border: 0; background: none; text-transform: none; letter-spacing: 0; font: 400 16px Kurale, Georgia, serif; }
+
+/* contacts: portrait cards, two in a row */
+.s-messenger .pscreen .ggroup:not(:has(.clb-row)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.s-messenger .pscreen .ggroup > .grp { grid-column: 1 / -1; }
+.s-messenger .pscreen .ggroup:not(:has(.clb-row)) .crow-w { position: relative; min-width: 0; background: none; }
+.s-messenger .pscreen .crow.p:not(.clb-row) {
+  position: relative; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 0; width: 100%; min-width: 0; height: 196px; padding: 0; overflow: hidden; border-radius: 22px;
+  border: 1px solid hsl(var(--h) 75% 68% / 0.42); background: radial-gradient(120% 80% at 50% 10%, hsl(var(--h) 50% 34%), hsl(var(--h) 38% 13%)); box-shadow: 0 8px 22px hsl(var(--h) 70% 45% / 0.16);
+}
+.s-messenger .pscreen .crow.p:not(.clb-row) > .av { position: absolute; inset: 0; width: 100% !important; height: 100% !important; border-radius: 0 !important; background: none !important; font: 400 64px Kurale, Georgia, serif !important; }
+.s-messenger .pscreen .crow.p:not(.clb-row) .t { position: relative; z-index: 1; flex: none; padding: 34px 12px 10px; background: linear-gradient(0deg, rgb(8 10 16 / 0.95) 45%, rgb(8 10 16 / 0)); color: #f4efe4; }
+.s-messenger .pscreen .crow.p:not(.clb-row) .n { font: 400 18px/1.15 Kurale, Georgia, serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-messenger .pscreen .crow.p:not(.clb-row).unread .n { font-weight: 700; }
+.s-messenger .pscreen .crow.p:not(.clb-row) .s { color: #c4cbdc; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-messenger .pscreen .crow.p:not(.clb-row) > :last-child { position: absolute; z-index: 2; top: 8px; left: 8px; box-sizing: content-box; padding: 6px; border-radius: 50%; background: rgb(8 10 16 / 0.68); backdrop-filter: blur(6px); }
+.s-messenger .pscreen .ggroup:not(:has(.clb-row)) .crow-w > .rm-btn { position: absolute; z-index: 3; top: 2px; right: 2px; margin: 0; color: #fff; filter: drop-shadow(0 1px 3px #000); }
+
+/* clubs and the characters' own talk: soft cards */
+.s-messenger .pscreen .clb-row.p { min-height: 68px; padding: 10px 12px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); background: color-mix(in srgb, var(--raised) 85%, transparent); }
+.s-messenger .pscreen .ggroup:has(.clb-row) { gap: 8px; }
+.s-messenger .pscreen .ggroup:has(.clb-row) .crow-w { align-items: center; gap: 2px; background: none; }
+.s-messenger .pscreen .clb-new, .s-messenger .pscreen .clb-note { padding: 2px 4px; }
+.s-messenger .pscreen .clb-newbtn, .s-messenger .pscreen .empty .btn { border-radius: 999px; }
+.s-messenger .pscreen .chatter-row.p { width: auto; margin: 6px 12px 8px; border: 1px solid var(--line); border-radius: 20px; }
+
+/* the chat: a calm header, dialogue boxes over the picture of the place, a round message box */
+.s-messenger .pscreen .hd { gap: 6px; min-height: 68px; border: 0; }
+.s-messenger .pscreen .hd > .av { width: 46px !important; height: 46px !important; border-radius: 50% !important; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.55), 0 0 16px color-mix(in srgb, var(--accent) 55%, transparent); }
+.s-messenger .pscreen .hname { font: 400 19px/1.2 Kurale, Georgia, serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-messenger .pscreen .hsub:not(.clb-sub) { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-messenger .pscreen .hsub > :first-child { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+.s-messenger .pscreen .subrow { display: flex; align-items: center; gap: 8px; flex: none; min-height: 40px; padding: 0 12px 4px; color: var(--muted); font-size: 12.5px; }
+.s-messenger .pscreen .subrow-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: italic; }
+.s-messenger .pscreen .subrow .chat-vibe { flex: none; max-width: 60%; height: 44px; border-radius: 999px; }
+.s-messenger .pscreen .hd .clb-sw > span:last-child { display: none; }
+.s-messenger .pscreen .hd .clb-leave { max-width: 88px; padding: 0 10px; border-radius: 999px; font-size: 12px; line-height: 1.2; white-space: normal; }
+.s-messenger .pscreen .scn .btn { border-radius: 999px; }
+.s-messenger .pscreen .scn-mem { border-radius: 20px; }
+.s-messenger .pscreen .log.p { padding: 12px; gap: 10px; }
+.s-messenger .pscreen .log.p.has-bd { background: linear-gradient(color-mix(in srgb, var(--base) 52%, transparent), color-mix(in srgb, var(--base) 72%, transparent)), var(--bd) center / cover no-repeat, var(--base); }
+.s-messenger .pscreen .log.p .msg { margin: 0; padding: 10px 14px 12px; border: 1px solid color-mix(in srgb, var(--sp, var(--accent)) 38%, transparent); border-radius: 22px; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(9px); box-shadow: 0 6px 18px color-mix(in srgb, var(--sp, var(--accent)) 12%, transparent); }
+.s-messenger .pscreen .log.p .msg.is-mine, .s-messenger .pscreen .log.p .cmsg.mine { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.s-messenger .pscreen .log.p .who { font: 400 15px Kurale, Georgia, serif; }
+.s-messenger .pscreen .log.p .msg .time { font-family: Inter, "Inter Variable", system-ui, sans-serif; }
+.s-messenger .pscreen .log.p .cmsg { gap: 10px; box-shadow: none; }
+.s-messenger .pscreen .log.p .cmsg .av { width: 40px !important; height: 40px !important; border-radius: 50% !important; }
+.s-messenger .pscreen .log.p .rem-btn { border-radius: 999px; }
+.s-messenger .pscreen .sys { border-style: solid; background: color-mix(in srgb, var(--panel) 80%, transparent); }
+.s-messenger .pscreen .comp.p { padding: 8px 10px 12px; border: 0; background: color-mix(in srgb, var(--panel) 92%, transparent); border-radius: 24px 24px 0 0; }
+.s-messenger .pscreen .comp.p .ib, .s-messenger .pscreen .comp.p button { border-radius: 999px; }
+.s-messenger .pscreen .inp.p { border-radius: 22px; padding: 10px 14px; }
+.s-messenger .pscreen .inp.p::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-profiles .agr-list .agr-k { display: block; margin-top: 2px; }
+.s-profiles .agr-list li { flex-wrap: wrap; }
+.s-profiles .agr-list .pin-text { flex: 1 1 200px; }
+.s-profiles .agr-btns { display: flex; gap: 6px; }
+@media (max-width: 767px) { .s-profiles .agr-btns { flex: 1 1 100%; } .s-profiles .agr-btns .btn { flex: 1; min-height: 44px; } }

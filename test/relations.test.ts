@@ -49,13 +49,18 @@ const ev = (key: string, at: number, extra: object = {}) => ({ key, name: key, a
 // ---------- the level the meetings reach ----------
 
 test("autoIndex climbs with meetings and feeling, never falls on its own, and a quarrel caps it at acquaintance", () => {
-  const p = (o: object) => ({ seen: 0, toMe: 0, fromMe: 0, feel: 0, ...o });
+  const p = (o: object) => ({ key: "c:boris", days: 30, seen: 0, toMe: 0, fromMe: 0, feel: 0, ...o });
   expect(life.autoIndex(p({}), 0)).toBe(0);
   expect(life.autoIndex(p({ seen: 1 }), 0)).toBe(1);
   expect(life.autoIndex(p({ toMe: 2, fromMe: 1 }), 0)).toBe(2);
   expect(life.autoIndex(p({ toMe: 5, fromMe: 4, feel: 4 }), 0)).toBe(3);
   expect(life.autoIndex(p({ toMe: 9, fromMe: 9, feel: 4 }), 0)).toBe(4);
   expect(life.autoIndex(p({ toMe: 20, fromMe: 20, feel: 8 }), 0)).toBe(5);
+  // the same talks on too few days: no further than the days allow
+  expect([1, 3, 7, 20, 21].map((days) => life.autoIndex(p({ toMe: 200, fromMe: 200, feel: 12, days }), 0))).toEqual([2, 3, 4, 4, 5]);
+  // the user has to talk more than another character
+  const u = (talks: number) => life.autoIndex(p({ key: "u:me1", toMe: talks, feel: 12 }), 0);
+  expect([5, 6, 19, 20, 59, 60, 199, 200].map(u)).toEqual([1, 2, 2, 3, 3, 4, 4, 5]);
   // the feeling cooled: the level stays
   expect(life.autoIndex(p({ toMe: 20, fromMe: 20, feel: 0 }), 5)).toBe(5);
   // a quarrel pulls it back
@@ -78,9 +83,9 @@ test("mergeEvents settles the level; a milestone is written when it moves past a
 test("a feeling that crosses a band is a milestone, once a day at most", () => {
   const pf = life.emptyPeople();
   life.mergeEvents(pf, [ev("c:boris", 1000)]);
-  life.mergeEvents(pf, Array.from({ length: 3 }, (_, i) => ev("c:boris", 2000 + i, { tone: 1 })));
+  life.mergeEvents(pf, Array.from({ length: 4 }, (_, i) => ev("c:boris", 2000 + Math.floor(i / 2) * 86400000 + i, { tone: 1 })));
   expect(pf.people[0].marks.some((m: any) => m.k === "feel" && m.v === "warm")).toBe(true);
-  life.mergeEvents(pf, Array.from({ length: 12 }, (_, i) => ev("c:boris", 3000 + i, { tone: -1 })));
+  life.mergeEvents(pf, Array.from({ length: 12 }, (_, i) => ev("c:boris", 86400000 + 3000 + i, { tone: -1 })));
   const feel = pf.people[0].marks.filter((m: any) => m.k === "feel").map((m: any) => m.v);
   expect(feel).toContain("hostile");
   expect(new Set(feel).size).toBe(feel.length);
@@ -105,7 +110,7 @@ test("a level set by hand is a floor; pinned it holds exactly; the view says why
   expect(x.level).toMatchObject({ id: "friend", manual: "friend", pinned: false });
   // met a lot: the meetings go past the floor
   const pf = life.readPeople(h.host.fs, "anna");
-  life.mergeEvents(pf, Array.from({ length: 40 }, (_, i) => ev("c:boris", 5000 + i, { toMe: 1, fromMe: 1, tone: 1 })));
+  life.mergeEvents(pf, Array.from({ length: 44 }, (_, i) => ev("c:boris", 5000 + Math.floor(i / 2) * 86400000 + i, { toMe: 1, fromMe: 1, tone: 1 })));
   expect(pf.people[0].lvl).toBe("close");
   put(h, "life/people/anna.json", pf);
   // pinned: exactly this
@@ -240,6 +245,7 @@ test("the four plugins carry the same relation reader", () => {
   expect(block("plugins/forum/plugin.js")).toBe(m);
   expect(block("plugins/chatter/plugin.js")).toBe(m);
   expect(block("plugins/clubs/plugin.js")).toBe(m);
+  expect(block("plugins/scenes/plugin.js")).toBe(m);
 });
 
 test("metLine tells the level and the ties, with no diary and no meetings", () => {

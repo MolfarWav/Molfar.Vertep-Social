@@ -27,7 +27,8 @@ function Workplace({ value, name, onChange }: { value: string; name: string; onC
     const v = t(key as never);
     return v === key ? fallback : v;
   };
-  const districts = city?.districts.filter((d) => d.places.length > 0) ?? [];
+  // a workplace is a place of the town, never a room of the user's own flat; who works at the user's own place is decided there
+  const districts = (city?.districts ?? []).map((d) => ({ ...d, places: d.places.filter((p) => !p.mine) })).filter((d) => d.kind !== "apartment" && d.places.length > 0);
   const known = districts.some((d) => d.places.some((p) => p.id === value));
   return (
     <>

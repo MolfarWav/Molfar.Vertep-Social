@@ -1,0 +1,17 @@
+{
+  "name": "Social scenes",
+  "version": "0.1.0",
+  "description": "Scenes: small roleplay sessions the user plays with one to four characters at a place of the City. The model writes the script when the user walks in, plays the characters turn by turn, compresses a long scene into a note and writes a summary when it ends; the characters of the scene remember it (the Messenger reads it). One model call a turn, only when the user acts. Files live in the app's data folder (scenes/).",
+  "origin": "local",
+  "permissions": [
+    "routes",
+    "fs",
+    "llm",
+    "schedule"
+  ],
+  "routes": ["/scenes"],
+  "schedule": {
+    "intervalMs": 60000
+  },
+  "priority": 47
+}

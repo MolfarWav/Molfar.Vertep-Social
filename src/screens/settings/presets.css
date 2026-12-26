@@ -1,0 +1,118 @@
+/* Settings > Presets. The look is the concept board docs/concepts/presets.html (figures 1 to 4); the numbers below are the board's.
+   The body of a window sits under `.s-settings`; the title strip of the shared Dialog sits under `.s-profiles` (its layer), so the
+   controls of a preset window's strip are scoped there. Tone variables (--tn, --tt) come from `[data-tone]` in settings.css. */
+.s-settings .pr { font-size: 14px; line-height: 1.45; }
+/* the board draws its faint text a step lighter than the shared token; the Vertep theme follows the board */
+[data-theme="vertep"] .s-settings .pr { --faint: #8b94a8; }
+.s-settings .pr svg, .s-profiles .pr-head svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the list (figure 2) */
+.s-settings .pr-row { display: flex; align-items: center; gap: 12px; padding: 13px 18px; border-top: 1px solid var(--line); }
+.s-settings .pr > div:first-child > .pr-row:first-child { border-top: 0; }
+.s-settings .pr-row .l { flex: 1; }
+.s-settings .pr-row .l b { display: block; font-weight: 600; }
+.s-settings .pr-row .l small { color: var(--muted); font-size: 12px; }
+
+.s-settings .pr-btn, .s-profiles .pr-head .pr-btn { border: 1px solid var(--line); background: var(--raised); border-radius: 8px; padding: 6px 14px; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; height: auto; }
+.s-settings .pr-btn.go { border-color: color-mix(in srgb, var(--tn) 60%, var(--line)); color: var(--tt); }
+.s-settings .pr-btn:disabled { opacity: 0.45; cursor: default; }
+.s-settings .pr-btn:focus-visible, .s-profiles .pr-head .pr-btn:focus-visible, .s-settings .pr-sel:focus-visible, .s-profiles .pr-head .pr-sel:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
+
+.s-settings .pr-sel, .s-profiles .pr-head .pr-sel { min-width: 170px; border: 1px solid var(--line); background: var(--raised); border-radius: 8px; padding: 7px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font: inherit; font-weight: 400; color: var(--ink); cursor: pointer; text-align: left; }
+.s-settings .pr-sel.open, .s-profiles .pr-head .pr-sel.open { border-color: var(--tn, var(--hc, var(--accent))); }
+
+.s-settings .pr-tag, .s-profiles .pr-head .pr-tag { font-size: 11px; font-weight: 400; padding: 3px 8px; border-radius: 6px; background: var(--hover); color: var(--muted); flex: none; }
+.s-settings .pr-tag.cr, .s-profiles .pr-head .pr-tag.cr { background: color-mix(in srgb, var(--tn, var(--hc, var(--accent))) 20%, transparent); color: var(--tt, var(--ink)); }
+
+.s-settings .pr-tag.wn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--ink); }
+.s-settings .pr-row.pr-ask { flex-wrap: wrap; }
+.s-settings .pr-row.pr-ask .l { min-width: 220px; }
+
+/* a select's list, in the flow under its row (figure 2b) */
+.s-settings .pr-menu { border: 1px solid var(--line); border-radius: 10px; background: var(--raised); padding: 6px; width: 300px; max-width: calc(100% - 36px); margin: 6px 18px 14px auto; }
+.s-settings .pr-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.s-settings .pr-menu button:hover { background: var(--hover); }
+.s-settings .pr-menu button.on { background: color-mix(in srgb, var(--tn) 22%, transparent); color: var(--tt); font-weight: 600; }
+.s-settings .pr-menu button:focus-visible { outline: 2px solid var(--cta); outline-offset: -2px; }
+.s-settings .pr-menu .sp { flex: 1; }
+.s-settings .pr-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.s-settings .pr-menu.in-head { margin: 8px 18px 0 18px; width: 300px; }
+.s-settings .pr-menu.in-peek { margin: 0 0 8px auto; }
+
+.s-settings .pr-note { margin: 10px 18px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--muted); font-size: 12.5px; }
+.s-settings .pr-quiet { color: var(--muted); font-size: 12.5px; padding: 6px 0; }
+
+/* the strip of a preset window (figures 3 and 4) */
+.s-profiles .pr-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin-right: 76px; }
+.s-profiles .pr-head .sp { flex: 1; }
+.s-profiles .pr-head .pr-btn { font-size: 14px; }
+.s-profiles .pr-head .pr-sel { font-size: 14px; font-weight: 600; }
+.s-profiles .pr-head .pr-tag { font-weight: 600; }
+
+/* two columns */
+.s-settings .pr-cols { display: grid; grid-template-columns: 5fr 6fr; border-top: 1px solid var(--line); margin-top: 0; }
+.s-settings .pr-col { padding: 14px 18px; }
+.s-settings .pr-col + .pr-col { border-left: 1px solid var(--line); }
+.s-settings .pr-h { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 12px 0 4px; font-weight: 400; display: block; }
+.s-settings .pr-col > .pr-h:first-child, .s-settings .pr-col > div:first-child > .pr-h:first-child { margin-top: 0; }
+.s-settings .pr-pk { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.s-settings .pr-pk .l { flex: 1; }
+.s-settings .pr-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--raised); flex: none; }
+.s-settings .pr-seg button { padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 400; color: var(--muted); background: none; border: 0; cursor: pointer; white-space: nowrap; }
+.s-settings .pr-seg button[aria-checked="true"] { background: color-mix(in srgb, var(--tn) 28%, var(--raised)); color: var(--tt); font-weight: 600; }
+.s-settings .pr-seg button:focus-visible { outline: 2px solid var(--cta); outline-offset: -2px; }
+.s-settings .pr-notes { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; color: var(--ink); min-height: 38px; background: var(--raised); font: inherit; resize: vertical; display: block; }
+.s-settings .pr-notes::placeholder { color: var(--faint); }
+.s-settings .pr-notes.pr-big { min-height: 220px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
+.s-settings .pr-foot { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+.s-settings .pr-sec { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.s-settings .pr-sec svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+.s-settings .pr-sec .n { flex: 1; overflow-wrap: anywhere; border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.s-settings .pr-sec span.n { cursor: default; }
+.s-settings .pr-sec .eye { display: grid; place-items: center; border: 0; background: none; padding: 0; color: var(--muted); cursor: pointer; }
+.s-settings .pr-sec .eye:disabled { cursor: default; }
+.s-settings .pr-sec small { color: var(--faint); font-size: 11px; }
+.s-settings .pr-sec.off .n { color: var(--faint); text-decoration: line-through; }
+.s-settings .pr-sec .n:focus-visible, .s-settings .pr-sec .eye:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
+
+/* the Prompt peek */
+.s-settings .pr-peek { border-top: 1px solid var(--line); padding: 12px 18px; background: var(--raised); }
+.s-settings .pr-peek .pr-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.s-settings .pr-peek .pr-bar .sp { flex: 1; }
+.s-settings .pr-peek .pr-bar .m { color: var(--muted); font-size: 12px; border: 0; background: none; padding: 0; font-family: inherit; }
+.s-settings .pr-peek .pr-bar button.m { cursor: pointer; }
+.s-settings .pr-peek .pr-bar button.m:hover, .s-settings .pr-peek .pr-bar button.m[aria-expanded="true"] { color: var(--ink); }
+.s-settings .pr-flow { display: flex; flex-wrap: wrap; gap: 5px; }
+.s-settings .pr-flow span { font-size: 12px; padding: 5px 10px; border-radius: 7px; border: 1px solid var(--line); color: var(--muted); }
+.s-settings .pr-flow span.p { border-color: color-mix(in srgb, var(--tn) 55%, var(--line)); color: var(--tt); background: color-mix(in srgb, var(--tn) 12%, transparent); }
+.s-settings .pr-flow span.lk { border-style: dashed; }
+.s-settings .pr-text { margin: 10px 0 0; max-height: 260px; overflow: auto; white-space: pre-wrap; font: 12px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel); }
+
+/* the section editor */
+.s-settings .pr-editor { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+.s-settings .pr-editor .pr-note { margin: 0; }
+.s-settings .pr-field { display: flex; flex-direction: column; gap: 4px; }
+.s-settings .pr-field .pr-h { margin: 0; }
+.s-settings .pr-input { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: var(--raised); color: var(--ink); font: inherit; }
+.s-settings .pr-actions { display: flex; align-items: center; gap: 8px; }
+.s-settings .pr-actions .sp { flex: 1; }
+.s-settings .pr-actions small { color: var(--muted); font-size: 12px; }
+
+/* the phone */
+.s-settings .pr-phone { display: flex; flex-direction: column; gap: 14px; }
+.s-settings .pr-surface { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.s-settings .pr-peek.in-phone { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+
+@media (max-width: 900px) {
+  .s-settings .pr-cols { grid-template-columns: 1fr; }
+  .s-settings .pr-col + .pr-col { border-left: 0; border-top: 1px solid var(--line); }
+}
+/* where a scene's narration is drawn (narr-row.tsx) */
+.s-settings .pr-narr { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 16px; }
+.s-settings .pr-narr .pr-h { margin: 0 0 4px; }
+.s-settings .pr-narr .pr-quiet { margin: 0; }
+@media (max-width: 600px) {
+  .s-settings .pr-narr .pr-seg { display: flex; }
+  .s-settings .pr-narr .pr-seg button { flex: 1; min-height: 44px; padding: 6px 4px; white-space: normal; }
+}

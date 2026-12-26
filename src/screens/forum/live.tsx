@@ -2,7 +2,7 @@
 // (plugins/forum/plugin.js) through the app's routes; the pages are the same components the design preview uses.
 import { imageBody } from "@/pictures/use-picture";
 import { refreshImages } from "@/pictures/worker";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import "./forum.css";
 import { currentLang, useT } from "@/i18n/index";
 import { call } from "@/lib/api";
@@ -10,13 +10,16 @@ import { refreshBadges } from "@/lib/badges";
 import { useHistoryRoute } from "@/lib/route-history";
 import { useIsPhone } from "@/lib/use-phone";
 import { useChrome, useNav } from "@/shell/nav";
+import { Faces } from "./Ava";
 import { BoardPage } from "./BoardPage";
 import { Home } from "./Home";
+import { ForumFrame, ForumTree } from "./ForumTree";
 import { messageOf, useGet, useWriteNow } from "./data";
 import { countLabel } from "./labels";
 import {
   categoriesFromEngine,
   defaultBoards,
+  featuredFromEngine,
   onlineNames,
   postsFromEngine,
   rowsFromEngine,
@@ -75,7 +78,17 @@ export function ForumLive() {
   const lang = currentLang();
   const phone = useIsPhone();
   const nav = useNav();
-  const [route, go] = useHistoryRoute<Route>(HOME, isRoute);
+  const [route, go] = useHistoryRoute<Route>(nav.noticesFocus ? { view: "notices" } : HOME, isRoute);
+  // the rail's bell asks for the replies page: now, or when the forum opens on it; the request is used up once it has been taken
+  const here = useRef(route.view);
+  here.current = route.view;
+  const asked = nav.noticesFocus;
+  const clearNotices = nav.clearNoticesFocus;
+  useEffect(() => {
+    if (!asked) return;
+    if (here.current !== "notices") go({ view: "notices" });
+    clearNotices();
+  }, [asked, clearNotices, go]);
 
   const home = useGet<EngineHome>("/forum/home", HOME_POLL);
   const board = useGet<EngineBoardPage>(route.view === "board" ? `/forum/board?id=${encodeURIComponent(route.id)}` : null, PAGE_POLL);
@@ -137,9 +150,9 @@ export function ForumLive() {
   const openSearch = (q: string) => go({ view: "search", q });
   const now = home.data?.now ?? Date.now();
 
-  const addBoard = async (category: string, name: string, desc: string): Promise<string | null> => {
+  const addBoard = async (category: string, name: string, desc: string, parent?: string): Promise<string | null> => {
     try {
-      await call("POST", "/forum/boards", { categories: [{ name: category, boards: [{ name, desc }] }] });
+      await call("POST", "/forum/boards", { categories: [{ name: category, boards: [{ name, desc, ...(parent ? { parent } : {}) }] }] });
       await home.reload();
       return null;
     } catch (e) {
@@ -147,9 +160,24 @@ export function ForumLive() {
     }
   };
 
+  // on a desktop every page sits beside the tree of boards (concept board M1)
+  const cats = useMemo(() => (home.data ? categoriesFromEngine(home.data, lang, t) : []), [home.data, lang, t]);
+  const current = route.view === "board" ? route.id : route.view === "topic" ? (topic.data?.topic.board.id ?? "") : route.view === "new" ? route.board : "";
+  // the faces the lists know by name; a topic page's posts carry their own, its quotes and titles share these
+  const faces = useMemo(() => ({ ...home.data?.faces, ...board.data?.faces, ...found.data?.faces }), [home.data, board.data, found.data]);
+  const frame = (page: ReactNode): ReactNode => (
+    <Faces.Provider value={faces}>
+      {phone ? (
+        page
+      ) : (
+        <ForumFrame tree={<ForumTree categories={cats} current={current} home={route.view === "home"} onHome={home_} onBoard={(id) => go({ view: "board", id })} onAdd={addBoard} />}>{page}</ForumFrame>
+      )}
+    </Faces.Provider>
+  );
+
   if (route.view === "new") {
     const boards = (home.data?.categories ?? []).flatMap((c) => c.boards.map((b) => ({ id: b.id, name: b.name, category: c.name })));
-    return (
+    return frame(
       <NewTopic
         phone={phone}
         boards={boards}
@@ -172,7 +200,7 @@ export function ForumLive() {
   }
 
   if (route.view === "notices") {
-    return (
+    return frame(
       <NoticesPage
         phone={phone}
         rows={notices.data ? noticeRowsFromEngine(notices.data, now, lang, t) : null}
@@ -185,7 +213,7 @@ export function ForumLive() {
   }
 
   if (route.view === "search") {
-    return (
+    return frame(
       <SearchPage
         phone={phone}
         q={route.q}
@@ -204,7 +232,7 @@ export function ForumLive() {
 
   if (route.view === "board") {
     const page = board.data;
-    return (
+    return frame(
       <BoardPage
         phone={phone}
         board={page?.board ?? { id: route.id, name: "", desc: "", category: "" }}
@@ -217,6 +245,7 @@ export function ForumLive() {
         onHome={home_}
         onTopic={(id, unread) => go({ view: "topic", id, page: unread ? "last" : 1 })}
         onNew={() => go({ view: "new", board: route.id })}
+        onBoard={(id) => go({ view: "board", id })}
         onSearch={() => openSearch("")}
         onRetry={() => void board.reload()}
         onDelete={async () => {
@@ -237,7 +266,7 @@ export function ForumLive() {
   if (route.view === "topic") {
     const page = topic.data;
     const info = page?.topic;
-    return (
+    return frame(
       <TopicView
         phone={phone}
         live
@@ -325,7 +354,7 @@ export function ForumLive() {
 
   const data = home.data;
   if (!data) {
-    return (
+    return frame(
       <div className="s-forum">
         <div className="fscroll">
           <div className="wrap">
@@ -343,11 +372,12 @@ export function ForumLive() {
     );
   }
 
-  return (
+  return frame(
     <Home
       phone={phone}
       live
       categories={categoriesFromEngine(data, lang, t)}
+      featured={featuredFromEngine(data, now, lang, t)}
       strip={stripFromEngine(data)}
       online={onlineNames(data, t("shell.me"))}
       selfName={t("shell.me")}

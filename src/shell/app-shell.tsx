@@ -1,32 +1,39 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { PREVIEW } from "@/lib/api";
+import { PhonePopup } from "@/shell/phone-popup";
+import { inPhone, PHONE_BAR, phoneBadge } from "@/shell/phone-apps";
 import { Logo } from "@/components/Logo";
-import { Avatar } from "@/components/Avatar";
 import { useT } from "@/i18n/index";
 import { useIsPhone } from "@/lib/use-phone";
-import { NavProvider, useNav, type Tab } from "@/shell/nav";
-import { Gear, TabIcon } from "@/shell/icons";
+import { NavProvider, sceneAllows, useNav, type Tab } from "@/shell/nav";
+import { RailIcon, TabIcon } from "@/shell/icons";
+import { Rail } from "@/shell/rail";
+import { Window, WindowDock } from "@/shell/window";
 import { Messenger } from "@/screens/messenger";
 import { Forum } from "@/screens/forum";
 import { useBadgePoll } from "@/lib/badges";
 import { onShellView } from "@/lib/shell-view";
 import { useImageWorker } from "@/pictures/worker";
 import { City } from "@/screens/city";
+import { Crossings } from "@/screens/crossings";
 import { Journal } from "@/screens/journal";
+import { Lore } from "@/screens/lore";
 import { More } from "@/screens/more";
 import { Profiles } from "@/screens/profiles";
 import { Settings } from "@/screens/settings";
+import { Sites } from "@/screens/sites";
 import { You } from "@/screens/you";
 import { ensureYou, useYou } from "@/screens/you/store";
 import { syncRoleplayNews } from "@/screens/profiles/import-api";
 
-const MAIN: Tab[] = ["messenger", "forum", "profiles", "journal", "city"];
-
-function Screen() {
-  const { tab } = useNav();
+function Screen({ tab }: { tab: Tab }) {
   if (tab === "forum") return <Forum />;
   if (tab === "profiles") return <Profiles />;
   if (tab === "journal") return <Journal />;
+  if (tab === "lore") return <Lore />;
   if (tab === "city") return <City />;
+  if (tab === "crossings") return <Crossings />;
+  if (tab === "sites") return <Sites />;
   if (tab === "settings") return <Settings />;
   if (tab === "you") return <You />;
   if (tab === "more") return <More />;
@@ -37,10 +44,24 @@ function Chrome() {
   const t = useT();
   const phone = useIsPhone();
   const nav = useNav();
-  const { tab, go, badges, chrome } = nav;
+  const { tab, go, badges, chrome, windows, minimised, inScene, refused } = nav;
+  const [toldShut, setToldShut] = useState(false);
+  useEffect(() => {
+    if (!refused) return;
+    setToldShut(true);
+    const id = window.setTimeout(() => setToldShut(false), 3500);
+    return () => window.clearTimeout(id);
+  }, [refused]);
   useBadgePoll();
   useImageWorker();
   useEffect(ensureYou, []);
+  // dialogs are drawn into the page body, outside .soc: they leave the rail visible (the concept keeps it), so they need its width
+  useEffect(() => {
+    document.documentElement.style.setProperty("--rail-w", phone ? "0px" : "88px");
+    return () => {
+      document.documentElement.style.removeProperty("--rail-w");
+    };
+  }, [phone]);
   // (#449 M4) Roleplay's off-screen news for the profiles that hear it: copied when Social opens and every half hour while it is open
   useEffect(() => {
     void syncRoleplayNews();
@@ -49,54 +70,70 @@ function Chrome() {
   }, []);
   // the shell's Settings lists Social under "App settings" (manifest `settingsView`) and opens it on Settings
   useEffect(() => onShellView((v) => { if (v === "settings") go("settings"); }), [go]);
+  // the Phone popup (from the rail, or from a phone's bottom tab): the design preview can open it with `?phone=open`
+  const [phoneOpen, setPhoneOpen] = useState(() => PREVIEW && new URLSearchParams(location.search).get("phone") === "open");
+  const closePhone = useCallback(() => setPhoneOpen(false), []);
+  const goFromRail = (x: Tab) => {
+    setPhoneOpen(false);
+    go(x);
+  };
   const you = useYou();
   const me = you?.personas.find((p) => p.id === you.active);
-  // a phone has no "You" chip, no gear and no Journal or City tab: More opens Your profile, the Journal, the City and Settings, so it stays lit while they are open
-  const lit: Tab = tab === "you" || tab === "journal" || tab === "city" || tab === "settings" ? "more" : tab;
-  // (#453) the journal's new comments: on its tab on desktop, on More on a phone (the Journal tile there shows it too)
-  const badgeOf = (x: Tab) => (x === "messenger" ? badges.messenger : x === "forum" ? badges.forum : x === "journal" && !phone ? badges.journal : x === "more" && phone ? badges.journal : 0);
+  // a phone's tabs: the Messenger, the Forum and Crossings are in the Phone, so it stays lit in them; More opens what has no tab
+  const lit: Tab | "phone" = phoneOpen || inPhone(tab) ? "phone" : PHONE_BAR.includes(tab) ? tab : "more";
+  // (#453) the journal's new comments: on its item of the rail and on its tab
+  const badgeOf = (x: Tab) => (x === "messenger" ? badges.messenger : x === "forum" ? badges.forum : x === "journal" ? badges.journal : 0);
 
   return (
-    <div className="soc">
-      {!phone && (
-        <header className="bar">
-          <div className="brand"><Logo />Social</div>
-          <nav className="tabs" aria-label="Social">
-            {MAIN.map((x) => (
-              <button key={x} data-tab={x} className={`tab${tab === x ? " on" : ""}`} aria-current={tab === x ? "page" : undefined} onClick={() => go(x)}>
-                <TabIcon tab={x} size={18} />
-                {t(`shell.${x}`)}
-                {badgeOf(x) > 0 && <span className="badge">{badgeOf(x)}</span>}
-              </button>
-            ))}
-          </nav>
-          <div className="me">
-            <button type="button" className={`mebtn${tab === "you" ? " on" : ""}`} aria-label={`${me?.name ?? t("shell.me")}: ${t("shell.you")}`} aria-current={tab === "you" ? "page" : undefined} onClick={() => go("you")}>
-              <Avatar name={me?.name ?? t("shell.me")} hue={me?.hue ?? 210} size={28} picture={me?.picture || undefined} />
-              <span className="mename">{me?.name ?? t("shell.me")}</span>
-            </button>
-            <button className={`gear${tab === "settings" ? " on" : ""}`} aria-label={t("shell.settings")} onClick={() => go("settings")}><Gear /></button>
-          </div>
-        </header>
-      )}
+    <div className={`soc${phone ? "" : " has-rail"}`}>
+      {!phone && <Rail tab={tab} go={goFromRail} badgeOf={badgeOf} mail={badges.notices} onMail={() => { setPhoneOpen(false); nav.openNotices(); }} name={me?.name ?? t("shell.me")} hue={me?.hue ?? 210} picture={me?.picture || undefined} phoneOpen={phoneOpen} onPhone={() => setPhoneOpen((x) => !x)} onApartment={() => { setPhoneOpen(false); nav.openApartment(); }} />}
+      {phone && phoneOpen && <div className="phone-shade" aria-hidden="true" />}
+      {phoneOpen && <PhonePopup onClose={closePhone} go={go} badgeOf={badgeOf} />}
+      <div className="soc-col">
       {phone && chrome.bar && (
         <header className="bar bar-phone">
           <div className="brand"><Logo />Social</div>
           <div ref={nav.setSlot} style={{ display: "contents" }} />
         </header>
       )}
-      <main className="main"><Screen /></main>
+      <main className="main">
+        {phone ? (
+          <>
+            {/* a scene stays mounted under the pages opened from it, so coming back to the City finds it as it was */}
+            {(tab === "city" || inScene) && <div style={{ display: tab === "city" ? "contents" : "none" }}><City /></div>}
+            {tab !== "city" && <Screen tab={tab} />}
+          </>
+        ) : (
+          <>
+            {/* the map stays under every place; a place is a window over it, and several can be open (src/shell/window.tsx) */}
+            <div className="stage-wrap"><City /></div>
+            {windows.some((k) => !minimised.includes(k)) && <div className="win-dim" aria-hidden="true" />}
+            {/* a fixed DOM order: bringing a window to the front must never remount what is in it */}
+            {[...windows].sort().map((k) => (
+              <Window key={k} tab={k} order={windows.indexOf(k)} front={k === tab} hidden={minimised.includes(k)} onFocus={() => go(k)} onClose={() => nav.closeWindow(k)} onMinimise={() => nav.minimiseWindow(k)}>
+                <Screen tab={k} />
+              </Window>
+            ))}
+            <WindowDock items={windows.filter((k) => minimised.includes(k)).map((k) => ({ tab: k, label: t(k === "you" ? "shell.you" : `shell.${k}`) }))} onRestore={go} onClose={nav.closeWindow} />
+          </>
+        )}
+      </main>
+      {toldShut && inScene && <div className="scene-toast" role="status">{t("shell.sceneLock")}</div>}
       {phone && chrome.tabs && (
         <nav className="ptabs" aria-label="Social">
-          {(["messenger", "forum", "profiles", "more"] as Tab[]).map((x) => (
-            <button key={x} data-tab={x} className={`ptab${lit === x ? " on" : ""}`} aria-current={lit === x ? "page" : undefined} onClick={() => go(x)}>
-              <TabIcon tab={x} />
-              {t(`shell.${x}`)}
-              {badgeOf(x) > 0 && <span className="pbadge">{badgeOf(x)}</span>}
-            </button>
-          ))}
+          {PHONE_BAR.map((x) => {
+            const n = x === "phone" ? phoneBadge(badgeOf) : badgeOf(x);
+            return (
+              <button key={x} data-tab={x} className={`ptab${lit === x ? " on" : ""}`} aria-current={lit === x ? "page" : undefined} aria-haspopup={x === "phone" ? "dialog" : undefined} aria-expanded={x === "phone" ? phoneOpen : undefined} aria-disabled={inScene && x !== "phone" && !sceneAllows(x) ? true : undefined} onClick={() => (x === "phone" ? setPhoneOpen((v) => !v) : goFromRail(x))}>
+                {x === "phone" ? <RailIcon name="phone" size={22} /> : <TabIcon tab={x} />}
+                {t(`shell.${x}`)}
+                {n > 0 && <span className="pbadge">{n}</span>}
+              </button>
+            );
+          })}
         </nav>
       )}
+      </div>
     </div>
   );
 }

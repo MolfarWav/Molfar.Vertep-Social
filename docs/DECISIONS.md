@@ -200,6 +200,13 @@ The import was text only on purpose (the digest model never sees a picture), so 
 - **Now:** Auto (follow the app's language, any non-Ukrainian shell locale reads as English) / English / Ukrainian in Settings (a card on desktop, the first row under "Other" on a phone). Proposed here, not asked: a shell locale other than uk or en (for example Russian) gives English.
 - **Not done:** an engine event for a language change (today Social re-asks when its tab comes back into view).
 
+## More languages and the developer handbook (2026-12-23, local work on branch `city`)
+- **The owner's word.** The UI should reach the shell's 14 languages. First German, Polish and Spanish, then the other nine (the owner's go-ahead the same day).
+- **One file a language, loaded when chosen.** Fourteen languages in every `strings.ts` would load for everyone.
+- **Variants as in the shell.** Portuguese is Brazilian, Chinese is simplified. The user is addressed informally, and no text gives the user or a character a gender.
+- **How they were checked.** Translated by a model, then sampled and searched for typical mistakes, not read line by line and not seen by native speakers.
+- **The handbook lives here, not in the engine's repository.** City is local work. As an app skill (`.skills/handbook`) it serves both the developer and the built-in agent. The engine's own `social-*` pages describe the public Social.
+
 ## Emoji (#316, built 2026-11-09)
 Owner's order (2026-11-08): the picker with a bundled Unicode data set first, a consistent emoji font next, image packs and stickers only after that. This change is the first two; the third is not built.
 - **Picker:** a smiley button ("Emoji") next to the message box (messenger) and the reply box (forum), and in the label row of the new-topic text. Desktop: a popover above the button. Phone: a tray under the message bar, in the page flow, so the box stays visible and the keyboard gives way to it. Insert at the caret or over the selection; the popover closes after a pick (Shift or Ctrl keeps it open), the tray stays open. Search in both languages, nine groups, recent (24, browser storage), skin tone (six swatches, remembered). The titles of topics have no button (system emoji input still works there).
@@ -266,6 +273,11 @@ Owner's choices: the user ticks parts (not one all-or-nothing button), and after
 
 ## Levels, ties, milestones (#366, 2026-11-10)
 Owner's choices: seven rungs, hand-set plus an automatic floor, ties from a fixed list with a label of your own, an adult switch on the profile. Chosen without asking: the rungs are stranger, met in passing, acquaintance, pen friend, friend, close friend, confidant (the issue's "partner" is on the romantic axis); the automatic level counts meetings and talks (acquaintance from 3 talks or 8 sightings, pen friend from 8 talks and a warm feeling, friend from 16, close friend from 30 and a close feeling) and never falls except after a quarrel (feeling -3 or less caps it at acquaintance); confidant is only set by hand. A level set by hand is a floor unless pinned. Ties: spouse, parent, child, brother or sister, relative, colleague, boss, subordinate, rival, other (label up to 40 characters), and romantic: crush, dating, partner, ex; at most four. "Unrequited" is not a type: a crush set on one side only is that. Family and work ties mirror onto the other character's list, romantic ones never do; the level mirrors only when asked and only where the other side has none. Milestones are rules only: a level moving past acquaintance, a feeling band crossed (at most once a day for the same one), a tie set; a new person gets none. Romance: both characters adult, or the character and the user's persona (the persona has no flag: the tie is the user's own choice); between characters the prompt adds a ceiling (warmth, hints, light teasing, never explicit). Not built: the Settings > Community level (none, warm, flirty), a reply check against the ceiling, the relationship map, the family tree, and the character writing first because of a level. The prompt carries the level and ties even when the diary switch is off (they are data the user set).
+
+## The pace of relationships (2026-12-22, local work, branch `city`)
+The owner asked whether relationships grow too fast. They did: only lines were counted, so a character became a friend in 9 minutes of chat, and a simulated 20 lines a day made a close friend on day 2. The numbers in the section above are replaced by `PACE` in the Life plugin (approved by the owner): with the user acquaintance takes 6 lines, pen friend 20 over 3 days with a talk, friend 60 over 7, close friend 200 over 21 (feeling 3, 3 and 7 as before), and a feeling rises at most 2 above where the local day began (a fall has no limit). Chosen without asking: between characters the old line counts stay (3, 8, 16, 30) with the same days, because they exchange about a line a day and the gossip and the chronicle need their levels; 8 sightings still make an acquaintance; levels already reached stay; a list from before counts one day.
+
+**Silence and scenes (the owner, same day).** "The level must roll back when they have not talked for a while" and "scenes must count". `SILENCE_DAYS`: close 30, friend 21, pen friend 14 days without a talk cost one rung each, never below acquaintance. Chosen without asking: these numbers; a rung comes back on each new day with a talk (`cap`), with the feeling the level asks for; between characters only days the app ran count; spouse, partner, dating and family ties and a level set by hand do not fade. Scenes (`sceneEvents`): alone with the user a line counts as two, in company as one; the end request also asks the model for `feel` (-2 to 2) per character. Only counts and feelings leave `scenes/`, never words, because the forum reads the people list. Scenes played before this are counted once (`scenesAt`). Not checked: the `feel` field on a real model.
 
 ## Chats per pair, character and persona (#366, 2026-11-10)
 Owner's choices: always per pair (no switch); the old chat goes to the persona active at first open; deleting a persona deletes its chats; first messages only to the active persona. Chosen without asking: a file per pair next to the old one (`chats/<profile>.<persona>.json`), not a folder, so the old plain name keeps working while there is no persona; the move is done by the first route or tick after the update (not on a click), once; if both a plain and a pair chat exist the plain one is left alone and no longer listed. Routes keep the profile id: the page needs no new ids, it only reloads when the active persona changes. A reply asked for in a chat is filed there whoever is active by then (the request key and the two-pass `stash` carry the persona). Unread marks of the other personas' chats show only when that persona is active (the tab badge counts the active persona's). Deleting a persona also removes its `u:` entries from the characters' lists (levels and ties set for it go with them). Not done: a way to move a chat to another persona, a combined view of all personas' chats, the profile's learned Habits per persona (per character as before), a real-model and real-phone check, the migration on real data (tested on seeded files only).
@@ -465,3 +477,102 @@ The owner picked style C, isometric, from a clickable mock of three (map, street
 - **The switch.** Settings > Messenger > "Public facts leave the chat" (`factsShare`, default on). Off: the readers return nothing. Also nothing when the messenger's memory switch (`messengerSummary`) is off, or when the character is a stranger (`knows` on the profile, else Settings). "Name only" still gets the public facts, as it did the note.
 - **Limits.** At most 12 facts and about 1000 characters, pinned first, then the newest (no relevance ranking: the forum has no "last messages" to match). Each cut to 160 and stripped of markup. The prompt line tells the model they are things the user said openly and to use them naturally, never as a list.
 - **Not in M3.** The forum and clubs do not write facts (M4); no per-fact "who may see it" beyond public and private; no check that a fact marked public by the model really is (the default is private, the model marks the plainly public).
+
+## The forum and the clubs write facts, M4 (#446, #458, 2026-11-19)
+- **What it is.** Until M3 the forum and the clubs only read the public facts of the messenger. Now they also write: what the user said openly in a forum topic or in a club becomes public facts about the user for the characters who were there. The owner decided (2026-11-18): the forum writes facts about the user, public only, with a switch in Settings. This also answers the #458 wish (a post the user commented on is remembered): it is remembered through the same learner, not through a link from the post.
+- **Where.** One file per character and persona, named like a chat: `forum/facts/<profile>[.<persona>].json`, `clubs/facts/...` ({facts: [{id, text, kind, at, from}], forgot, dropped}). Each surface writes only its own files (the issue's plan); the issue's per-profile name gained the persona suffix because a fact about "Serhii" must not reach a chat with the persona "Oksana". `from` says where it came from (`t:<topic>` or `c:<club>`). No `private` field: everything here is public by construction (the call is told to skip anything private or sensitive), so there is nothing to flip; the user deletes instead.
+- **One reader.** The block `<public-facts-shared>` is now in three plugins (forum, clubs, messenger; `test/public-facts.test.ts` and `test/learned-facts.test.ts` pin the copies). `publicFacts(fsx, profile, persona, skipChat)` joins the chat's public facts with both learned files, drops duplicates by normalised text, newest first, at most 12 and about 1000 characters (as in M3); `skipChat` is for the messenger, which already sends all the facts of its own chat. The same switches cut it: "Public facts leave the chat", the messenger's memory switch, a stranger.
+- **When it learns.** The forum reads a topic once the user has written in it and nobody has posted for 6 hours; a club 30 minutes after its last message. One call at a time, at most 6 a day for each surface, every fifth minute at most. The call is on the forum's model (forum) or the messenger's (clubs), temperature 0.2, 500 tokens, and answers JSON `{facts: [{text, kind}]}` (at most 6, 160 characters each, only from the user's own lines). The user's words since the last read are cut by the time of their last post (`forum/learn.json`, `clubs/learn/state.json`: {day, calls, failAt, pending, topics|clubs: {upto, fails}}), so a topic is not read twice, and the key carries that time (`lf:<topic>:<upto>`, `cf:<club>:<upto>`) so a post added while the call was out is read by the next one. A failed call waits 30 minutes and is given up after three. Text under 30 characters, or nobody who knows the user in the topic, is marked read with no call.
+- **Whose facts.** The characters who posted in the topic (the four latest, not strangers), or the members of the club; the persona is the one who wrote the user's latest post (an earlier post of another persona in the same topic is skipped).
+- **The user's say.** The Facts page of the chat lists them under "Noted in the forum and clubs" (source chip, kind, text) with Delete (after a question). A deleted fact's words go to `forgot` (100 at most) and are not noted again. No edit, no pin: a wrong fact is deleted, a right one the user can write into the ledger by hand. Over 60 facts in a file the oldest go and `dropped` counts them. The messenger's prompt carries them as a second block ("Things this person said openly on the forum and in the clubs"), not in the ledger, so a fold never merges them and "Remembered" does not count them.
+- **Clean-up.** Start over "Chats" removes `forum/facts` (and `clubs/` with its folder); Start over "Forum" removes the learn state; deleting a character or a persona removes their learned files (`removeChats`).
+- **Switch.** Settings > Messenger > "Forum and clubs remember what you say" (`factsLearn`, default on). Off: no new calls; what was noted stays and is still read (the user can delete it). It also needs `factsShare` and `messengerSummary`, because without them nothing would be read.
+- **Not in M4.** Plans with a day (M5) and pair memory of characters (M6); no per-topic opt-out; the forum's replies in a topic do not see the facts learned from that very topic until it has been quiet; no check that the model kept to the user's own lines (the prompt asks; the user sees and deletes); no real-model measurement yet (the fold check does not cover this call): the prompt is short and the output small, the first real run should look at how often it returns facts that are not worth keeping.
+
+## Growth: the new replaces the old (2026-12-22, local work on branch `city`)
+- **The owner's word.** Every character must change little by little, and a change must be able to replace the old with the new (was unsure, became sure of herself), like growth in the Roleplay app. `docs/GROWTH.md` has the rules, the limits and what is left.
+- **Skills by practice (the owner's yes, 2026-12-22).** The model names what was practised, code counts the events and gives the level. Reason: a model asked for a level hands out mastery in a week. Levels do not fall.
+- **A layer, not an edit.** The profile stays as the user wrote it; the changes are folded into a copy when a prompt is built. Reason: undo is exact, an import does not fight with growth, and no preset has to change.
+- **Two reviews for a replacement.** One good evening must not make another person, so the model's replacement waits for a later week to confirm it. Numbers move at once because their steps are small. The user can skip the wait.
+- **By itself, with a timeline.** Changes apply without asking; the user reads, rewords and undoes them. On by default, about one call per character a week.
+
+## Goals: characters are after something (2026-12-23, local work on branch `city`)
+- **The owner's word.** More life and initiative: goals first, then invitations, promises, meetings between characters, the mood of the day. `docs/GOALS.md` has the rules.
+- **The model words an aim, code runs it.** Time, place and outcome are drawn by code. Reason: a model asked how a step went lets everything succeed, and a call per step would cost ten times as much.
+- **Failure is real.** About four aims in ten are given up with no skill and no company. Skill, confidence and a scene with the user move the odds.
+- **An aim names nobody.** It is read on the forum and in clubs, the same rule as growth's.
+- **Cognition fits.** The Roleplay card's four texts live in the inner life of a profile; they are what an aim starts from, and growth may change them.
+
+## Invitations: a character asks you to come (2026-12-23, local work on branch `city`)
+- **The owner's word.** "I am at the cafe tonight, will you come?", and it really waits there. `docs/INVITES.md` has the rules.
+- **A first message, not a new channel.** No extra call and no second limit: the day's first messages, the quiet hours and "do not disturb" cover it.
+- **The word is kept by code.** The city puts the character there before any draw; the model only words the message.
+- **Broken promises cost, honest refusals do not.** Only a yes with no visit lowers the feeling.
+- **The buttons write no words for the user.** They set the answer; the character reads it the next time it writes.
+- **Nobody is named in the diary.** The forum reads it.
+
+## Agreements: promises and what is ahead (2026-12-23, local work on branch `city`)
+- **The owner's word.** The character remembers what the two promised each other and comes back to it in time. `docs/PROMISES.md` has the rules.
+- **A call after the conversation, not a mark in the reply.** It sees both sides, tells a promise from "maybe", and settles the old ones; a standing instruction in every reply would cost more and invite false ones.
+- **Code keeps the time.** The model only names a date; when to write, what is over and what is forgotten are rules.
+- **Silence costs nothing.** Only a word plainly broken in the conversation lowers the feeling; the buttons move nothing.
+- **A meeting agreed in words is an invitation accepted.** One mechanism for being there.
+- **Private to the two.** Not on the forum, in clubs, in the diary or in a scene for several.
+
+## More places in the town (2026-12-23, local work on branch `city`)
+- **The owner's word.** More places, and prompts for the pictures of every place, old and new. `docs/CITY-PLACE-PROMPTS.md` has the prompts.
+- **A town that exists gets them too, once.** `offered` in `places.json` remembers what was given, so a place the user removed stays removed.
+- **Company still counts.** With twice the places people scattered, so the pull toward friends grows with the number of open places.
+- **A picture drawn for the night is not darkened again.**
+
+## Meetings between characters (2026-12-23, local work on branch `city`)
+- **The owner's word.** They agree among themselves, see each other in the City and remember it. `docs/MEETINGS.md` has the rules.
+- **Code picks the pair, the place and the hour; one call writes the talk.** A call to plan as well would double the cost and pick impossible hours.
+- **Code draws how it goes.** The real-model check showed every quarrel made up at once; now a part of them is not.
+- **The user comes first.** An invitation to the user or a scene with them beats a meeting.
+- **It is public.** The talk can be overheard and the sentence retold, so nothing from a private chat goes in.
+
+## The mood of the day (2026-12-23, local work on branch `city`)
+- **The owner's word.** A bad day makes the answers shorter and keeps the character at home, a good one draws it to people. `docs/MOOD.md` has the rules.
+- **It has reasons.** Rules add up what happened; chance alone never makes a day very bad or very good. No model call.
+- **The user can lift it.** Kind words, a kept word and a good scene count, and a level can be set by hand for the day.
+- **What is about the user stays private.** The forum may read "it did not work out with their aim", never "the user did not come".
+
+## Stepping away in a scene (2026-12-25, local work on branch `city`)
+- **The owner's word.** When the user's character has gone for coffee, the others have time between themselves, and the scene must be able to go on.
+- **The user asks for every turn.** "Let them talk" is one model call; nothing runs by itself.
+- **The persona did not hear it.** The user reads the lines, the characters know they were alone, and the memory of the scene says so.
+- **Only the user comes back by their own hand.** The model never brings them back, moves the scene or ends it meanwhile.
+
+## Staying silent and watching (2026-12-25, local work on branch `city`)
+- **The owner's word.** Sometimes the user wants to be silent; and scenes between the characters to watch are wanted. Both are asked for by hand, one call a turn.
+- **Silent is not away.** A silent persona is there and hears; one who stepped away does not. Two buttons, two marks on the lines (`hush`, `off`).
+- **The user picks who meets.** Any characters of the town, strangers too: it is the user's hand, not chance.
+- **What is watched is real unless it is a what-if.** Real: a memory of those who were there, with no feeling toward the user and nothing the persona knows. A what-if lies in a folder of its own, so that no reader can take it for something that happened.
+- **Nothing private is on the table.** While the user only watches, the prompt has nothing of what a character knows of the user: the others would hear it.
+- **Assumed, not asked:** only two to four characters, not in the user's own flat, no moving to another place while watching, and a what-if is deleted on leaving.
+
+## Town stories, step 1 (2026-12-25, local work on branch `city`)
+- **The owner's word.** The town has a storyline of its own; the user may step in or walk past, and the ending differs. First the ready stories, without a model.
+- **Assumed, told to the owner, no objection:** on from the start, a closed app makes the story wait, no romance.
+- **Code keeps the secret.** The page is not told the answer before the end, not even in the data.
+- **Written for characters nobody knows in advance.** The app has no gender and cannot decline a name, so a name stands only in the nominative and Ukrainian texts are in the present.
+- **Buttons only.** What the user writes anywhere never moves a story.
+- **Nothing is changed for good.** No feeling, level or memory comes from a story in this step, and no button promises one.
+
+## Festivals and the calendar (2026-12-25, local work on branch `city`)
+- **The owner's word.** Shared evenings for the whole town: fairs, concerts, birthdays, a party at the user's flat. Characters decide who goes and with whom, and staying away costs nothing.
+- **No new kind of model call.** The draft had up to three written moments an evening. Meetings already write a talk between two at one place, with a cap a day, so a fair only makes such a talk likely.
+- **Assumed, told to the owner, no objection yet:** one evening of the town a week at most, on from the start, a birthday set only by hand.
+- **The user's evening goes first**, and a word given to the user beats an evening of the town.
+- **Not coming breaks no word.** An invitation to a fair is soft: there are others there.
+- **A party is private.** The forum reads the same description of a character as the chats do, so a party is left out of it and told only in the chat with its host.
+
+## A place of the user's own (2026-12-25, local work on branch `city`)
+- **The owner's word.** A cafe, a bar or a workshop of the user's own, with hired characters, regulars and gossip over the counter. It gives the coins a purpose.
+- **About people, not profit.** One jar with one number, no prices to set, no history of takings. The numbers are in the code.
+- **A closed app costs nothing.** It adds a little money and nothing else: people come, stay and talk only while the app runs. Nobody quits unseen.
+- **The place makes no friendships.** Hours side by side count as a small talk; feelings move in chats and scenes, as before.
+- **Strangers stay strangers.** A character is drawn there only through somebody they know.
+- **Whose place it is stays between the two.** A chat with that persona and a scene there say it; the forum hears only where a character works.
+- **Assumed, told to the owner:** the scene prompt names the owner; the till fills to 200 while the app is closed; one place a persona; nameless passers-by; the bar for adults only.

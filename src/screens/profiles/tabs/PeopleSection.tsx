@@ -295,7 +295,7 @@ export function PeopleSection({ profileId, name, onView }: { profileId: string; 
 
       {!phone && <div className="reldetail">{detail}</div>}
       {phone && open && target && (
-        <Dialog title={<><span className="pf-title">{target.name}</span><button type="button" className="pick-x" aria-label={t("profiles.picture.close")} onClick={() => setOpen(false)}><Gl name="x" size={18} /></button></>} sheet onClose={() => setOpen(false)}>
+        <Dialog title={<><span className="pf-title">{target.name}</span><button type="button" className="pick-x" aria-label={t("profiles.picture.close")} onClick={() => setOpen(false)}><Gl name="x" size={18} /></button></>} sheet cross={false} onClose={() => setOpen(false)}>
           <div className="pf-body reldetail-sheet">{detail}</div>
         </Dialog>
       )}
@@ -373,7 +373,7 @@ function PersonDetail({ target, person, busy, editNote, name, onEditNote, onSave
         onCancel={onCancel}
         levelNote={
           <>
-            {lv && lv.id !== "stranger" && !lv.manual && lv.talks + lv.seen > 0 && <p className="k">{t("profiles.people.levelWhy", { seen: String(lv.seen), talks: String(lv.talks) })}</p>}
+            {lv && lv.id !== "stranger" && !lv.manual && lv.talks + lv.seen > 0 && <p className="k">{t("profiles.people.levelWhy", { seen: String(lv.seen), talks: String(lv.talks), days: String(lv.days ?? 0) })}</p>}
             {lv && lv.manual && lv.manual !== lv.id && !lv.pinned && <p className="k">{t("profiles.people.levelGrew", { level: levelName(lv.id), floor: levelName(lv.manual) })}</p>}
           </>
         }

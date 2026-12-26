@@ -26,6 +26,8 @@ export interface ForumBoard {
   /** Shorter description on phone, where the board has one (mock). */
   descPhone?: string;
   subs?: string;
+  /** The real forum's sub-forums: links under the description. */
+  subList?: { id: string; name: string; unread: boolean }[];
   topics: number;
   posts: number;
   last: ForumLast | null;
@@ -53,6 +55,24 @@ export interface TopicRow {
   unread: boolean;
   /** The kind of event the moderator opened this topic for (contest, rumour, announcement, question, game, chronicle); absent for a plain topic. */
   event?: string;
+  /** The first picture the topic carries (an engine asset URL); empty = the page draws the board's colour. */
+  picture?: string;
+}
+
+/** A big card of the front page (concept boards M1, frames 106 and 107): why it is there, and what it looks like. */
+export interface FeaturedTopic {
+  id: string;
+  title: string;
+  board: { id: string; name: string };
+  who: string;
+  hue?: number;
+  me: boolean;
+  replies: number;
+  when: string;
+  /** "event": the Moderator's; "hot": much talked about lately; "new": just the newest. */
+  kind: "event" | "hot" | "new";
+  event?: string;
+  picture: string;
 }
 
 export interface ShownPost {
@@ -107,16 +127,41 @@ export interface EngineLast {
   hue: number;
   at: number;
 }
+/** A sub-forum as the home and the board page list it. */
+export interface EngineSub {
+  id: string;
+  name: string;
+  topics: number;
+  posts: number;
+  unread: boolean;
+}
 export interface EngineBoard {
   id: string;
   name: string;
   desc: string;
+  /** Its sub-forums (their numbers are counted into the board's own). */
+  subs?: EngineSub[];
   topics: number;
   posts: number;
   unread: boolean;
   last: EngineLast | null;
 }
+export interface EngineFeatured {
+  id: string;
+  title: string;
+  board: { id: string; name: string };
+  by: string;
+  name: string;
+  hue: number;
+  replies: number;
+  lastAt: number;
+  kind: "event" | "hot" | "new";
+  event?: string;
+  picture?: string;
+}
 export interface EngineHome {
+  /** Pictures by shown name, for rows that carry none of their own. */
+  faces?: Record<string, string>;
   categories: { id: string; name: string; boards: EngineBoard[] }[];
   strip: {
     state: StripState;
@@ -132,6 +177,8 @@ export interface EngineHome {
   online: { id: string; name: string }[];
   /** Replies and reactions to the user's posts not seen yet. */
   notices?: number;
+  /** The topics of the front page's big cards. */
+  featured?: EngineFeatured[];
   stats: { posts: number; topics: number; members: number; newest: string };
   unread: number;
   now: number;
@@ -151,9 +198,12 @@ export interface EngineTopicRow {
   locked: boolean;
   unread: boolean;
   event?: string;
+  picture?: string;
 }
 export interface EngineBoardPage {
-  board: { id: string; name: string; desc: string; category: string };
+  /** Pictures by shown name, for rows that carry none of their own. */
+  faces?: Record<string, string>;
+  board: { id: string; name: string; desc: string; category: string; parent?: { id: string; name: string }; subs?: (EngineSub & { desc: string })[] };
   topics: EngineTopicRow[];
 }
 export interface EnginePost {
@@ -238,6 +288,8 @@ export interface EngineSearchHit {
   lastAt: number;
 }
 export interface EngineSearch {
+  /** Pictures by shown name, for rows that carry none of their own. */
+  faces?: Record<string, string>;
   q: string;
   words: string[];
   topics: EngineSearchHit[];
@@ -342,6 +394,7 @@ export function categoriesFromEngine(home: EngineHome, lang: string, t: Translat
       id: b.id,
       name: b.name,
       desc: b.desc,
+      ...(b.subs && b.subs.length ? { subList: b.subs.map((s) => ({ id: s.id, name: s.name, unread: s.unread })) } : {}),
       topics: b.topics,
       posts: b.posts,
       unread: b.unread,
@@ -356,6 +409,22 @@ export function categoriesFromEngine(home: EngineHome, lang: string, t: Translat
           }
         : null,
     })),
+  }));
+}
+
+export function featuredFromEngine(home: EngineHome, now: number, lang: string, t: Translate): FeaturedTopic[] {
+  return (home.featured ?? []).map((f) => ({
+    id: f.id,
+    title: f.title,
+    board: f.board,
+    who: f.by === "me" ? f.name || t("shell.me") : f.name,
+    hue: f.by === "me" ? undefined : f.hue,
+    me: f.by === "me",
+    replies: f.replies,
+    when: whenShort(f.lastAt, now, lang, t),
+    kind: f.kind,
+    ...(f.event ? { event: f.event } : {}),
+    picture: f.picture ?? "",
   }));
 }
 
@@ -394,6 +463,7 @@ export function rowsFromEngine(page: EngineBoardPage, now: number, lang: string,
     locked: r.locked,
     unread: r.unread,
     ...(r.event ? { event: r.event } : {}),
+    ...(r.picture ? { picture: r.picture } : {}),
   }));
 }
 

@@ -14,6 +14,9 @@ Answer from these pages, not from the code. Read the page that fits:
 - `profiles`: import from Roleplay, new profiles, the editor, Fill empty
 - `journal`: the journal, expired stories filed in it, your own posts
 - `city`: the town, who is where now, the homes
+- `lore`: the world book, each character's book, suggestions, events
+- `crossings`: one card a day of a character you may click with
+- `sites`: the online shop
 - `you`: your own personas, the one characters are told about
 - `life`: the characters' diaries, first messages, topics from the outside world
 - `settings`: limits, quiet hours, life, models, notifications, Roleplay access

@@ -52,10 +52,13 @@ test("mergeEvents moves the feeling by tone, keeps it inside the limits, and coo
   const pf = life.emptyPeople();
   const ev = (at: number, tone: number) => ({ key: "c:yaryna", name: "Yaryna", at, where: "forum", seen: 1, toMe: 1, fromMe: 0, said: "", tone });
   life.mergeEvents(pf, [ev(1000, 1), ev(1001, 1), ev(1002, 1)]);
-  expect(pf.people[0].feel).toBe(3);
-  life.mergeEvents(pf, Array.from({ length: 30 }, (_, i) => ev(2000 + i, 1)));
+  expect(pf.people[0].feel).toBe(2); // one day lifts it by 2 at most
+  life.mergeEvents(pf, [ev(1003, -1), ev(1004, -1), ev(1005, -1), ev(1006, -1), ev(1007, -1)]);
+  expect(pf.people[0].feel).toBe(-3); // a quarrel is felt at once
+  life.mergeEvents(pf, Array.from({ length: 90 }, (_, i) => ev(2000 + i + (1 + Math.floor(i / 6)) * DAY, 1)));
   expect(pf.people[0].feel).toBe(12);
-  life.mergeEvents(pf, [ev(2100 + 10 * DAY, 0)]);
+  expect(pf.people[0].days).toBe(16);
+  life.mergeEvents(pf, [ev(2100 + 25 * DAY, 0)]);
   expect(pf.people[0].feel).toBeLessThan(7); // ten days: 12 * 0.93^10 is about 5.8
   expect(pf.people[0].feel).toBeGreaterThan(5);
   // an old file without `feel` reads as 0, a wild value is clamped

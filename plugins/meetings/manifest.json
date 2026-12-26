@@ -1,0 +1,17 @@
+{
+  "name": "Social meetings",
+  "version": "0.1.0",
+  "description": "Characters see each other in the City on their own: code picks two who know each other (or share an interest), a place and hours that suit both, the city puts them there, and one model call per meeting (at most three a day) writes what they said and what came of it. The diary, the relationships, the growth review and the prompts of the other plugins read it. The user overhears it in the City, reads it in the profile editor, arranges a meeting or calls one off. Files live in the app's data folder (meetings.json).",
+  "origin": "local",
+  "permissions": [
+    "routes",
+    "fs",
+    "llm",
+    "schedule"
+  ],
+  "routes": ["/meetings"],
+  "schedule": {
+    "intervalMs": 60000
+  },
+  "priority": 50
+}

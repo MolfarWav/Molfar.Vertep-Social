@@ -14,7 +14,16 @@ const PLUGINS: Record<string, { permissions: string[]; networkHosts?: string[] }
   chatter: { permissions: ["routes", "fs", "llm", "schedule"] },
   city: { permissions: ["routes", "fs", "schedule"] },
   clubs: { permissions: ["routes", "fs", "llm", "schedule"] },
+  crossings: { permissions: ["routes", "fs"] },
+  // festivals (local work): the evenings of the town and the calendar; dates and guests are worked out by code. Writes only festivals.json. No model call, no network.
+  festivals: { permissions: ["routes", "fs", "schedule"] },
   forum: { permissions: ["routes", "fs", "llm", "schedule"] },
+  // growth (local work): how characters change with time; reads what the other plugins stored, one model call per character about once a week, writes only growth/. No network.
+  growth: { permissions: ["routes", "fs", "llm", "schedule"] },
+  // goals (local work): what a character goes for on its own; one model call per aim, code moves the steps, writes only goals/. No network.
+  goals: { permissions: ["routes", "fs", "llm", "schedule"] },
+  // meetings (local work): two characters meet in the City; one model call per meeting, writes only meetings.json. No network.
+  meetings: { permissions: ["routes", "fs", "llm", "schedule"] },
   journal: { permissions: ["routes", "fs", "llm", "schedule"] },
   life: {
     permissions: ["routes", "fs", "llm", "schedule", "network"],
@@ -33,10 +42,19 @@ const PLUGINS: Record<string, { permissions: string[]; networkHosts?: string[] }
       "www.reddit.com",
     ],
   },
+  // lore (local work): the authored world and each character's own life; the user writes it, scenes and the Messenger read it. One model call of its own (the line "what happened" for an event that is over, a proposal the user decides on), so llm and schedule. No network.
+  lore: { permissions: ["routes", "fs", "llm", "schedule"] },
   messenger: { permissions: ["routes", "fs", "llm", "schedule"] },
+  // presets (local work): the preset files (stock, the user's own, the choices) and the routes that edit them; no model call. The schedule only writes the stock files, which the surface plugins read themselves.
+  presets: { permissions: ["routes", "fs", "schedule"] },
   profiles: { permissions: ["routes", "fs", "llm", "peer"] },
+  scenes: { permissions: ["routes", "fs", "llm", "schedule"] },
   stickers: { permissions: ["routes", "fs", "network"], networkHosts: ["raw.githubusercontent.com"] },
   stories: { permissions: ["routes", "fs", "llm", "schedule"] },
+  // tales (local work): the stories of the town, ready texts played by code; writes only tales.json. No model call, no network.
+  tales: { permissions: ["routes", "fs", "schedule"] },
+  // worldevents (local work): the runner that starts the events the user's rules describe and writes the log the Lore plugin reads. A seeded roll, no model call, no network.
+  worldevents: { permissions: ["routes", "fs", "schedule"] },
 };
 
 test("every plugin folder is in the table, and the table names no missing plugin", () => {

@@ -5,15 +5,18 @@
 //   ClubInfo      the desktop's right column: the members with their status, the interest, how it works.
 //   ClubDialog    "New club" and "Edit club": a name, an interest and the member picker (a search box and ticks, never a native select).
 // Nothing here talks to the engine except through clubs-api.ts (which answers from a fake in the design preview).
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Avatar, themColor } from "@/components/Avatar";
 import { Flower } from "@/components/Flower";
 import { currentLang, useT } from "@/i18n/index";
-import { PREVIEW } from "@/lib/api";
 import { Dialog } from "@/screens/profiles/dialog";
 import { Field } from "@/screens/profiles/ui";
 import { useChrome } from "@/shell/nav";
-import { createClub, editClub, loadClubChat, loadClubs, removeClub, sendToClub } from "./clubs-api";
+import { createClub, editClub, loadClubs, removeClub } from "./clubs-api";
+import { useRoomChat } from "./room-chat";
+import { RowMenu, type MenuItem } from "./row-menu";
+import { SceneStage, SceneToggle } from "./scene";
+import { loadRoomScene, roomStage, saveRoomScene } from "./scene-rules";
 import {
   INTEREST_MAX,
   MAX_MEMBERS,
@@ -35,7 +38,6 @@ import { Composer, STATUS_KEY } from "./parts";
 import { clock, dayLabel } from "./real";
 
 const POLL_MS = 20000;
-const CHAT_POLL_MS = 15000;
 
 /** The club list, loaded now and every 20 s; `reload` asks again at once. `null` until the first answer. */
 export function useClubs(): { list: ClubList | null; reload: () => void } {
@@ -83,7 +85,7 @@ function Pencil() {
 /** A switch with its label visible; the whole thing is the button (44 px on a phone). */
 function ClubSwitch({ on, label, disabled, onChange }: { on: boolean; label: string; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={on} className="clb-sw" disabled={disabled} onClick={() => onChange(!on)}>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className="clb-sw" disabled={disabled} onClick={() => onChange(!on)}>
       <span className={`clb-track${on ? " on" : ""}`} aria-hidden="true" />
       <span>{label}</span>
     </button>
@@ -92,10 +94,11 @@ function ClubSwitch({ on, label, disabled, onChange }: { on: boolean; label: str
 
 // ---------- the group in the contact list ----------
 
-function ClubRow({ c, phone, on, onPick }: { c: Club; phone: boolean; on: boolean; onPick: () => void }) {
+function ClubRow({ c, phone, on, onPick, menu }: { c: Club; phone: boolean; on: boolean; onPick: () => void; menu?: MenuItem[] }) {
   const t = useT();
+  const [menuOpen, setMenuOpen] = useState(false);
   const line = clubLine(c, t("shell.me"));
-  return (
+  const row = (
     <button type="button" className={`crow clb-row${phone ? " p" : ""}${on ? " on" : ""}${c.on ? "" : " is-off"}`} aria-current={on ? "true" : undefined} onClick={onPick}>
       <Stack members={c.members} size={phone ? 28 : 24} />
       <span className="t">
@@ -105,6 +108,13 @@ function ClubRow({ c, phone, on, onPick }: { c: Club; phone: boolean; on: boolea
       {c.room && <span className="clb-tag">{t("messenger.clubs.room")}</span>}
       {!c.on && <span className="clb-tag">{t("messenger.clubs.off")}</span>}
     </button>
+  );
+  if (!menu || menu.length === 0) return row;
+  return (
+    <div className={`crow-w${on ? " on" : ""}${menuOpen ? " rm-open" : ""}`}>
+      {row}
+      <RowMenu label={t("messenger.menu.for", { name: c.name })} items={menu} phone={phone} onOpen={setMenuOpen} />
+    </div>
   );
 }
 
@@ -117,7 +127,10 @@ export function ClubsGroup({
   onPick,
   onNew,
   onSettings,
+  menuFor,
 }: {
+  /** What the "..." button of a club row offers (mute, delete); none = no button. */
+  menuFor?: (c: Club) => MenuItem[];
   list: ClubList | null;
   phone: boolean;
   selId: string;
@@ -147,7 +160,7 @@ export function ClubsGroup({
       {!closed && (
         <>
           {shown.map((c) => (
-            <ClubRow key={c.id} c={c} phone={phone} on={c.id === selId} onPick={() => onPick(c.id)} />
+            <ClubRow key={c.id} c={c} phone={phone} on={c.id === selId} onPick={() => onPick(c.id)} menu={menuFor?.(c)} />
           ))}
           {!on && (
             <div className="clb-note">
@@ -177,10 +190,10 @@ export function ClubsGroup({
 
 // ---------- an open club ----------
 
-function ClubHead({ club, phone, busy, onBack, onEdit, onLeave, onToggle }: { club: Club; phone: boolean; busy: boolean; onBack: () => void; onEdit: () => void; onLeave: () => void; onToggle: (on: boolean) => void }) {
+function ClubHead({ club, phone, busy, onBack, onEdit, onLeave, onToggle, extra, compact }: { club: Club; phone: boolean; busy: boolean; onBack: () => void; onEdit: () => void; onLeave: () => void; onToggle: (on: boolean) => void; extra?: ReactNode; compact?: boolean }) {
   const t = useT();
   return (
-    <div className={phone ? "hd" : "tbar chat-tbar"}>
+    <div className={`${phone ? "hd" : "tbar chat-tbar"}${compact ? " clb-compact" : ""}`}>
       {phone && (
         <button type="button" className="ib flat" aria-label={t("messenger.back")} onClick={onBack}>
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -188,11 +201,12 @@ function ClubHead({ club, phone, busy, onBack, onEdit, onLeave, onToggle }: { cl
           </svg>
         </button>
       )}
-      <Stack members={club.members} size={phone ? 28 : 30} />
+      {!compact && <Stack members={club.members} size={phone ? 28 : 30} />}
       <div className="hcol">
         <span className="hname clb-name">{club.name}</span>
         <span className="hsub clb-sub">{[club.interest, memberNames(club)].filter(Boolean).join(" · ")}</span>
       </div>
+      {extra}
       <ClubSwitch on={club.on} label={t("messenger.clubs.active")} disabled={busy} onChange={onToggle} />
       {club.room ? (
         <button type="button" className="btn clb-leave" onClick={onLeave}>{t("messenger.clubs.leave")}</button>
@@ -253,13 +267,13 @@ function ClubLog({ chat, busy, queued, err, globalOn, phone, onSettings }: { cha
       {chat?.limited && club?.on && globalOn && !busy && (
         <div className="note">
           <span>{t(chat.answersMax === 0 ? "messenger.clubs.limitedZero" : "messenger.clubs.limited")}</span>
-          <button type="button" className="link" onClick={onSettings}>{t("messenger.clubs.openSettings")}</button>
+          <button type="button" className="btn" onClick={onSettings}>{t("messenger.clubs.openSettings")}</button>
         </div>
       )}
       {club && club.on && !globalOn && (
         <div className="note">
           <span>{t("messenger.clubs.globalLine")}</span>
-          <button type="button" className="link" onClick={onSettings}>{t("messenger.clubs.openSettings")}</button>
+          <button type="button" className="btn" onClick={onSettings}>{t("messenger.clubs.openSettings")}</button>
         </div>
       )}
       {(busy || chat?.pending) && !err && <div className="sys">{t("messenger.clubs.writing")}</div>}
@@ -271,6 +285,37 @@ function ClubLog({ chat, busy, queued, err, globalOn, phone, onSettings }: { cha
         </div>
       )}
     </div>
+  );
+}
+
+/** The lines a room's scene shows under the speaker's line: the same states as the log's notes. */
+function RoomNotes({ chat, busy, queued, err, globalOn, onSettings }: { chat: ClubChat; busy: boolean; queued: boolean; err: string; globalOn: boolean; onSettings: () => void }) {
+  const t = useT();
+  const club = chat.club;
+  return (
+    <>
+      {!club.on && <p className="scn-note">{t("messenger.clubs.offLine")}</p>}
+      {chat.limited && club.on && globalOn && !busy && (
+        <p className="scn-note">
+          {t(chat.answersMax === 0 ? "messenger.clubs.limitedZero" : "messenger.clubs.limited")}
+          <button type="button" className="btn" onClick={onSettings}>{t("messenger.clubs.openSettings")}</button>
+        </p>
+      )}
+      {club.on && !globalOn && (
+        <p className="scn-note">
+          {t("messenger.clubs.globalLine")}
+          <button type="button" className="btn" onClick={onSettings}>{t("messenger.clubs.openSettings")}</button>
+        </p>
+      )}
+      {(busy || chat.pending) && !err && <p className="scn-note">{t("messenger.clubs.writing")}</p>}
+      {queued && !busy && !chat.limited && <p className="scn-note">{t("messenger.clubs.queued")}</p>}
+      {(err || chat.failed) && !busy && (
+        <p className="scn-note">
+          {t("messenger.clubs.failed")}
+          {err && <span className="err"> {err}</span>}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -298,55 +343,13 @@ export function ClubView({
   /** The list should be asked again (a message was sent, the club was switched). */
   onChanged: () => void;
 }) {
-  const [chat, setChat] = useState<ClubChat | null>(null);
-  const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [queued, setQueued] = useState(false);
-  const [err, setErr] = useState("");
+  const { chat, setChat, draft, setDraft, busy, queued, err, setErr, load, send, leave: leaveRoom } = useRoomChat(id, onChanged);
   const [switching, setSwitching] = useState(false);
-  const inFlight = useRef(false);
-  const alive = useRef(true);
-
-  const load = useCallback(async () => {
-    if (inFlight.current) return;
-    const c = await loadClubChat(id);
-    if (alive.current && c && !inFlight.current) setChat(c);
-  }, [id]);
-
-  useEffect(() => {
-    alive.current = true;
-    setChat(null);
-    setDraft("");
-    setQueued(false);
-    setErr("");
-    void load();
-    const timer = setInterval(() => void load(), CHAT_POLL_MS);
-    return () => {
-      alive.current = false;
-      clearInterval(timer);
-    };
-  }, [id, load]);
-
-  const send = async () => {
-    const text = draft.trim();
-    if (!text || inFlight.current || !chat) return;
-    inFlight.current = true;
-    setBusy(true);
-    setErr("");
-    setQueued(false);
-    setDraft("");
-    const mine: ClubMessage = { id: `tmp-${Date.now()}`, by: "me", name: "", hue: 210, picture: "", at: Date.now(), text, mine: true };
-    setChat((c) => (c ? { ...c, messages: [...c.messages, mine] } : c));
-    const r = await sendToClub(id, text);
-    inFlight.current = false;
-    if (!alive.current) return;
-    setBusy(false);
-    if (r.chat) setChat(r.chat);
-    else if (!PREVIEW) await load();
-    setErr(r.error);
-    setQueued(r.queued);
-    onChanged();
-  };
+  // a room opens as a scene (the member who spoke last on the stage); `focus` is a member the user put there instead
+  const [sceneOn, setSceneOn] = useState(loadRoomScene);
+  const [focus, setFocus] = useState("");
+  const lastId = chat?.messages[chat.messages.length - 1]?.id ?? "";
+  useEffect(() => setFocus(""), [id, lastId]);
 
   const toggle = async (on: boolean) => {
     if (!chat) return;
@@ -361,22 +364,41 @@ export function ClubView({
 
   // leaving a room ends it
   const leave = async () => {
-    const e = await removeClub(id);
-    if (e) {
-      setErr(e);
-      return;
-    }
-    onChanged();
-    onBack();
+    if (await leaveRoom()) onBack();
   };
 
+  const toggleScene = () =>
+    setSceneOn((on) => {
+      saveRoomScene(!on);
+      return !on;
+    });
   const club = chat?.club;
-  const head = club ? <ClubHead club={club} phone={phone} busy={switching} onBack={onBack} onEdit={() => onEdit(club)} onLeave={() => void leave()} onToggle={(v) => void toggle(v)} /> : <div className={phone ? "hd" : "tbar chat-tbar"} />;
+  const head = club ? <ClubHead club={club} phone={phone} busy={switching} onBack={onBack} onEdit={() => onEdit(club)} onLeave={() => void leave()} onToggle={(v) => void toggle(v)} extra={club?.room ? <SceneToggle on={sceneOn} onToggle={toggleScene} /> : undefined} compact={!!club?.room && sceneOn} /> : <div className={phone ? "hd" : "tbar chat-tbar"} />;
+  const log = <ClubLog chat={chat} busy={busy} queued={queued} err={err} globalOn={globalOn} phone={phone} onSettings={onSettings} />;
+  const composer = <Composer c={{ name: club?.name ?? "" }} value={draft} phone={phone} real busy={busy || !chat} onChange={setDraft} onSend={() => void send()} onClear={() => setDraft("")} />;
+  const stage = chat && club?.room && sceneOn ? roomStage(chat.messages, club.members, focus) : null;
   const body = (
     <>
       {head}
-      <ClubLog chat={chat} busy={busy} queued={queued} err={err} globalOn={globalOn} phone={phone} onSettings={onSettings} />
-      <Composer c={{ name: club?.name ?? "" }} value={draft} phone={phone} real busy={busy || !chat} onChange={setDraft} onSend={() => void send()} onClear={() => setDraft("")} />
+      {stage && chat && club ? (
+        <SceneStage
+          speaker={stage.speaker}
+          line={stage.line}
+          cast={stage.others}
+          onCast={setFocus}
+          backdrop={club.room?.picture ?? ""}
+          place={club.name}
+          notes={<RoomNotes chat={chat} busy={busy} queued={queued} err={err} globalOn={globalOn} onSettings={onSettings} />}
+          phone={phone}
+          history={log}
+          composer={composer}
+        />
+      ) : (
+        <>
+          {log}
+          {composer}
+        </>
+      )}
     </>
   );
   return phone ? (

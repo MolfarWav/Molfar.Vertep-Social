@@ -20,6 +20,12 @@ test("manifest engine names the app contract, not the engine release", () => {
   expect(m.engine).toBe(">=1.0.0");
 });
 
+test("the page never imports a plugin's file: the engine hides plugins/ from the builder, so it would not build", () => {
+  const bad = /(?:from|import)\s*\(?\s*["'`][^"'`]*plugins\/[^"'`]*["'`]/;
+  const files = (fs.readdirSync(path.join(root, "src"), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
+  expect(files.filter((f) => bad.test(fs.readFileSync(path.join(root, "src", f), "utf8")))).toEqual([]);
+});
+
 test("each plugin has a manifest and answers only its own paths", async () => {
   for (const id of ["profiles", "messenger", "forum", "stickers", "clubs"]) {
     const m = JSON.parse(fs.readFileSync(path.join(root, "plugins", id, "manifest.json"), "utf8"));

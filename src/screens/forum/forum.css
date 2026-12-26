@@ -314,3 +314,167 @@
 .s-forum .mention-av { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 35%, var(--panel)); font-size: 13px; font-weight: 700; }
 .s-forum .mention-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 720px) { .s-forum .mention-opt { min-height: 44px; } }
+
+/* sub-forums: links under a board on the home, tiles above the topics of a board */
+.s-forum .sublink { font-size: 12px; color: var(--acct); }
+.s-forum .sublink.is-new { font-weight: 700; }
+.s-forum .subtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.s-forum .subtile { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); color: var(--ink); font: inherit; cursor: pointer; min-height: 48px; }
+.s-forum .subtile:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.s-forum .subtile.is-new { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.s-forum .subtile b { display: block; font-weight: 600; font-size: 14px; }
+.s-forum .subtile small { color: var(--muted); font-size: 12.5px; }
+.s-forum .subtile > i, .s-forum .bg-main > i, .s-forum .ft-b > i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: var(--h, var(--accent)); background: color-mix(in srgb, var(--h, var(--accent)) 16%, transparent); }
+.s-forum .subtile .st-t { min-width: 0; }
+.s-forum .subtile:focus-visible, .s-forum .sublink:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
+
+/* ---- desktop: the tree of boards beside the page (concept board M1, "Форум — підфоруми") ---- */
+.s-forum.fx { flex-direction: row; }
+.s-forum .fx-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.s-forum .ftree { flex: none; width: 264px; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-right: 1px solid var(--line); background: var(--base); }
+.s-forum .ft-head { align-self: flex-start; margin: 0; padding: 2px 8px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; }
+.s-forum .ft-head:hover, .s-forum .ft-head.on { color: var(--ink); }
+.s-forum .ft-head.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.s-forum .ft-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.s-forum .ft-cat { padding: 10px 8px 4px; color: var(--faint, var(--muted)); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.s-forum .ft-n { display: flex; align-items: center; border: 1px solid transparent; border-radius: 10px; }
+.s-forum .ft-n.l1 { margin-left: 22px; }
+.s-forum .ft-n:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.s-forum .ft-n.on { border-color: color-mix(in srgb, var(--h, var(--accent)) 70%, var(--line)); background: color-mix(in srgb, var(--h, var(--accent)) 10%, transparent); }
+.s-forum .ft-ch { flex: none; width: 22px; display: grid; place-items: center; }
+.s-forum .ft-tg { display: grid; place-items: center; width: 22px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.s-forum .ft-tg:hover { color: var(--ink); }
+.s-forum .ft-b { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px 8px 2px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.s-forum .ft-b > i { width: 26px; height: 26px; border-radius: 8px; }
+.s-forum .ft-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.s-forum .ft-b small { flex: none; color: var(--muted); font-size: 12px; }
+.s-forum .ft-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.s-forum .ft-tg:focus-visible, .s-forum .ft-b:focus-visible, .s-forum .ft-head:focus-visible, .s-forum .ft-add:focus-visible { outline: 2px solid var(--cta); outline-offset: -2px; }
+.s-forum .ft-add { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 1px dashed var(--line); border-radius: 10px; background: none; color: var(--cta); font: inherit; font-weight: 600; cursor: pointer; }
+.s-forum .ft-add:hover { background: color-mix(in srgb, var(--cta) 10%, transparent); }
+.s-forum .ft-dlg { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 14px 16px 16px; }
+.s-forum.fx .wrap { max-width: none; padding: 16px 20px; }
+
+/* the front page: a label per category and a grid of board tiles */
+.s-forum .bg-cat { display: flex; flex-direction: column; gap: 8px; }
+.s-forum .bg-h { margin: 0; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.s-forum .bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.s-forum .bg-tile { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); min-width: 0; }
+.s-forum .bg-tile:hover { border-color: color-mix(in srgb, var(--h, var(--accent)) 55%, var(--line)); }
+.s-forum .bg-tile.is-new { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.s-forum .bg-main { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.s-forum .bg-main:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; border-radius: 8px; }
+.s-forum .bg-t { display: flex; flex-direction: column; min-width: 0; }
+.s-forum .bg-t b { font-size: 15px; font-weight: 700; }
+.s-forum .bg-t small { color: var(--muted); font-size: 12.5px; }
+.s-forum .bg-meta { color: var(--muted); font-size: 12.5px; }
+.s-forum .bg-subs { color: var(--muted); font-size: 12.5px; }
+.s-forum .bg-subs .sublink { color: var(--acct); font-weight: 600; }
+.s-forum .bg-last { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.s-forum .bg-last .lt { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.s-forum .bg-last .lw { flex: none; }
+
+/* a board's page: topics as rows with a thumbnail, the author and the replies */
+.s-forum .btools { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.s-forum .bdesc { color: var(--muted); font-size: 13px; margin-top: -4px; }
+.s-forum .tps { display: flex; flex-direction: column; gap: 8px; }
+.s-forum .tp { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
+.s-forum .tp:hover { border-color: color-mix(in srgb, var(--h, var(--accent)) 55%, var(--line)); }
+.s-forum .tp.is-new { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.s-forum .tp-th { flex: none; display: grid; place-items: center; width: 108px; height: 64px; border-radius: 8px; color: var(--h, var(--accent)); background: linear-gradient(135deg, color-mix(in srgb, var(--h, var(--accent)) 28%, var(--panel)), color-mix(in srgb, var(--h, var(--accent)) 10%, var(--panel))); }
+.s-forum .tp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.s-forum .tp-sub { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.s-forum .tp-rt { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--muted); font-size: 12px; }
+.s-forum .tp-rt b { display: flex; align-items: center; gap: 5px; color: var(--ink); font-size: 14px; }
+
+/* the topic's picture in a board row, and the front page's big cards (concept boards M1, frames 106 and 107) */
+.s-forum .tp-th.has-pic { background-size: cover; background-position: center; border: 1px solid var(--line); }
+.s-forum .feat { display: flex; flex-direction: column; gap: 12px; }
+.s-forum .fchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-forum .fchip { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; }
+.s-forum .fchip:hover { color: var(--ink); }
+.s-forum .fchip.on { border-color: var(--cta); color: var(--ink); background: color-mix(in srgb, var(--cta) 14%, var(--panel)); }
+.s-forum .fchip:focus-visible, .s-forum .fcard:focus-visible, .s-forum .smenu-b:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
+.s-forum .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.s-forum .fcard { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); color: var(--ink); font: inherit; text-align: left; overflow: hidden; cursor: pointer; }
+.s-forum .fcard:hover { border-color: color-mix(in srgb, var(--h, var(--accent)) 60%, var(--line)); }
+.s-forum .fcard.k-event { border-color: color-mix(in srgb, var(--accent) 65%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, var(--raised)); }
+.s-forum .fcard.wide { grid-column: span 2; }
+.s-forum .fc-pic { position: relative; display: block; height: 124px; background: linear-gradient(135deg, color-mix(in srgb, var(--h, var(--accent)) 34%, var(--panel)), color-mix(in srgb, var(--h, var(--accent)) 10%, var(--base))) center / cover no-repeat; }
+.s-forum .fcard.wide .fc-pic { height: 176px; }
+.s-forum .fc-ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--h, var(--accent)); opacity: 0.5; }
+.s-forum .fc-tag, .s-forum .fc-kind { position: absolute; top: 10px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--base) 88%, transparent); border: 1px solid var(--line); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.s-forum .fc-tag { left: 10px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-forum .fc-kind { right: 10px; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
+.s-forum .fcard.k-hot .fc-kind { color: var(--acct); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.s-forum .fc-bd { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
+.s-forum .fc-bd > b { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.s-forum .fc-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.s-forum .fc-who, .s-forum .fc-n { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.s-forum .fc-n { color: var(--ink); font-weight: 600; flex: none; }
+@media (max-width: 900px) { .s-forum .fcard.wide { grid-column: 1 / -1; } }
+/* "Characters write on their own" as a button in the title bar, with the old strip in a card under it */
+.s-forum .smenu { position: relative; }
+.s-forum .smenu-b { display: inline-flex; align-items: center; gap: 8px; }
+.s-forum .smenu-b.is-warn { border-color: color-mix(in srgb, var(--warn) 65%, var(--line)); }
+.s-forum .smenu-n { font-variant-numeric: tabular-nums; }
+.s-forum .smenu-pop { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: min(380px, 80vw); padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); }
+.s-forum .smenu-pop .strip { flex-direction: column; align-items: flex-start; padding: 0; border: 0; background: none; }
+.s-forum .smenu-pop .strip.warn { background: none; }
+.s-forum .smenu-pop .strip-acts { flex-wrap: wrap; }
+
+/* ---- The phone, as a visual novel (the owner, 2026-12-19): pictures first, few words, round shapes, thin glowing outlines. ---- */
+.s-forum.is-phone .btn { border-radius: 999px; }
+.s-forum.is-phone .ban { border-radius: 24px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 16%, transparent); }
+.s-forum.is-phone .ban .ban-text { flex: 1; }
+.s-forum.is-phone .smenu-b { padding: 0 10px; }
+.s-forum.is-phone .smenu-pop { position: fixed; top: 130px; left: 12px; right: 12px; width: auto; border-radius: 22px; }
+
+/* the front page: the talked-about topics as picture cards you swipe, then the boards two in a row */
+.s-forum.is-phone .feat .fchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.s-forum.is-phone .fchip { flex: none; min-height: 40px; }
+.s-forum.is-phone .fgrid { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.s-forum.is-phone .fcard { flex: 0 0 80%; scroll-snap-align: start; border-radius: 22px; overflow: hidden; }
+.s-forum.is-phone .fc-pic, .s-forum.is-phone .fcard.wide .fc-pic { height: 148px; }
+.s-forum.is-phone .pcat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border: 0; border-radius: 0; overflow: visible; background: none; }
+.s-forum.is-phone .pbar { grid-column: 1 / -1; min-height: 30px; padding: 0 4px; background: none; border: 0; text-transform: none; letter-spacing: 0; font: 400 17px Kurale, Georgia, serif; }
+.s-forum.is-phone .pcard { min-width: 0; align-items: center; gap: 7px; padding: 14px 10px 12px; text-align: center; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--h) 40%, transparent); background: radial-gradient(120% 75% at 50% 0%, color-mix(in srgb, var(--h) 24%, var(--panel)), var(--panel) 75%); box-shadow: 0 8px 20px color-mix(in srgb, var(--h) 12%, transparent); }
+.s-forum.is-phone .pcard:last-child:nth-child(even) { grid-column: 1 / -1; }
+.s-forum.is-phone .phead { flex-direction: column; gap: 8px; width: 100%; }
+.s-forum.is-phone .phead .ico { width: 52px; height: 52px; border-radius: 50%; color: var(--h); background: color-mix(in srgb, var(--h) 22%, transparent); box-shadow: 0 0 20px color-mix(in srgb, var(--h) 40%, transparent); }
+.s-forum.is-phone .phead .ico svg { width: 26px; height: 26px; }
+.s-forum.is-phone .phead .linkbtn.ft { display: block; width: 100%; text-align: center; font: 400 17px/1.2 Kurale, Georgia, serif; }
+.s-forum.is-phone .pcard .fd { display: none; }
+.s-forum.is-phone .pcard .fs { font-size: 12px; }
+.s-forum.is-phone .pcnt { font-size: 11.5px; }
+.s-forum.is-phone .plast { justify-content: center; align-items: flex-start; width: 100%; margin-top: auto; text-align: left; }
+.s-forum.is-phone .plast-text { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; font-size: 11.5px; }
+
+/* a board: each topic is a picture card */
+.s-forum .ptps { display: flex; flex-direction: column; gap: 12px; }
+.s-forum .ptp { position: relative; overflow: hidden; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--h) 38%, transparent); background: var(--panel); box-shadow: 0 8px 22px color-mix(in srgb, var(--h) 12%, transparent); }
+.s-forum .ptp.is-new { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+.s-forum .ptp-pic { display: grid; place-items: center; height: 62px; color: var(--h); background: radial-gradient(90% 130% at 50% 0%, color-mix(in srgb, var(--h) 36%, var(--panel)), var(--panel)); }
+.s-forum .ptp-pic.has-pic { height: 128px; background-size: cover; background-position: center; }
+.s-forum .ptp-bd { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; }
+.s-forum .ptp .linkbtn.ft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; text-align: left; font: 400 18px/1.25 Kurale, Georgia, serif; }
+.s-forum .ptp .linkbtn.ft::after { content: ""; position: absolute; inset: 0; }
+.s-forum .ptp .trow-title { white-space: normal; }
+.s-forum .ptp-meta { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.s-forum .ptp-meta .av { border-radius: 50% !important; }
+.s-forum .ptp-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-forum .ptp-n { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.s-forum .ptp-last { color: var(--muted); font-size: 11.5px; }
+.s-forum.is-phone .subtile { border-radius: 20px; }
+
+/* a topic: each post is a dialogue box with the speaker's portrait and name plate */
+.s-forum.is-phone .post-phone { border-radius: 24px; border-color: color-mix(in srgb, var(--sp, var(--accent)) 40%, transparent); box-shadow: 0 8px 22px color-mix(in srgb, var(--sp, var(--accent)) 12%, transparent); }
+.s-forum.is-phone .post-phone .post-a { gap: 12px; padding: 12px 14px 8px; border: 0; background: radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, var(--sp, var(--accent)) 20%, transparent), transparent 70%); }
+.s-forum.is-phone .post-phone .post-a .av { width: 58px !important; height: 58px !important; border-radius: 50% !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sp, var(--accent)) 70%, transparent), 0 0 16px color-mix(in srgb, var(--sp, var(--accent)) 35%, transparent); }
+.s-forum.is-phone .post-phone .nm { font: 400 19px/1.2 Kurale, Georgia, serif; }
+.s-forum.is-phone .post-phone .post-b { padding: 4px 14px 12px; }
+.s-forum.is-phone .post-phone .post-text { font-size: 15px; line-height: 1.5; }
+.s-forum.is-phone .post-phone .quote { border-radius: 14px; }
+.s-forum.is-phone .post-phone .btn.sm { height: 40px; border-radius: 999px; color: var(--muted); }
+.s-forum.is-phone .nrow, .s-forum.is-phone .srow { border-radius: 20px; }
+.s-forum.is-phone .line { border-radius: 14px; }

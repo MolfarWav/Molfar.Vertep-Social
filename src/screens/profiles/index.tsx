@@ -14,7 +14,8 @@
 // Preview parameters (`?screen=profiles&...`, read once on load):
 //   view=editor   phone only: open the editor of the first profile
 //   view=import   no profiles yet, with the import dialog open
-//   tab=about|voice|statuses|forum|habits|life|model   the editor tab (desktop and phone)
+//   tab=about|relations|voice|statuses|forum|habits|life|model   open that block of the scene (desktop and phone); no tab = the stage
+//   art=bust|portrait|full   open the art card of that type
 //   dialog=picture   the picture dialog open in the editor (picture=fail | nomodel: the generation fails)
 //   picker=1      with tab=model: the searchable model picker of the installed app, over mock models
 //   q=<text>      prefill the search
@@ -43,7 +44,7 @@
 //
 // For later work. Exports:
 //   Profiles              the screen (the shell imports this)
-//   ProfileListDesktop, ProfileListPhone, ListProps   the list; `onImport` opens the import dialog
+//   ProfileRoster, ProfileListPhone, ListProps        the list (desktop: the roster of cards; phone: rows); `onImport` opens the import dialog
 //   ProfileEditor, PhoneEditor, EditorProps, formOf   the editor
 //   ActionMenu, MenuItem                              the "⋯" popup (menu.tsx)
 //   FillActions, FillReview, FillProps, FillPhase     "Fill empty" (fill-ui.tsx); fill.ts has the rules
@@ -64,7 +65,7 @@ import { PROFILES, type MockProfile, type ProfileForm } from "@/mock/profiles";
 import { FAILING_IDS, IMPORT_ENTRIES, UPDATE_DIFF, profileFromEntry, type ImportEntry } from "@/mock/profiles-import";
 import { fillEmpty, mockScript, previewFile, previewInterview, previewProposal } from "./model-api";
 import { ProfileEditor, PhoneEditor, formOf } from "./editor";
-import { ProfileListDesktop, ProfileListPhone } from "./list";
+import { ProfileListPhone, ProfileRoster } from "./list";
 import { MapScreen, type ProfilesView } from "./MapScreen";
 import { ImportDialog, ImportRun, FirstRun, type ImportSource } from "./import";
 import { ImportRunner, importOne, makeDiff, refreshOne, scanRoleplay, type Exec, type RunStatus, type UpdateDiff } from "./import-api";
@@ -74,10 +75,11 @@ import { FillReview, type FillPhase } from "./fill-ui";
 import { applyProposals, emptyKeys, itemsOf, recordOf, type FillItem } from "./fill";
 import { errorText, fullProfile, stripStamps, sync } from "./persist";
 import { NewProfileFlow, type NewStart } from "./newprofile";
-import { isFilter, type SourceFilter } from "./search";
+import { filterProfiles, isFilter, neighbour, type SourceFilter } from "./search";
 import { isTab, type TabId } from "./tabs/types";
+import { normArt } from "./art";
 
-export { ProfileListDesktop, ProfileListPhone, type ListProps } from "./list";
+export { ProfileListPhone, ProfileRoster, type ListProps } from "./list";
 export { ProfileEditor, PhoneEditor, formOf, type EditorProps } from "./editor";
 export { TAB_IDS, isTab, type TabId, type TabProps } from "./tabs/types";
 export { ImportDialog, ImportRun, FirstRun, createLabel } from "./import";
@@ -92,6 +94,7 @@ export { Seg, Slider, Switch, Chip, Field } from "./ui";
 interface Preview {
   view: string | null;
   tab: string | null;
+  art: string | null;
   q: string;
   source: string | null;
   dirty: boolean;
@@ -118,6 +121,7 @@ function readPreview(): Preview {
     return {
       view: p.get("view"),
       tab: p.get("tab"),
+      art: p.get("art"),
       q: p.get("q") ?? "",
       source: p.get("source"),
       dirty: p.get("dirty") === "1",
@@ -127,7 +131,7 @@ function readPreview(): Preview {
       maplist: p.get("maplist") === "1",
     };
   } catch {
-    return { view: null, tab: null, q: "", source: null, dirty: false, state: null, seed: undefined, select: null, maplist: false };
+    return { view: null, tab: null, art: null, q: "", source: null, dirty: false, state: null, seed: undefined, select: null, maplist: false };
   }
 }
 
@@ -183,8 +187,9 @@ const dropProfile = (s: Store, id: string): Store => {
 function changedKeys(a: ProfileForm, b: ProfileForm): string[] {
   const out: string[] = [];
   const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
-  if (a.nick !== b.nick || a.about !== b.about || (a.adult ?? false) !== (b.adult ?? false)) out.push("profiles.tab.about");
+  if (a.nick !== b.nick || a.about !== b.about || (a.adult ?? false) !== (b.adult ?? false) || (a.birthday ?? "") !== (b.birthday ?? "")) out.push("profiles.tab.about");
   if (!same(a.interests, b.interests)) out.push("profiles.about.interests");
+  if (!same(a.inner ?? null, b.inner ?? null)) out.push("profiles.sec.inner");
   if (!same(a.tags, b.tags)) out.push("profiles.about.tags");
   if (!same(a.habits, b.habits) || a.habitsAuto !== b.habitsAuto) out.push("profiles.tab.habits");
   if (!same(a.life, b.life) || (a.rpNews ?? false) !== (b.rpNews ?? false)) out.push("profiles.tab.life");
@@ -192,6 +197,7 @@ function changedKeys(a: ProfileForm, b: ProfileForm): string[] {
   if (!same(a.schedule, b.schedule) || (a.workplace ?? "") !== (b.workplace ?? "")) out.push("profiles.tab.statuses");
   if (!same(a.forum, b.forum)) out.push("profiles.tab.forum");
   if (a.model !== b.model || a.imageModel !== b.imageModel) out.push("profiles.tab.model");
+  if (a.picture !== b.picture || !same(normArt(a.art) ?? null, normArt(b.art) ?? null)) out.push("profiles.art.title");
   return out;
 }
 
@@ -270,7 +276,10 @@ export function Profiles() {
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>(isFilter(pv.source) ? pv.source : "all");
   const [selectedId, setSelectedId] = useState(() => (fillPreview ? YARYNA : store.all[0]?.id ?? ""));
   const [openId, setOpenId] = useState<string | null>(() => (pv.view === "editor" ? store.all[0]?.id ?? null : fillPreview ? YARYNA : null));
-  const [tab, setTab] = useState<TabId>(() => (isTab(pv.tab) ? pv.tab : pv.state === "habits-empty" ? "habits" : "about"));
+  // desktop: the profile whose editor window is open (the editor is a window over the list, not a pane of it)
+  const [deskOpen, setDeskOpen] = useState<string | null>(() => (PREVIEW && (pv.tab !== null || pv.art !== null || pv.state !== null || pv.dirty || pv.view === "editor") ? (fillPreview ? YARYNA : store.all[0]?.id ?? null) : null));
+  // the open block of the scene; null = the stage only
+  const [tab, setTab] = useState<TabId | null>(() => (isTab(pv.tab) ? pv.tab : pv.state === "habits-empty" ? "habits" : null));
   // "Update from Roleplay": the profile it belongs to and what the dialog shows (reading, failed, the diff).
   const [refresh, setRefresh] = useState<{ id: string; view: DiffView } | null>(() => (pv.state === "diff" ? { id: "mavka", view: { phase: "diff", diff: previewDiff("mavka") } } : null));
   const refreshCount = useRef(0);
@@ -387,6 +396,7 @@ export function Profiles() {
         setStore((s) => dropProfile(s, id));
         setSelectedId(next?.id ?? "");
         setOpenId(null);
+        setDeskOpen(null);
         setUnsaved((u) => (u?.id === id ? null : u));
         setFill((f) => (f?.id === id ? null : f));
       },
@@ -403,6 +413,7 @@ export function Profiles() {
     if (byId(profileFocus)) {
       setSelectedId(profileFocus);
       setOpenId(profileFocus);
+      setDeskOpen(profileFocus);
       setMode("list");
     }
     clearProfileFocus();
@@ -603,7 +614,8 @@ export function Profiles() {
     setStore((s) => ({ ...s, all: [...s.all, p], saved: { ...s.saved, [p.id]: formOf(p) } }));
     setSelectedId(p.id);
     setOpenId(p.id);
-    setTab("about");
+    setDeskOpen(p.id);
+    setTab(null);
     setNewMode(null);
   };
 
@@ -642,6 +654,8 @@ export function Profiles() {
     fill: fillPropsFor(p.id),
     onDelete: PREVIEW ? undefined : () => setDeleting(p.id),
     onView: (v: "map" | "family") => leave(() => changeMode(v)),
+    onClose: () => leave(() => setDeskOpen(null)),
+    onDone: () => setDeskOpen(null),
   });
 
   const unsavedProfile = unsaved ? byId(unsaved.id) : undefined;
@@ -667,6 +681,7 @@ export function Profiles() {
         onOpen={(id, to) => {
           setSelectedId(id);
           setOpenId(id);
+          setDeskOpen(id);
           setTab(to);
           changeMode("list");
         }}
@@ -682,13 +697,25 @@ export function Profiles() {
     ) : (
       <ProfileListPhone {...list} selectedId={selectedId} onPick={(id) => { setSelectedId(id); setOpenId(id); }} />
     );
-  } else {
+  } else if (deskOpen && deskProfile) {
+    // the editor takes the window's page; "All profiles" goes back to the roster, the arrows step along the roster as it is filtered now
+    const ids = filterProfiles(store.all, query, sourceFilter).map((p) => p.id);
+    const at = ids.indexOf(deskProfile.id);
+    const step = (dir: -1 | 1) => {
+      const to = neighbour(ids, deskProfile.id, dir);
+      if (to) leave(() => { setSelectedId(to); setDeskOpen(to); });
+    };
     body = (
-      <>
-        <ProfileListDesktop {...list} selectedId={deskProfile?.id ?? ""} onPick={(id) => { if (id !== deskProfile?.id) leave(() => setSelectedId(id)); }} />
-        {deskProfile && <ProfileEditor key={deskProfile.id} {...editorFor(deskProfile)} phone={false} />}
-      </>
+      <ProfileEditor
+        key={deskProfile.id}
+        {...editorFor(deskProfile)}
+        phone={false}
+        onStep={step}
+        pos={{ index: at < 0 ? 0 : at + 1, total: ids.length, prev: at > 0, next: at >= 0 && at < ids.length - 1 }}
+      />
     );
+  } else {
+    body = <ProfileRoster {...list} selectedId={deskProfile?.id ?? ""} onPick={(id) => leave(() => { setSelectedId(id); setDeskOpen(id); })} />;
   }
 
   return (

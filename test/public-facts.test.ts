@@ -41,6 +41,7 @@ test("the reader is the same block in the forum and the clubs", () => {
   const block = (f: string) => /\/\/ <public-facts-shared>[\s\S]*?\/\/ <\/public-facts-shared>/.exec(fs.readFileSync(path.join(root, f), "utf8").replaceAll("\r\n", "\n"))?.[0];
   expect(block("plugins/forum/plugin.js")).toBeTruthy();
   expect(block("plugins/clubs/plugin.js")).toBe(block("plugins/forum/plugin.js"));
+  expect(block("plugins/scenes/plugin.js")).toBe(block("plugins/forum/plugin.js"));
   // and the helpers it calls are the messenger's, copied
   for (const name of ["knowsOf", "activePersonaId"]) {
     expect(String(clubs[name]), "clubs " + name).toBe(String(messenger[name]));

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PREVIEW, call, listModels, type ModelChoice } from "@/lib/api";
 import { SETTINGS_MOCK, type SettingsMock } from "@/mock/settings";
-import type { Lang } from "@/i18n/index";
 import { REAL_DEFAULTS, adoptEngine, applyPatch, fromEngine, mergePatch, type EngineSettings, type Patch } from "./real";
 
 /** A load or save failure, shown as one line. `message` is the engine's or the network's text. */
@@ -120,14 +119,4 @@ function messageOf(e: unknown): string {
 /** One forum request per post, and none while autonomous posts are off. */
 export function requestsPerDay(s: SettingsMock): number {
   return s.autonomous ? s.postsPerDay : 0;
-}
-
-/** Which Ukrainian plural form of "request" goes with n; English has one and many. */
-export function reqForm(n: number, lang: Lang): "one" | "few" | "many" {
-  if (lang === "en") return n === 1 ? "one" : "many";
-  const d = n % 10;
-  const dd = n % 100;
-  if (d === 1 && dd !== 11) return "one";
-  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return "few";
-  return "many";
 }

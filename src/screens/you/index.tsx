@@ -6,6 +6,7 @@
 // Preview parameters (`?screen=you&...`): state=empty (no persona yet), dialog=import|importclosed|picture|delete,
 // dirty=1 (the first persona starts with an unsaved edit), new=1 (writing a new persona).
 import "../profiles/profiles.css";
+import "../city/city.css";
 import "./you.css";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -21,7 +22,9 @@ import { errorText } from "../profiles/persist";
 import { deletePersona, importPersona, savePersona, setActive } from "./api";
 import { ImportDialog } from "./import-dialog";
 import { ReputationBlock } from "./Reputation";
+import { ResidentFlat, ResidentWallet, SkillsDialog, useTown } from "./resident";
 import { ABOUT_MAX, EMPTY_YOU, MOCK_ROLEPLAY, NAME_MAX, blankDraft, canSave, draftOf, newPersonaId, personaFrom, sameDraft, withActive, withSaved, withoutPersona, type Draft, type Persona, type YouState } from "./model";
+import { WinActions, useInWindow } from "@/shell/in-window";
 import { setYou, useYou } from "./store";
 
 const param = (k: string): string => {
@@ -42,13 +45,13 @@ const BackIcon = () => (
   </svg>
 );
 
-type Dlg = "import" | "picture" | "delete" | null;
+type Dlg = "import" | "picture" | "delete" | "skills" | null;
 
 export function You() {
   const phone = useIsPhone();
   useChrome({ bar: false });
   const t = useT();
-  const { go } = useNav();
+  const { go, openApartment } = useNav();
   const known = useYou();
   const you: YouState = known ?? EMPTY_YOU;
 
@@ -60,7 +63,7 @@ export function You() {
     if (param("dirty") === "1" && you.personas[0]) d[you.personas[0].id] = { ...draftOf(you.personas[0]), about: you.personas[0].about + " Пишу також у вихідні." };
     return d;
   });
-  const [dlg, setDlg] = useState<Dlg>(() => (param("dialog") === "import" || param("dialog") === "importclosed" ? "import" : param("dialog") === "picture" ? "picture" : param("dialog") === "delete" ? "delete" : null));
+  const [dlg, setDlg] = useState<Dlg>(() => (param("dialog") === "import" || param("dialog") === "importclosed" ? "import" : param("dialog") === "picture" ? "picture" : param("dialog") === "delete" ? "delete" : param("dialog") === "skills" ? "skills" : null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -68,6 +71,9 @@ export function You() {
   const saved: Persona | undefined = you.personas.find((p) => p.id === sel);
   const isNew = !saved && sel === creating;
   const draft: Draft | null = saved || isNew ? (drafts[sel] ?? (saved ? draftOf(saved) : blankDraft())) : null;
+  // the town knows one resident, the persona in use: its flat, wallet and skills show for that one only
+  const town = useTown(you.active);
+  const inUse = !!saved && saved.id === you.active;
   const dirty = !!draft && (saved ? !sameDraft(draft, draftOf(saved)) : !sameDraft(draft, blankDraft()));
 
   const keep = (next: Record<string, Draft>) => {
@@ -162,6 +168,7 @@ export function You() {
     { key: "new", label: t("you.add.write"), onSelect: startNew },
   ];
 
+  const inWin = useInWindow();
   const header = phone ? (
     <header className="hd">
       <button type="button" className="hbtn" aria-label={t("you.back")} onClick={() => go("more")}>
@@ -173,10 +180,14 @@ export function You() {
   ) : (
     <div className="you-head">
       <div>
-        <h1 className="you-h">{t("you.title")}</h1>
+        {!inWin && <h1 className="you-h">{t("you.title")}</h1>}
         <p className="k">{t("you.subtitle")}</p>
       </div>
-      <ActionMenu className="btn" label={t("you.add")} items={addMenu} trigger={`+ ${t("you.add")}`} />
+      {inWin ? (
+        <WinActions scope="s-profiles s-you"><ActionMenu className="btn" label={t("you.add")} items={addMenu} trigger={`+ ${t("you.add")}`} /></WinActions>
+      ) : (
+        <ActionMenu className="btn" label={t("you.add")} items={addMenu} trigger={`+ ${t("you.add")}`} />
+      )}
     </div>
   );
 
@@ -193,6 +204,7 @@ export function You() {
       </div>
     ) : (
       <>
+        <div className="you-main">
         <div className="you-list" role="group" aria-label={t("you.list")}>
           {items.map((p) => (
             <button key={p.id} type="button" className={`you-p${p.id === sel ? " on" : ""}`} aria-pressed={p.id === sel} onClick={() => pick(p.id)}>
@@ -215,6 +227,12 @@ export function You() {
                 {saved && saved.id !== you.active && <button type="button" className="btn you-usebtn" disabled={busy} onClick={use}>{t("you.use")}</button>}
                 <span className="k">{saved?.from ? t("you.fromRoleplay") : isNew ? t("you.writtenHere.new") : t("you.writtenHere")}</span>
               </div>
+              {inUse && town?.you && (
+                <button type="button" className="btn you-skillbtn" onClick={() => setDlg("skills")}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+                  {t("you.skills")}
+                </button>
+              )}
             </div>
             <Field label={t("you.name")}>
               {(id) => <input id={id} className="inp" value={draft.name} maxLength={NAME_MAX} onChange={(e) => edit({ name: e.target.value })} />}
@@ -224,13 +242,26 @@ export function You() {
             </Field>
             <p className="k">{t("you.note", { n: draft.about.length, max: ABOUT_MAX })}</p>
             {error && <p className="you-err" role="alert">{t("you.failed", { message: error })}</p>}
-            {saved && <ReputationBlock personaId={saved.id} />}
             {saved && (
               <div>
                 <button type="button" className="btn you-del" disabled={busy} onClick={() => setDlg("delete")}>{t("you.delete")}</button>
               </div>
             )}
           </section>
+        )}
+        </div>
+        {saved && (
+          <aside className="you-side">
+            {inUse && town ? (
+              <>
+                <ResidentFlat view={town} onOpen={openApartment} />
+                <ResidentWallet view={town} />
+              </>
+            ) : (
+              !inUse && <p className="k">{t("you.town.other")}</p>
+            )}
+            <ReputationBlock personaId={saved.id} />
+          </aside>
         )}
       </>
     );
@@ -239,7 +270,7 @@ export function You() {
     <div className={`s-profiles s-you ${phone ? "is-phone" : "is-desk"}`}>
       {header}
       <div className="you-scroll">
-        <div className="you-page">{body}</div>
+        <div className={`you-page${saved ? " is-two" : ""}`}>{body}</div>
       </div>
       {dirty && (
         <div className="sv you-sv" role="region" aria-label={t("profiles.save.unsaved")}>
@@ -262,6 +293,7 @@ export function You() {
           onClose={() => setDlg(null)}
         />
       )}
+      {dlg === "skills" && town && <SkillsDialog view={town} phone={phone} onClose={() => setDlg(null)} />}
       {dlg === "delete" && saved && (
         <Dialog title={t("you.delete.title", { name: saved.name })} width={520} sheet={phone} onClose={() => setDlg(null)}>
           <div className="pf-body">
