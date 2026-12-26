@@ -57,6 +57,7 @@ Each settings block has a tone and an icon (`src/screens/settings/tone.tsx`: `LO
 
 ## Preview and `?` parameters
 `bun run preview:build`, then `NODE_PATH=$(npm root -g) node scripts/shot.cjs <outDir> "<query>"`.
+A page file never imports `plugins/`: the engine hides that folder from the builder, so it breaks the build of the installed app. The preview that runs a real plugin asks the server for it (`src/lib/preview-plugin.ts`).
 Query: `screen=messenger|forum|profiles|settings|you`, `theme=vertep|dark|light`, `lang=en|uk`, and per-screen `view=` / `state=`
 values documented in the screen's `index.tsx` header.
 

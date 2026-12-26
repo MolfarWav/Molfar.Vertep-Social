@@ -2,6 +2,7 @@
 // page over files in memory: `fest=` ahead (the default: a fair, a birthday, an invitation, a meeting, and a concert behind) | on (the fair is on now)
 // | party (a party at your flat tomorrow) | none (nothing ahead) | off (switched off in Settings). `calendar=1` opens the dialog, `calendar=new` its form.
 import { PREVIEW, call } from "@/lib/api";
+import { previewPlugin } from "@/lib/preview-plugin";
 import { loadCity, previewParam } from "./api";
 
 export type FestKind = "fair" | "concert" | "birthday" | "party";
@@ -72,8 +73,7 @@ type Engine = (method: "GET" | "POST", path: string, body?: object) => CalendarV
 let fake: Promise<Engine> | null = null;
 
 async function makeFake(): Promise<Engine> {
-  // @ts-expect-error the plugin is plain JavaScript; only the preview loads it
-  const plugin = await import("../../../plugins/festivals/plugin.js");
+  const plugin = await previewPlugin("festivals");
   const view = await loadCity();
   const files = new Map<string, string>();
   const put = (p: string, v: unknown) => void files.set(p, JSON.stringify(v));

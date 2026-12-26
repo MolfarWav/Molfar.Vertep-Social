@@ -1,6 +1,7 @@
 // Town stories (docs/STORIES.md) talk to the `tales` plugin. In the design preview (`?screen=city`) the same plugin runs in the page over files in
 // memory: `tale=` new (the default) | open (day 4, two traces found) | talk (two are talking in the cafe) | ended | quiet (none now) | few | off.
 import { PREVIEW, call } from "@/lib/api";
+import { previewPlugin } from "@/lib/preview-plugin";
 import { currentLang } from "@/i18n/index";
 import { loadCity, previewParam } from "./api";
 
@@ -59,8 +60,7 @@ type Engine = (method: "GET" | "POST", path: string, body?: object) => TalesView
 let fake: Promise<Engine> | null = null;
 
 async function makeFake(): Promise<Engine> {
-  // @ts-expect-error the plugin is plain JavaScript; only the preview loads it
-  const plugin = await import("../../../plugins/tales/plugin.js");
+  const plugin = await previewPlugin("tales");
   const view = await loadCity();
   const files = new Map<string, string>();
   const put = (p: string, v: unknown) => void files.set(p, JSON.stringify(v));

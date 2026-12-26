@@ -68,6 +68,8 @@ const server = Bun.serve({
       file = within(concepts, rel)
     } else if (path.startsWith("/town-art/")) {
       file = within(townArt, path.slice("/town-art/".length)) // the stock pictures of the town, as the app bundles them
+    } else if (/^\/plugins\/[a-z]+\/plugin\.js$/.test(path)) {
+      file = join(root, path) // the plugins the preview runs in the page (src/lib/preview-plugin.ts)
     } else {
       file = within(dist, path === "/" ? "index.html" : path)
     }

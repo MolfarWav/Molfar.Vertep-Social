@@ -22,8 +22,10 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split("?")[0]);
   if (p === "/") p = "/index.html";
-  const f = path.join(dist, p);
-  if (!f.startsWith(dist) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
+  // the plugins the preview runs in the page (src/lib/preview-plugin.ts)
+  const plugin = /^\/plugins\/[a-z]+\/plugin\.js$/.test(p);
+  const f = plugin ? path.join(__dirname, "..", p) : path.join(dist, p);
+  if ((!plugin && !f.startsWith(dist)) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" });
   fs.createReadStream(f).pipe(res);
 });

@@ -2,6 +2,7 @@
 // files in memory: `venue=on` (a cafe with one of the staff, regulars, a till and something to tell) | bar (the same as a bar) | quiet (opened, nobody hired)
 // | staff (on, with "Staff and growth" open) | new (none, with the opening dialog open); nothing = none yet.
 import { PREVIEW, call } from "@/lib/api";
+import { previewPlugin } from "@/lib/preview-plugin";
 import { stockScene } from "@/mock/cast-art";
 import { previewParam, youNow, type CityPerson, type CityPlace, type CityView, type YouView } from "./api";
 import { VENUE_KINDS, bandsOf, type VenueKind } from "./venue-rules";
@@ -67,8 +68,7 @@ let fake: Promise<Fake> | null = null;
 export const VENUE_PREVIEW = "p-mine";
 
 async function makeFake(view: CityView): Promise<Fake> {
-  // @ts-expect-error the plugin is plain JavaScript; only the preview loads it
-  const plugin = await import("../../../plugins/city/plugin.js");
+  const plugin = await previewPlugin("city");
   const files = new Map<string, string>();
   const put = (p: string, v: unknown) => void files.set(p, JSON.stringify(v));
   const people = new Map<string, { id: string; name: string; hue: number; picture: string; adult?: boolean }>();
