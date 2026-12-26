@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 // The colour never names a block alone: the title and the icon always do. The CSS for the tones is in settings.css.
 
 export type Tone = "cyan" | "rose" | "emerald" | "amber" | "violet" | "teal" | "sky" | "orange";
-export type Glyph = "forum" | "messenger" | "life" | "lore" | "community" | "members" | "pictures" | "models" | "notify" | "language" | "access" | "reset" | "presets" | "other";
+export type Glyph = "forum" | "messenger" | "life" | "lore" | "community" | "members" | "pictures" | "models" | "notify" | "language" | "access" | "reset" | "presets";
 
 /** What each block looks like: its tone and icon, by the name the screens use. */
 export const LOOK: Record<Glyph, Tone> = {
@@ -13,7 +13,7 @@ export const LOOK: Record<Glyph, Tone> = {
   life: "emerald",
   lore: "violet",
   community: "sky",
-  members: "rose",
+  members: "orange",
   pictures: "amber",
   models: "violet",
   notify: "teal",
@@ -21,7 +21,6 @@ export const LOOK: Record<Glyph, Tone> = {
   access: "orange",
   reset: "rose",
   presets: "amber",
-  other: "violet",
 };
 
 /** The colour of a tone for the title strip of a dialog (the shared `Dialog` takes a CSS colour): the same hue as `[data-tone]` in settings.css. */
@@ -119,14 +118,6 @@ const PATHS: Record<Glyph, ReactNode> = {
   presets: (
     <>
       <path d="M4 20l4-1 10-10-3-3L5 16zM14 6l3 3" />
-    </>
-  ),
-  // sliders
-  other: (
-    <>
-      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-      <circle cx="16" cy="7" r="2" />
-      <circle cx="8" cy="17" r="2" />
     </>
   ),
 };

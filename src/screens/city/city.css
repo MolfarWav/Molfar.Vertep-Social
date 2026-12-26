@@ -289,14 +289,9 @@
 
 /* the map's top chips (concept board M1): the map's name, the parts of the day, who is out in town */
 .s-city .cs-chip b { font-weight: 600; }
-.s-city .cs-maps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .s-city .cs-mapname { display: inline-flex; align-items: center; gap: 7px; font: inherit; color: var(--ink); cursor: pointer; }
-.s-city button.cs-mapname:not(.on) { color: var(--muted); }
-.s-city button.cs-mapname.on { border-color: var(--accent); }
 .s-city .cs-mapname:hover { color: var(--ink); }
 .s-city .cs-mapname:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
-.s-city .cs-mapedit { min-width: 40px; padding: 0 10px; justify-content: center; }
-.s-city .cs-parts { display: flex; gap: 6px; }
 .s-city .cs-part { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--base) 82%, transparent); color: var(--muted); font: inherit; font-size: 13px; backdrop-filter: blur(6px); cursor: pointer; }
 .s-city .cs-part small { color: var(--faint); font-size: 11.5px; }
 .s-city .cs-part:hover { color: var(--ink); }
@@ -304,10 +299,6 @@
 .s-city .cs-part:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
 .s-city .cs-town { display: inline-flex; align-items: center; gap: 7px; }
 .s-city.is-phone .cs-town { display: none; }
-.s-city.is-phone .cs-mapname:not(.on):not(.cs-mapedit) b { display: none; }
-.s-city.is-phone .cs-part { padding: 0 9px; }
-.s-city.is-phone .cs-part:not(.on) span, .s-city.is-phone .cs-part small { display: none; }
-.s-city.is-phone .cs-part:not(.on)::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .s-city .sf-more { align-self: flex-start; }
 .s-city .plc-card.is-closed .plc-big { opacity: 0.25; }
 
@@ -520,13 +511,10 @@
 .s-city.wi.is-phone .sf-foot { justify-content: flex-end; }
 
 /* The resident's wallet (local work): the chip on the map, the buttons of a place's actions and the log under "Your home". */
-.s-city .cs-hud-w { top: 62px; right: 14px; }
 .s-city .cs-time { font-variant-numeric: tabular-nums; }
 .s-city.is-desk .cs-top { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 3; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none; }
 .s-city.is-desk .cs-top > .cs-hud { position: static; max-width: 100%; flex-wrap: wrap; pointer-events: auto; }
 .s-city.is-desk .cs-top > .cs-hud-r { order: 1; margin-left: auto; }
-.s-city.is-desk .cs-top > .cs-hud-w { order: 2; flex-basis: 100%; justify-content: flex-end; pointer-events: none; }
-.s-city.is-desk .cs-top > .cs-hud-w > * { pointer-events: auto; }
 .s-city.is-phone .cs-top { display: contents; }
 .s-city .cs-wallet { gap: 8px; padding-left: 4px; }
 .s-city .cs-coins { display: inline-flex; align-items: center; gap: 8px; height: 100%; min-height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -551,7 +539,6 @@
 .s-city .ct-log ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.4; }
 .s-city .ct-log li { display: flex; gap: 8px; align-items: baseline; }
 .s-city .ct-log li .k { flex: none; font-variant-numeric: tabular-nums; }
-.s-city.is-phone .cs-hud-w { top: auto; bottom: 14px; left: 14px; right: 14px; justify-content: center; }
 .s-city.is-phone .cs-wallet { height: 44px; }
 .s-city.is-phone .cs-wallet small { display: inline; max-width: 150px; }
 .s-city.is-phone .cs-stop { height: 34px; min-width: 44px; }
@@ -564,16 +551,33 @@
    strip at the foot, so each of them can be reached without looking for its medallion. */
 .s-city.is-phone .cs-hud { top: 10px; }
 .s-city.is-phone .cs-hud-l { left: 10px; }
-.s-city.is-phone .cs-maps { flex-wrap: nowrap; }
 .s-city.is-phone .cs-hud-r { right: 10px; max-width: calc(100% - 164px); gap: 5px; }
 .s-city.is-phone .cs-chip, .s-city.is-phone .cs-btn { height: 44px; padding: 0 9px; gap: 6px; }
-.s-city.is-phone .cs-mapedit { min-width: 44px; }
+@media (max-width: 385px) { .s-city.is-phone .cs-hud-r { flex-wrap: nowrap; max-width: none; } .s-city.is-phone .cs-chip, .s-city.is-phone .cs-btn { padding: 0 7px; gap: 4px; } }
+@media (max-width: 1180px) { .s-city.is-desk .cs-town { display: none; } }
 .s-city.is-phone .cs-time { gap: 6px; font-variant-numeric: tabular-nums; }
+/* the menus of the bar at the top: one under the map's name, one under the clock, one under "Edit the map" (the phone: "...") */
+.s-city .cs-drop { position: relative; }
+.s-city .cs-dn { flex: none; opacity: 0.7; }
+.s-city .cs-chip .cs-dn { color: var(--muted); }
+.s-city .cs-timeb { cursor: pointer; }
+.s-city .cs-timeb .cs-time { display: inline-flex; align-items: center; gap: 8px; }
+.s-city .cs-timeb:hover, .s-city .cs-mapname:hover { background: var(--raised); }
+.s-city .cs-timeb:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
+.s-city .cs-top.has-menu { z-index: 7; }
+.s-city .cs-top.has-menu .cs-hud { z-index: 7; }
+.s-city .cs-tip { position: absolute; z-index: 2; margin: 0; transform: translate(-34px, 62px); width: max-content; max-width: min(320px, 76vw); padding: 9px 13px; border-radius: 12px; background: var(--cta); color: var(--ctaink); font-weight: 600; font-size: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); pointer-events: none; }
+.s-city .cs-tip::before { content: ""; position: absolute; top: -5px; left: 28px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); }
+.s-city .cs-tip.is-left { transform: translate(calc(-100% + 34px), 62px); }
+.s-city .cs-tip.is-left::before { left: auto; right: 28px; }
 .s-city .cs-shade { position: absolute; inset: 0; z-index: 5; border: 0; background: none; }
-.s-city .cs-menu { position: absolute; right: 10px; top: 60px; z-index: 6; display: flex; flex-direction: column; gap: 4px; width: min(260px, calc(100% - 20px)); box-sizing: border-box; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); }
+.s-city .cs-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; display: flex; flex-direction: column; gap: 4px; width: 260px; box-sizing: border-box; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); }
 .s-city .cs-item { min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .s-city .cs-item:hover, .s-city .cs-item:focus-visible { background: var(--hover); }
+.s-city .cs-item.on { background: var(--hover); font-weight: 600; }
+.s-city .cs-menu hr { width: auto; margin: 4px; border: 0; border-top: 1px solid var(--line); }
 .s-city .cs-menu-lb { padding: 6px 10px 0; color: var(--faint); font-size: 12px; }
+.s-city .cs-menu.m-maps, .s-city .cs-menu.m-time { right: auto; left: 0; }
 .s-city .cs-menu-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .s-city.is-phone .cs-menu-parts .cs-part { min-height: 44px; }
 .s-city.is-phone .cs-menu-parts .cs-part span { display: inline; }

@@ -75,6 +75,35 @@ export function edgesOf(g: Graph): Edge[] {
   });
 }
 
+/** What the filter over the map can hide: a kind of line, or the arrows of who follows whom. */
+export type MapFilter = EdgeKind | "follow";
+export const MAP_FILTERS: readonly MapFilter[] = ["romance", "family", "rival", "follow", "plain"];
+
+/** How many lines each filter stands for (a line with an arrow counts under its kind and under "follow"). */
+export function filterCounts(edges: Edge[]): Record<MapFilter, number> {
+  const out: Record<MapFilter, number> = { romance: 0, family: 0, rival: 0, follow: 0, plain: 0 };
+  for (const e of edges) {
+    out[e.kind]++;
+    if (e.fa || e.fb) out.follow++;
+  }
+  return out;
+}
+
+/** The lines that stay on show. Without "follow" the arrows go; an ordinary line stays for its arrow alone when only "plain" is off. */
+export function filterEdges(edges: Edge[], off: ReadonlySet<MapFilter>): Edge[] {
+  if (off.size === 0) return edges;
+  const arrows = !off.has("follow");
+  return edges
+    .filter((e) => !off.has(e.kind) || (e.kind === "plain" && arrows && (e.fa || e.fb)))
+    .map((e) => (arrows ? e : { ...e, fa: false, fb: false }));
+}
+
+const KIND_WEIGHT: Record<EdgeKind, number> = { romance: 3, rival: 2, family: 1, plain: 0 };
+/** The pairs named beside the map while nobody is picked: a tie comes before mere closeness, then the closer pair. */
+export function strongest(edges: Edge[], n: number): Edge[] {
+  return [...edges].sort((x, y) => Number(y.kind !== "plain") - Number(x.kind !== "plain") || y.weight - x.weight || KIND_WEIGHT[y.kind] - KIND_WEIGHT[x.kind]).slice(0, n);
+}
+
 /** How many characters follow `key` (the page counts it from the links; the plugin sends no total). */
 export const followersOf = (key: string, links: GLink[]): number => links.filter((l) => l.to === key && l.follow === true && l.from !== key).length;
 

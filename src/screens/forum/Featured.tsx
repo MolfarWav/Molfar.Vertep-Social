@@ -1,6 +1,6 @@
-// The front page's big cards (concept boards M1, frames 106 and 107): what the Moderator opened lately and what people talk about most
-// come first and large, each with its picture (the topic's own, else its board's colour); a row of chips narrows them to one board.
-import { useState, type CSSProperties } from "react";
+// The front page's top topics (concept boards M1, frames 106 and 107; the owner's pick of 2026-12-26): one big card for the first topic, with
+// its picture, and the others as rows beside it, in the order the engine gave them. A topic with no picture is never a big empty rectangle.
+import type { CSSProperties } from "react";
 import { useT } from "@/i18n/index";
 import { hueOf } from "@/mock/forum";
 import { Ava, bgOf, initial, MY_BG } from "./Ava";
@@ -8,73 +8,60 @@ import { boardHue } from "./ForumTree";
 import { ChatIcon } from "./Icons";
 import type { FeaturedTopic } from "./model";
 
-/** The most cards shown at once. */
+/** The most topics shown at once: the big one and the rows. */
 export const FEATURED_MAX = 7;
 
-/** The boards the cards come from, once each, in the order they first appear. */
-export function featuredBoards(items: FeaturedTopic[]): { id: string; name: string }[] {
-  const seen = new Set<string>();
-  const out: { id: string; name: string }[] = [];
-  for (const f of items) {
-    if (seen.has(f.board.id)) continue;
-    seen.add(f.board.id);
-    out.push(f.board);
-  }
-  return out;
+/** The big topic and the rows: the engine's order is kept. */
+export function splitFeatured(items: FeaturedTopic[]): { lead: FeaturedTopic | null; rows: FeaturedTopic[] } {
+  return { lead: items[0] ?? null, rows: items.slice(1, FEATURED_MAX) };
 }
 
 export function FeaturedGrid({ items, onTopic }: { items: FeaturedTopic[]; onTopic: (id: string) => void }) {
   const t = useT();
-  const [board, setBoard] = useState("");
-  const boards = featuredBoards(items);
-  // a chosen board that no card comes from any more (the list changed) shows everything again
-  const picked = boards.some((b) => b.id === board) ? board : "";
-  const shown = picked ? items.filter((f) => f.board.id === picked) : items;
-  if (items.length === 0) return null;
+  const { lead, rows } = splitFeatured(items);
+  if (!lead) return null;
+  const hue = (f: FeaturedTopic) => ({ "--h": boardHue(f.board.name) }) as CSSProperties;
+  const kind = (f: FeaturedTopic) => (f.kind === "new" ? null : <span className="fc-kind">{f.event ? t(`forum.event.kind.${f.event}` as never) : t(`forum.feat.${f.kind}` as never)}</span>);
+  const face = (f: FeaturedTopic, size: number) => <Ava who={f.who} text={initial(f.who)} bg={f.hue === undefined && f.me ? MY_BG : bgOf(f.hue ?? hueOf(f.who))} size={size} font={Math.round(size * 0.45)} />;
+  const replies = (f: FeaturedTopic) => (
+    <span className="fc-n">
+      <ChatIcon color="currentColor" size={14} />
+      {f.replies}
+    </span>
+  );
   return (
-    <section className="feat" aria-label={t("forum.feat.aria")}>
-      {boards.length > 1 && (
-        <div className="fchips" role="group" aria-label={t("forum.feat.filter")}>
-          <button type="button" className={`fchip${picked === "" ? " on" : ""}`} aria-pressed={picked === ""} onClick={() => setBoard("")}>{t("forum.feat.all")}</button>
-          {boards.map((b) => (
-            <button key={b.id} type="button" className={`fchip${picked === b.id ? " on" : ""}`} aria-pressed={picked === b.id} onClick={() => setBoard(b.id)}>{b.name}</button>
+    <section className={`feat${rows.length ? "" : " is-one"}`} aria-label={t("forum.feat.aria")}>
+      <button type="button" className={`fcard k-${lead.kind}${lead.picture ? "" : " no-pic"}`} style={hue(lead)} onClick={() => onTopic(lead.id)}>
+        <span className="fc-pic" style={lead.picture ? ({ backgroundImage: `url("${lead.picture}")` } as CSSProperties) : undefined}>
+          <span className="fc-tag">{lead.board.name}</span>
+          {kind(lead)}
+        </span>
+        <span className="fc-bd">
+          <b>{lead.title}</b>
+          <span className="fc-meta">
+            <span className="fc-who">
+              {face(lead, 22)}
+              {lead.who}
+            </span>
+            {replies(lead)}
+          </span>
+        </span>
+      </button>
+      {rows.length > 0 && (
+        <div className="frows">
+          {rows.map((f) => (
+            <button key={f.id} type="button" className={`frow k-${f.kind}`} style={hue(f)} onClick={() => onTopic(f.id)}>
+              {face(f, 30)}
+              <span className="fr-t">
+                <b title={f.title}>{f.title}</b>
+                <small>{f.board.name} · {f.who}</small>
+              </span>
+              {kind(f)}
+              {replies(f)}
+            </button>
           ))}
         </div>
       )}
-      <div className="fgrid">
-        {shown.map((f, i) => (
-          <button
-            key={f.id}
-            type="button"
-            className={`fcard k-${f.kind}${i === 0 && f.kind === "event" ? " wide" : ""}`}
-            style={{ "--h": boardHue(f.board.name) } as CSSProperties}
-            onClick={() => onTopic(f.id)}
-          >
-            <span className="fc-pic" style={f.picture ? ({ backgroundImage: `url("${f.picture}")` } as CSSProperties) : undefined}>
-              {!f.picture && (
-                <span className="fc-ph" aria-hidden="true">
-                  <ChatIcon color="currentColor" size={34} />
-                </span>
-              )}
-              <span className="fc-tag">{f.board.name}</span>
-              {f.kind !== "new" && <span className="fc-kind">{f.event ? t(`forum.event.kind.${f.event}` as never) : t(`forum.feat.${f.kind}` as never)}</span>}
-            </span>
-            <span className="fc-bd">
-              <b>{f.title}</b>
-              <span className="fc-meta">
-                <span className="fc-who">
-                  <Ava who={f.who} text={initial(f.who)} bg={f.hue === undefined && f.me ? MY_BG : bgOf(f.hue ?? hueOf(f.who))} size={22} font={10} />
-                  {f.who}
-                </span>
-                <span className="fc-n">
-                  <ChatIcon color="currentColor" size={14} />
-                  {f.replies}
-                </span>
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
     </section>
   );
 }

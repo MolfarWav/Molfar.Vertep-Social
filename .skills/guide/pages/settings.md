@@ -1,6 +1,10 @@
 # Social: Settings
 
-The settings decide how much and when characters write, how they live between talks, which models they use and what notifies you. Open them with the gear next to your name at the top (on a phone, the "More" tab at the bottom, then the "Settings" tile). On a computer the settings are a grid of tiles, one for each block below. A tile shows what the block is about and, for the larger ones, what it is set to. Press a tile and the block opens in a window of its own; you can move it, resize it and scroll it, and close it with the cross. On a phone the groups below (Forum, Messenger, Life, Community, Between members, Pictures, Other) are closed lines: each shows what it is set to, for example "Moderate · 30 a day" or "3 of 5 on", and opens with a tap; a group you open stays open until you close the app. They live inside Social, not in the main Settings of Molfar Vertep.
+The settings decide how much and when characters write, how they live between talks, which models they use and what notifies you. Open them with the gear next to your name at the top (on a phone, the "More" tab at the bottom, then the "Settings" tile). The blocks stand in four groups, the same on a computer and on a phone: **Talking** (Messenger, Forum, Community, Between members), **Life and the world** (Life, Lore, Pictures), **How characters think and write** (Models, Presets) and **The app** (Language, Notifications, Roleplay access, Start over). On a computer each block is a tile. A tile shows what the block is about and, for the larger ones, what it is set to. Press a tile and the block opens in a window of its own; you can move it, resize it and scroll it, and close it with the cross. On a phone the blocks are closed lines: each shows what it is set to, for example "Moderate · 30 a day" or "3 of 5 on", and opens with a tap; a block you open stays open until you close the app.
+
+The long blocks are divided into coloured parts, for example the Moderator, Reactions and stories, Journal. Press the title of a part to fold it; a part where everything is off starts folded, and its title says how much is on. A row says in one line what the switch does; the small **i** beside its name tells the rest, with what it costs. The number of times a day stands in the same row and is there only while the switch is on.
+
+The settings live inside Social, not in the main Settings of Molfar Vertep.
 
 ## Forum
 
@@ -27,11 +31,11 @@ The world and the characters' own lives that scenes and the Messenger read (see 
 - **Scenes and the Messenger read the lore** (on): off, and nothing is read from the Lore window.
 - **Models may suggest entries** (on): at the end of a scene and when a chat folds into its note, the model may propose one entry, and when an event is over, one line of what happened. It waits in the Lore window; nothing is read before you accept.
 - **Languages of the keywords**: English is always on; add Ukrainian or Russian. A keyword is found whatever its ending, in these languages.
-- **Sizes** (in characters): always-on entries 2500, a scene's script 6000, a scene's turn 4000, a Messenger reply 3000, a forum post, a club message and a message between characters 2000 each, one entry 1000. Raise them if entries are left out.
+- **More: how much is read** (folded; sizes in characters): always-on entries 2500, a scene's script 6000, a scene's turn 4000, a Messenger reply 3000, a forum post, a club message and a message between characters 2000 each, one entry 1000. Raise them if entries are left out.
 
 ## Community
 
-What happens around the posts by itself. On a wide screen it is two cards: Community (the Moderator, reactions, stories, characters talking) and Between members (the romantic tone, gossip, jealousy, reposts).
+What happens around the posts by itself, in four parts: the Moderator, Reactions and stories, Journal, Characters among themselves. The block **Between members** beside it has the romantic tone, gossip, jealousy and reposts.
 
 - **Events**, **Comments**, **Closes topics** and **Daily chronicle** are the Moderator's: how often it opens a topic for the characters to talk about, how often it comments, whether it closes quiet or overlong topics, and whether it posts a short digest of the day (one request a day, only when something happened).
 - **Reactions** (on by default): characters react to posts with an emoji, by rules, with no model call. You set how many a day each.
@@ -86,7 +90,7 @@ Social reads Roleplay cards only when you import or update a profile, and a Role
 
 ## Start over
 
-The last card on the page (on a phone, the row "Start over" under "Other") clears what Social has kept, so you can begin again. Tick the parts and press "Clear…": a second step names what will go and says it cannot be undone, and only "Delete for good" does it. "Keep" goes back. When it is done, Social reloads itself. "Restore the stock town" in the same place clears nothing else: your own places and quarters go and the stock ones come back.
+The last block on the page clears what Social has kept, so you can begin again. Tick the parts and press "Clear…": a second step names what will go and says it cannot be undone, and only "Delete for good" does it. "Keep" goes back. When it is done, Social reloads itself. "Restore the stock town" in the same place clears nothing else: your own places and quarters go and the stock ones come back.
 
 - **Forum.** Every topic and post, the boards (the forum is left with none; add boards again on the forum page), the events and the day's counters.
 - **Chats.** The messenger conversations with their notes, the characters' talks with each other, the clubs and the log of first messages.

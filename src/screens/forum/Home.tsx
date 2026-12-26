@@ -65,7 +65,7 @@ export function Home(p: HomeProps) {
   const bell = p.onNotices && (
     <button type="button" className="btn nbell" onClick={p.onNotices} aria-label={count > 0 ? t("forum.notices.open.new", { n: count }) : t("forum.notices.open")}>
       <BellIcon size={18} />
-      {t("forum.notices.open")}
+      <span className="nb-t">{t("forum.notices.open")}</span>
       {count > 0 && <span className="nbadge">{count}</span>}
     </button>
   );

@@ -133,9 +133,11 @@
 .soc .win-slot { margin-left: auto; display: flex; align-items: center; min-width: 0; }
 .soc .win-acts { flex: none; min-height: 0; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 8px; overflow: visible; background: none; position: static; }
 .soc .win-acts .btn { min-height: 36px; height: 36px; padding-top: 0; padding-bottom: 0; }
-.soc .win-acts .search { height: 36px; width: 220px; }
+.soc .win-acts .search { height: 36px; width: clamp(110px, calc(100vw - 940px), 220px); }
 .soc .win-acts .home-search { display: flex; align-items: center; gap: 4px; }
 .soc .win-acts .home-search .ib { width: 36px; height: 36px; }
+/* a narrow window: the title bar never runs into the buttons of the window */
+@media (max-width: 1100px) { .soc .win-acts { gap: 6px; } .soc .win-acts .btn { padding-left: 9px; padding-right: 9px; } .soc .win-acts .nb-t { display: none; } }
 .soc .win-body .s-forum .ban { padding: 10px 18px; }
 /* on a phone the Phone rises above the bottom tabs, over any sheet (the dialog layer is 50) */
 .soc .phone-shade { position: fixed; inset: 0 0 60px; z-index: 59; background: rgb(4 3 14 / 0.62); backdrop-filter: blur(3px); }

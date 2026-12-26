@@ -547,13 +547,42 @@
 
 /* ---- the relationship map (#366) ---- */
 .s-profiles .pm-screen { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.s-profiles .pm-screen:not(.is-phone) .pm-head { padding-top: 12px; }
 .s-profiles .pm-head { flex: none; display: flex; flex-direction: column; gap: 10px; background: var(--panel); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .s-profiles .pm-screen.is-phone .pm-head { padding: 12px 12px 10px; }
 .s-profiles .pm-screen.is-phone .pm-head .title { margin: 0; font-size: 20px; }
 .s-profiles .pm-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; flex-wrap: wrap; }
 .s-profiles .pm-screen.is-phone .pm-bar { padding: 0; }
 .s-profiles .pm-bar .seg button { height: 40px; }
-.s-profiles .pm-toggle { height: 40px; }
+.s-profiles .pm-how button { display: inline-flex; align-items: center; gap: 7px; }
+.s-profiles .pm-screen.is-phone .pm-how button { min-width: 44px; justify-content: center; padding: 0 12px; }
+.s-profiles .pm-screen.is-phone .pm-how span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.s-profiles .pm-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px; }
+.s-profiles .pm-screen.is-phone .pm-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; }
+.s-profiles .pm-f { --c: var(--muted); flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.s-profiles .pm-screen.is-phone .pm-f { min-height: 44px; }
+.s-profiles .pm-f-romance { --c: var(--rel-romance); }
+.s-profiles .pm-f-rival { --c: var(--bad); }
+.s-profiles .pm-f-family { --c: var(--rel-family); }
+.s-profiles .pm-f.on { border-color: color-mix(in srgb, var(--c) 55%, var(--line)); background: color-mix(in srgb, var(--c) 15%, var(--panel)); color: var(--ink); }
+.s-profiles .pm-f:not(.on) svg { opacity: 0.35; }
+.s-profiles .pm-f:not(.on) { text-decoration: line-through; }
+.s-profiles .pm-f:hover { border-color: var(--c); }
+.s-profiles .pm-f:focus-visible, .s-profiles .pm-pair:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
+.s-profiles .pm-f b { font-weight: 600; color: var(--muted); }
+.s-profiles .pm-top h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.s-profiles .pm-top ul { list-style: none; margin: 0; padding: 0; }
+.s-profiles .pm-top li { border-bottom: 1px solid var(--line); }
+.s-profiles .pm-pair { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 4px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.s-profiles .pm-pair:hover { background: var(--hover); }
+.s-profiles .pm-two { display: flex; flex: none; }
+.s-profiles .pm-two > * + * { margin-left: -7px; }
+.s-profiles .pm-pair .t { min-width: 0; }
+.s-profiles .pm-pair .t b { display: block; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.s-profiles .pm-pair small { font-size: 12.5px; color: var(--muted); }
+.s-profiles .pm-pair.k-romance small { color: var(--rel-romance); }
+.s-profiles .pm-pair.k-rival small { color: var(--bad); }
+.s-profiles .pm-pair.k-family small { color: var(--rel-family); }
 .s-profiles .pm-legend { list-style: none; margin: 0; padding: 0 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
 .s-profiles .pm-screen.is-phone .pm-legend { padding: 0; }
 .s-profiles .pm-legend li { display: flex; align-items: center; gap: 6px; }
@@ -888,9 +917,14 @@
 
 .s-profiles .sc-sprite { position: absolute; z-index: 1; left: 50%; bottom: 0; height: 94%; width: 44%; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; filter: drop-shadow(0 12px 34px rgba(0, 0, 0, 0.55)); }
 .s-profiles .sc-sprite-img { height: 100%; max-width: 100%; width: auto; object-fit: contain; object-position: bottom; display: block; }
-.s-profiles .sc-sprite-ph { height: 100%; max-width: 100%; aspect-ratio: 0.6; position: relative; display: grid; place-items: end center; }
-.s-profiles .sc-sprite-ph::before { content: ""; position: absolute; inset: 8% 14% 0; border-radius: 48% 48% 6% 6% / 30% 30% 6% 6%; background: linear-gradient(180deg, hsl(var(--ph-hue) 26% 36% / 0.85), hsl(var(--ph-hue) 26% 22% / 0.9)); border: 2px dashed hsl(var(--ph-hue) 30% 62% / 0.6); }
-.s-profiles .sc-sprite-ph b { position: relative; margin-bottom: 38%; font: 400 64px Kurale, Georgia, serif; color: #fff; }
+
+.s-profiles .sc-sprite.is-ph { bottom: 128px; height: calc(100% - 200px); filter: none; }
+.s-profiles .sc-sprite-ph { height: 100%; max-width: 100%; display: block; opacity: 0.85; }
+.s-profiles .sc-sprite-ph path { fill: hsl(var(--ph-hue) 30% 30%); stroke: hsl(var(--ph-hue) 45% 55%); stroke-width: 2; stroke-dasharray: 7 7; }
+.s-profiles .sc-first { position: absolute; z-index: 5; left: 50%; top: 46%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 24px); text-align: center; }
+.s-profiles .sc-first-b { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.s-profiles .sc-first .btn { height: 44px; gap: 8px; }
+.s-profiles .sc-first small { font-size: 12.5px; color: #e4e2d8; text-shadow: 0 1px 4px rgb(0 0 0 / 0.7); }
 
 .s-profiles .sc-col { position: absolute; z-index: 3; top: 64px; bottom: 168px; width: 190px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 2px; }
 .s-profiles .sc-col::-webkit-scrollbar { display: none; }
@@ -1020,6 +1054,8 @@
 .s-profiles .sc-pscroll::-webkit-scrollbar { display: none; }
 .s-profiles .sc-pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .s-profiles .sc-phone .sc-med { min-height: 96px; }
+.s-profiles .sc-phone .sc-sprite.is-ph { bottom: 0; height: 92%; }
+.s-profiles .sc-phone .sc-first { top: auto; bottom: 54px; }
 .s-profiles .sc-phone .sc-relgo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .s-profiles .sc-phone .sc-relgo .btn { height: 44px; }
 .s-profiles .sc-phone .sc-art { grid-template-columns: 1fr; width: 100%; }

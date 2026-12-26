@@ -24,6 +24,13 @@ export function flagsOf(s: SettingsMock, g: FoldGroup): boolean[] {
   }
 }
 
+/** "2 of 4 on", or "Off" when nothing is: the state of a part of a block. */
+export function countOn(t: T, flags: boolean[]): string {
+  const tt = t as (key: string, vars?: Record<string, string | number>) => string;
+  const on = flags.filter(Boolean).length;
+  return on === 0 ? tt("settings.fold.off") : tt("settings.fold.count", { on, all: flags.length });
+}
+
 type T = (key: never, vars?: Record<string, string | number>) => string;
 
 /** "Off", "On", "Moderate, 30 a day" or "3 of 11 on", by group. */

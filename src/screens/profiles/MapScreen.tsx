@@ -11,7 +11,8 @@ import { Dialog } from "./dialog";
 import { loadGraph } from "./map-api";
 import { FamilyOutline, FamilyTree } from "./FamilyTree";
 import { familyOf } from "./family-model";
-import { crowd, edgesOf, followsOf, pairKey, ringOrder, type Edge, type GLink, type Graph } from "./map-model";
+import { Gl } from "./glyphs";
+import { MAP_FILTERS, crowd, edgesOf, filterCounts, filterEdges, followsOf, pairKey, ringOrder, strongest, type Edge, type GLink, type Graph, type MapFilter } from "./map-model";
 import { RelationMap, type MapPerson } from "./RelationMap";
 import { useTieWord } from "./tabs/RelationEditor";
 import { Seg } from "./ui";
@@ -117,10 +118,19 @@ export function MapScreen(p: MapScreenProps) {
   // the map opens as the list for a crowd; the family tree as the outline on a phone when a row is wider than 4 people
   const listFirst = !model ? false : family ? p.phone && model.fam.groups.some((g) => g.widest > 4) : crowd(model.people.length).listFirst;
   const list = asList ?? listFirst;
-  const toggle = () => {
-    saveFlag(flagKey, !list);
-    setAsList(!list);
+  const show = (words: boolean) => {
+    saveFlag(flagKey, words);
+    setAsList(words);
   };
+  // the kinds of lines that are switched off: for this visit only, so a hidden tie is never a riddle the next day
+  const [off, setOff] = useState<ReadonlySet<MapFilter>>(new Set());
+  const flip = (k: MapFilter) =>
+    setOff((was) => {
+      const next = new Set(was);
+      if (!next.delete(k)) next.add(k);
+      return next;
+    });
+  const edges = useMemo(() => (model ? filterEdges(model.edges, off) : []), [model, off]);
   const pick = useCallback((k: string | null) => setSelected(k), []);
   const canPick = !!model && model.people.filter((x) => x.kind === "character").length >= 2 && (!family || model.fam.groups.length > 0);
   const sel = model && selected ? model.people.find((x) => x.key === selected) ?? null : null;
@@ -173,16 +183,16 @@ export function MapScreen(p: MapScreenProps) {
       <>
         {model.edges.length === 0 && <p className="pm-hint k">{t("profiles.map.unmet")}</p>}
         {list ? (
-          <MapList people={model.people} edges={model.edges} order={model.order} selected={selected} onSelect={pick} />
+          <MapList people={model.people} edges={edges} order={model.order} selected={selected} onSelect={pick} />
         ) : (
-          <RelationMap people={model.people} edges={model.edges} order={model.order} selected={selected} onSelect={pick} phone={p.phone} />
+          <RelationMap people={model.people} edges={edges} order={model.order} selected={selected} onSelect={pick} phone={p.phone} />
         )}
         {crowd(model.people.length).listFirst && !list && <p className="pm-hint k">{t("profiles.map.crowd")}</p>}
-        {p.phone && !selected && <p className="pm-hint k">{t("profiles.map.pick")}</p>}
       </>
     );
   }
 
+  const idle = model && canPick ? <Strongest people={model.people} edges={family ? [] : edges} onSelect={pick} /> : null;
   const panel =
     model && sel ? (
       <MapPanel person={sel} model={model} onSelect={pick} onOpen={p.onOpen} onOpenYou={p.onOpenYou} onClose={() => setSelected(null)} phone={p.phone} />
@@ -191,20 +201,31 @@ export function MapScreen(p: MapScreenProps) {
   return (
     <div className={`pm-screen${p.phone ? " is-phone" : ""}`}>
       <header className="pm-head">
-        {p.phone ? <h1 className="title">{t("profiles.title")}</h1> : <div className="tbar">{t(family ? "profiles.family.title" : "profiles.map.title")}</div>}
+        {p.phone && <h1 className="title">{t("profiles.title")}</h1>}
         <div className="pm-bar">
           <ViewSwitch value={p.mode} onChange={p.onView} />
           {canPick && (
-            <button type="button" className="btn pm-toggle" onClick={toggle}>{t(family ? (list ? "profiles.family.asTree" : "profiles.family.asOutline") : list ? "profiles.map.asMap" : "profiles.map.asList")}</button>
+            <div role="radiogroup" aria-label={t("profiles.map.how")} className="seg pm-how">
+              {[false, true].map((words) => (
+                <button key={String(words)} type="button" role="radio" aria-checked={list === words} className={list === words ? "on" : ""} title={t(words ? "profiles.map.words" : "profiles.map.lines")} onClick={() => show(words)}>
+                  <Gl name={words ? "book" : family ? "tree" : "map"} size={16} />
+                  <span>{t(words ? "profiles.map.words" : "profiles.map.lines")}</span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
-        {canPick && !list && (family ? <FamilyLegend /> : <Legend />)}
+        {canPick && family && !list && <FamilyLegend />}
+        {canPick && !family && model && <Filters counts={filterCounts(model.edges)} off={off} onFlip={flip} />}
       </header>
       <div className="pm-body">
-        <main className="pm-main">{body}</main>
+        <main className="pm-main">
+          {body}
+          {p.phone && !family && !list && idle}
+        </main>
         {!p.phone && (
           <aside className="pm-side" aria-label={t("profiles.map.panel")}>
-            {panel ?? (canPick ? <p className="k pm-pick">{t("profiles.map.pick")}</p> : null)}
+            {panel ?? idle}
           </aside>
         )}
       </div>
@@ -217,17 +238,61 @@ export function MapScreen(p: MapScreenProps) {
   );
 }
 
-/** The legend under the header: what a line means. */
-function Legend() {
+/** What each line means, and a switch for it: a press hides those lines. A kind nobody has is not offered. */
+function Filters({ counts, off, onFlip }: { counts: Record<MapFilter, number>; off: ReadonlySet<MapFilter>; onFlip: (k: MapFilter) => void }) {
   const t = useT();
+  const on = MAP_FILTERS.filter((k) => counts[k] > 0);
+  if (on.length === 0) return null;
   return (
-    <ul className="pm-legend" aria-label={t("profiles.map.legend")}>
-      <li><svg width="28" height="14" aria-hidden="true"><line className="pm-lg pm-lg-romance" x1="1" y1="9" x2="27" y2="9" strokeWidth="2.5" /><path className="pm-heart" d="M14 12 C8 8 10 3 14 6 C18 3 20 8 14 12Z" /></svg>{t("profiles.map.legend.romance")}</li>
-      <li><svg width="28" height="14" aria-hidden="true"><line className="pm-lg pm-lg-rival" x1="1" y1="7" x2="27" y2="7" strokeWidth="2.5" /></svg>{t("profiles.map.legend.rival")}</li>
-      <li><svg width="28" height="14" aria-hidden="true"><line className="pm-lg pm-lg-family" x1="1" y1="5" x2="27" y2="5" strokeWidth="1.6" /><line className="pm-lg pm-lg-family" x1="1" y1="9" x2="27" y2="9" strokeWidth="1.6" /></svg>{t("profiles.map.legend.family")}</li>
-      <li><svg width="28" height="14" aria-hidden="true"><line className="pm-lg pm-lg-plain" x1="1" y1="7" x2="19" y2="7" strokeWidth="1.6" /><path className="pm-lg-arrow" d="M27 7L19 3.5V10.5Z" /></svg>{t("profiles.map.legend.follow")}</li>
-      <li><svg width="28" height="14" aria-hidden="true"><line className="pm-lg pm-lg-plain" x1="1" y1="7" x2="27" y2="7" strokeWidth="3.5" /></svg>{t("profiles.map.legend.plain")}</li>
-    </ul>
+    <div className="pm-filters" role="group" aria-label={t("profiles.map.filter")}>
+      {on.map((k) => (
+        <button key={k} type="button" className={`pm-f pm-f-${k}${off.has(k) ? "" : " on"}`} aria-pressed={!off.has(k)} title={k === "plain" ? t("profiles.map.legend.plain") : undefined} onClick={() => onFlip(k)}>
+          <svg width="24" height="14" aria-hidden="true">
+            {k === "romance" && <><line className="pm-lg pm-lg-romance" x1="1" y1="9" x2="23" y2="9" strokeWidth="2.5" /><path className="pm-heart" d="M12 12 C6 8 8 3 12 6 C16 3 18 8 12 12Z" /></>}
+            {k === "rival" && <line className="pm-lg pm-lg-rival" x1="1" y1="7" x2="23" y2="7" strokeWidth="2.5" />}
+            {k === "family" && <><line className="pm-lg pm-lg-family" x1="1" y1="5" x2="23" y2="5" strokeWidth="1.6" /><line className="pm-lg pm-lg-family" x1="1" y1="9" x2="23" y2="9" strokeWidth="1.6" /></>}
+            {k === "follow" && <><line className="pm-lg pm-lg-plain" x1="1" y1="7" x2="15" y2="7" strokeWidth="1.6" /><path className="pm-lg-arrow" d="M23 7L15 3.5V10.5Z" /></>}
+            {k === "plain" && <line className="pm-lg pm-lg-plain" x1="1" y1="7" x2="23" y2="7" strokeWidth="3" />}
+          </svg>
+          {t(`profiles.map.f.${k}`)}
+          <b>{counts[k]}</b>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Beside the map while nobody is picked: the pairs that stand out, in words. A press picks the first of the two. */
+function Strongest({ people, edges, onSelect }: { people: MapPerson[]; edges: Edge[]; onSelect: (k: string) => void }) {
+  const t = useT();
+  const words = useLinkWords();
+  const by = new Map(people.map((x) => [x.key, x]));
+  const top = strongest(edges, 4);
+  return (
+    <section className="pm-top">
+      {top.length > 0 && (
+        <>
+          <h3>{t("profiles.map.top")}</h3>
+          <ul>
+            {top.map((e) => {
+              const a = by.get(e.a);
+              const b = by.get(e.b);
+              const l = [...e.links].sort((x, y) => y.ties.length - x.ties.length)[0];
+              if (!a || !b || !l) return null;
+              return (
+                <li key={pairKey(e.a, e.b)}>
+                  <button type="button" className={`pm-pair k-${e.kind}`} onClick={() => onSelect(l.from)}>
+                    <span className="pm-two"><Avatar name={a.name} hue={a.hue} size={28} picture={a.picture} /><Avatar name={b.name} hue={b.hue} size={28} picture={b.picture} /></span>
+                    <span className="t"><b>{a.name} · {b.name}</b><small>{words(l)}</small></span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      <p className="k pm-pick">{t("profiles.map.pick")}</p>
+    </section>
   );
 }
 

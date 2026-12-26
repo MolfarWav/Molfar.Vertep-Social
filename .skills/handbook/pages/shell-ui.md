@@ -12,7 +12,7 @@ On a desktop the City stays under everything and the other places open as window
 - `src/screens/profiles/leave-ask.tsx`: `useLeaveAsk`, the question before typed text is lost.
 - `src/lib/broken-pictures.ts`: `useBrokenPictures`, a letter in place of a face that did not load.
 - `src/lib/use-coins.ts`: `useCoins`, an amount with its word ("1 coin", "5 coins").
-- `src/screens/settings/desktop.tsx`, `src/screens/settings/phone.tsx`, `src/screens/settings/tone.tsx`: `LOOK`, `BlockIcon`, tiles and groups.
+- `src/screens/settings/desktop.tsx`, `src/screens/settings/phone.tsx`, `src/screens/settings/tone.tsx`: `LOOK`, `BlockIcon`, tiles and folds; `src/screens/settings/groups.ts`: `SETTINGS_GROUPS`, the order for both sizes; `src/screens/settings/controls.tsx`: `Row` (`hint`, `info`), `DailyRow`, `Part`.
 - `src/i18n/index.ts`: `resolveLang`, `langFromLocale`, `translate`, `loadStrings`, `followShellLanguage`.
 - `src/i18n/languages.ts`: `LANGUAGES`, `LOADERS`, `pluralForm`.
 - `scripts/i18n.ts`: `report`, `exportParts`, `merge`, translations in files of their own.
