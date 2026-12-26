@@ -7,9 +7,9 @@ export function ChatVibe({ value, open, onChange }: { value: string; /** The moo
   const t = useT();
   return (
     <select className="chat-vibe" aria-label={t("messenger.vibe.title")} title={t("messenger.vibe.title")} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{t("city.vibe.auto")}</option>
+      <option value="">{t("messenger.vibe.any")}</option>
       {VIBES.map((v) => (
-        <option key={v} value={v} disabled={!open.includes(v)}>{t(`city.vibe.${v}`)}</option>
+        <option key={v} value={v} disabled={!open.includes(v)}>{open.includes(v) ? t(`city.vibe.${v}`) : t("messenger.vibe.adult", { mood: t(`city.vibe.${v}`) })}</option>
       ))}
     </select>
   );

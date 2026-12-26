@@ -40,7 +40,8 @@ test("a group of several switches counts the ones that are on", () => {
   s.messengerRecall = false;
   s.messengerPlace = false;
   s.factsShare = true;
-  expect(foldSummary(t, s, "messenger")).toBe("2 of 7 on");
+  s.factsLearn = false;
+  expect(foldSummary(t, s, "messenger")).toBe("2 of 8 on");
   s.messengerFirst = s.factsShare = false;
   expect(foldSummary(t, s, "messenger")).toBe("Off");
   s.community.gossip = true;

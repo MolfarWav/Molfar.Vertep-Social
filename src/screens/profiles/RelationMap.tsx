@@ -3,6 +3,7 @@
 // Pick a person and their lines light up while the rest fade. Every person is a button (Enter or Space picks, arrows walk the ring, Escape
 // puts the choice down); the list view is the text version of the same thing. A follow (#368) is a small arrowhead on the line, at the end of the
 // followed person (both ends for a mutual follow); it takes the line's colour.
+import { useBrokenPictures } from "@/lib/broken-pictures";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useT } from "@/i18n/index";
 import { arrowPath, crowd, neighboursOf, ringPoints, type Edge, type GNode } from "./map-model";
@@ -17,6 +18,7 @@ const NAME_ROOM = 30;
 const heart = (x: number, y: number) => `M${x} ${y + 4.5} C${x - 8} ${y - 1} ${x - 4.5} ${y - 7} ${x} ${y - 3} C${x + 4.5} ${y - 7} ${x + 8} ${y - 1} ${x} ${y + 4.5}Z`;
 
 export function RelationMap({ people, edges, order, selected, onSelect, phone }: { people: MapPerson[]; edges: Edge[]; order: string[]; selected: string | null; onSelect: (key: string | null) => void; phone: boolean }) {
+  const pics = useBrokenPictures();
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(phone ? 360 : 640);
@@ -118,9 +120,9 @@ export function RelationMap({ people, edges, order, selected, onSelect, phone }:
               <title>{p.name}</title>
               <rect className="pm-hit" x={-half - 8} y={-half - 8} width={c.size + 16} height={c.size + 16} rx={12} />
               <rect className="pm-av" x={-half} y={-half} width={c.size} height={c.size} rx={8} style={{ fill: `hsl(${p.hue} 40% 32%)` }} />
-              {p.picture ? (
+              {pics.shown(p.picture) ? (
                 <foreignObject className="pm-pic" x={-half} y={-half} width={c.size} height={c.size}>
-                  <img src={p.picture} alt="" draggable={false} />
+                  <img src={p.picture} alt="" draggable={false} onError={() => pics.failed(p.picture!)} />
                 </foreignObject>
               ) : (
                 <text className="pm-ini" y={1} textAnchor="middle" dominantBaseline="central" style={{ fontSize: Math.round(c.size * 0.44) }}>

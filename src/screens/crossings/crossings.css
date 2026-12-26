@@ -6,6 +6,10 @@
 .s-crossings .cr-page { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 1020px; margin: 0 auto; box-sizing: border-box; padding: 18px 24px 28px; }
 .s-crossings.is-phone .cr-page { padding: 12px 14px 28px; }
 .s-crossings .cr-intro { margin: 0; }
+.s-crossings .cr-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.s-crossings .cr-like { padding: 4px 11px; border: 1px solid color-mix(in srgb, var(--cx) 50%, var(--line)); border-radius: 16px; color: var(--ink); background: color-mix(in srgb, var(--cx) 12%, transparent); }
+.s-crossings .cr-pen { display: inline-flex; align-items: center; gap: 6px; }
+.s-crossings .cr-answer { border-color: color-mix(in srgb, var(--cx) 55%, var(--line)); background: color-mix(in srgb, var(--cx) 16%, transparent); }
 .s-crossings .cr-msg { padding: 24px 4px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 
 /* the modes: tabs next to the title in the window's bar, a row under the heading on a phone */

@@ -6,8 +6,10 @@
 // Preview: ?screen=sites, with &page=cart|things, &page=item&item=flowers, &cart=groceries:2,thermos:1, &at=market (in the shop), &coins=N.
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import "./sites.css";
-import { currentLang, pluralForm, useT } from "@/i18n/index";
+import { useT } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
+import { useBackLayer } from "@/lib/back-layers";
+import { useCoins } from "@/lib/use-coins";
 import { useIsPhone } from "@/lib/use-phone";
 import { useChrome, useNav } from "@/shell/nav";
 import { RailIcon } from "@/shell/icons";
@@ -71,12 +73,6 @@ function Hero({ title, text }: { title: string; text: string }) {
   );
 }
 
-/** "54 coins" / "54 монети", by the language's plural forms. */
-function useCoins(): (n: number) => string {
-  const t = useT();
-  return (n) => t(`sites.coins.${pluralForm(n, currentLang())}`, { n });
-}
-
 const startRoute = (): Route => {
   if (!PREVIEW) return { page: "front" };
   const page = previewParam("page");
@@ -114,6 +110,7 @@ export function Sites() {
   const route = hist.list[hist.at]!;
   const open = (r: Route) => setHist((h) => ({ list: [...h.list.slice(0, h.at + 1), r], at: h.at + 1 }));
   const step = (by: number) => setHist((h) => ({ ...h, at: Math.max(0, Math.min(h.list.length - 1, h.at + by)) }));
+  useBackLayer(phone && hist.at > 0, () => step(-1), 1);
 
   const read = useCallback(() => {
     loadShop()
@@ -214,7 +211,9 @@ export function Sites() {
                 {!phone && <span className="sh-does">{t(`sites.item.${x.id}`)}</span>}
                 <div className="sh-row">
                   <Price item={x} />
-                  {phone ? (
+                  {phone && why && (x.later || x.locked) ? (
+                    <span className="sh-why">{x.locked && x.need ? `${why} \u00b7 ${skillName(t, Object.keys(x.need)[0]!)} ${Object.values(x.need)[0]}` : why}</span>
+                  ) : phone ? (
                     <button type="button" className="btn sh-plus" disabled={!you || why !== ""} aria-label={`${why || t("sites.add")}: ${name(x.id)}`} onClick={() => setCount(x.id, (cart[x.id] ?? 0) + 1)}>
                       {cart[x.id] ? cart[x.id] : <Icon name="plus" size={16} />}
                     </button>

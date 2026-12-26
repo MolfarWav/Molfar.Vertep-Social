@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
+import { useBackLayer } from "@/lib/back-layers";
 import type { MockProfile, ProfileForm } from "@/mock/profiles";
 import { Gl, type GlyphName, type Tone } from "./glyphs";
 import { ART_EXPRS, ART_KINDS, CUSTOM_OUTFITS, NAME_MAX, NOTE_MAX, OUTFIT_LOOK, STOCK_OUTFITS, customFree, dayPart, exprFromName, artCount, artHave, artUrl, isStockOutfit, outfitAllowed, outfitCount, planSorted, stageUrl, kindInUse, withArt, withOutfitInfo, withUse, withWorn, withoutOutfit, wornId, type ArtExpr, type ArtKind, type Seen } from "./art";
@@ -371,6 +372,7 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
             {ALL.map((id) => (
               <button key={id} type="button" className={`sc-jb${open === id ? " on" : ""}`} data-tone={CARDS[id].tone} title={t(CARDS[id].title)} aria-label={t(CARDS[id].title)} aria-current={open === id ? "true" : undefined} onClick={() => onTab(CARDS[id].tabs[0]!)}>
                 <Gl name={CARDS[id].icon} size={18} />
+                <span>{t(CARDS[id].title)}</span>
               </button>
             ))}
           </span>
@@ -380,6 +382,8 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
       </section>
     </div>
   ) : null;
+
+  useBackLayer(phone && (!!open || !!artView), () => (artView ? setArtView(null) : onTab(null)), 2);
 
   const sel: ArtExpr = picked ?? (artView === "bust" ? expr : "neutral");
 

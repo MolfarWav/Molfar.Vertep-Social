@@ -60,6 +60,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNav } from "@/shell/nav";
 import { useT } from "@/i18n/index";
 import { PREVIEW, call, listModels, type ModelChoice } from "@/lib/api";
+import { useBackLayer } from "@/lib/back-layers";
 import { useIsPhone } from "@/lib/use-phone";
 import { PROFILES, type MockProfile, type ProfileForm } from "@/mock/profiles";
 import { FAILING_IDS, IMPORT_ENTRIES, UPDATE_DIFF, profileFromEntry, type ImportEntry } from "@/mock/profiles-import";
@@ -429,6 +430,8 @@ export function Profiles() {
     if (editing && dirtyOf(editing.id)) setUnsaved({ id: editing.id, pending: action });
     else action();
   };
+
+  useBackLayer(!!phoneProfile, () => leave(() => setOpenId(null)), 1);
 
   const resolveUnsaved = (how: "discard" | "save" | "stay") => {
     if (!unsaved) return;

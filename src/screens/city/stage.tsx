@@ -147,6 +147,17 @@ export function CityStage(p: StageProps) {
   // phone: the tools of the map are behind one button, the picture starts in the middle of the quarters
   const [tools, setTools] = useState(false);
   const view = useRef<HTMLDivElement>(null);
+  // Esc is "Done" while the quarters are being moved
+  const doneArranging = useRef(p.onArrange);
+  doneArranging.current = p.onArrange;
+  useEffect(() => {
+    if (!p.arrange) return;
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) doneArranging.current();
+    };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [p.arrange]);
   const panMap = useDragScroll(p.phone, (el) => p.arrange && !!el.closest(".cs-mk"));
   const panStrip = useDragScroll(p.phone);
   useEffect(() => {
@@ -234,7 +245,7 @@ export function CityStage(p: StageProps) {
                   {q.mark && <span className="tl-mark" role="img" aria-label={t("city.tale.something")} title={t("city.tale.something")}><GlassIcon size={14} /></span>}
                   {q.fest && <span className="fe-mark" role="img" aria-label={q.fest} title={q.fest}><LanternIcon size={15} /></span>}
                   {q.mine && <span className="ve-mark" role="img" aria-label={t("city.venue.mine")} title={t("city.venue.mine")}><KeyIcon size={15} /></span>}
-                  {q.count > 0 && <span className="cs-cnt" title={q.homes ? t("city.stage.lit", { n: q.count }) : t("city.stage.here", { n: q.count })}>{q.count}</span>}
+                  {q.count > 0 && <span className="cs-cnt" title={q.homes ? t("city.stage.lit", { n: q.count }) : t("city.stage.here", { n: q.count })}><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5" /><path d="M3.5 21c0-4.7 3.8-7.5 8.5-7.5s8.5 2.8 8.5 7.5z" /></svg>{q.count}</span>}
                 </span>
                 <span className="cs-nm">{q.name}</span>
                 {faces.length > 0 && (

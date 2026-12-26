@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useT } from "@/i18n/index";
 import { Dialog } from "../profiles/dialog";
+import { useLeaveAsk } from "../profiles/leave-ask";
 import { AddChip, Chip, Field, Switch, withItem } from "../profiles/ui";
 import { KINDS, acceptSuggestion, removeEntry, saveEntry, type EntryInput, type EventState, type Kind, type LoreEntry, type LoreEvent, type LoreSettings, type Suggestion } from "./api";
 import type { Spots } from "./use-spots";
@@ -63,6 +64,7 @@ export function EntryDialog({ entry, suggestion, book, bookName, settings, spots
   const t = useT();
   const editing = entry !== null;
   const [v, setV] = useState<EntryInput>(() => (entry ? { ...entry } : suggestion ? { ...BLANK(suggestion.book), title: suggestion.title, text: suggestion.text, kind: suggestion.kind, keys: [...suggestion.keys] } : BLANK(book)));
+  const [start] = useState(() => JSON.stringify(v));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ask, setAsk] = useState(false);
@@ -91,6 +93,7 @@ export function EntryDialog({ entry, suggestion, book, bookName, settings, spots
       onDone();
     });
   };
+  const leaving = useLeaveAsk(!busy && JSON.stringify(v) !== start, onClose, () => save());
   const title = t(suggestion ? "lore.form.suggestion" : editing ? "lore.form.edit" : "lore.form.new");
   return (
     <Dialog
@@ -103,9 +106,10 @@ export function EntryDialog({ entry, suggestion, book, bookName, settings, spots
       memo="lore-entry"
       width={640}
       sheet={phone}
-      onClose={onClose}
+      onClose={leaving.close}
     >
       <form className={`s-profiles s-lore lo-form ${phone ? "is-phone" : "is-desk"}`} onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <div className="lo-form-body">
         <div className="lo-two">
           <Field label={t("lore.form.title")}>{(id) => <input id={id} className="inp" maxLength={60} placeholder={t("lore.form.title.ph")} value={v.title} onChange={(e) => set({ title: e.target.value })} />}</Field>
           <Field label={t("lore.form.kind")}>
@@ -211,11 +215,14 @@ export function EntryDialog({ entry, suggestion, book, bookName, settings, spots
           )}
         </div>
 
+        </div>
+        <div className="lo-form-foot">
         {err && <div className="lo-err" role="alert">{err}</div>}
         <div className="lo-btns">
-          <button type="submit" className="btn cta" disabled={busy}>{t(suggestion ? "lore.inbox.accept" : "lore.form.save")}</button>
-          <button type="button" className="btn" disabled={busy} onClick={onClose}>{t("lore.form.cancel")}</button>
           {editing && !ask && <button type="button" className="btn" disabled={busy} onClick={() => setAsk(true)}>{t("lore.form.remove")}</button>}
+          <span className="grow" />
+          <button type="button" className="btn" disabled={busy} onClick={onClose}>{t("lore.form.cancel")}</button>
+          <button type="submit" className="btn cta" disabled={busy}>{t(suggestion ? "lore.inbox.accept" : "lore.form.save")}</button>
         </div>
         {ask && entry && (
           <div className="lo-ask" role="alertdialog" aria-label={t("lore.form.remove.ask")}>
@@ -224,7 +231,9 @@ export function EntryDialog({ entry, suggestion, book, bookName, settings, spots
             <button type="button" className="btn" onClick={() => setAsk(false)}>{t("lore.form.keep")}</button>
           </div>
         )}
+        </div>
       </form>
+      {leaving.ask}
     </Dialog>
   );
 }

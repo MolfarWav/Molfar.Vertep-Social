@@ -16,7 +16,7 @@ import { PREVIEW } from "@/lib/api";
 import { useIsPhone } from "@/lib/use-phone";
 import { useChrome, useNav } from "@/shell/nav";
 import { useYou } from "../you/store";
-import { APARTMENT, createApartment, loadCity, loadListen, removeDistrict, removeMap, removePlace, resetTown, saveDistrict, setPlacePictures, saveMap, saveDistrictPos, saveLayout, saveMapPicture, savePlace, stopAction, type YouView, type CityDoor, type CityPerson, type DistrictLots, type CityPlace, type CityView, type ListenLine, type MetLine } from "./api";
+import { APARTMENT, createApartment, loadCity, loadListen, removeDistrict, removeMap, removePlace, saveDistrict, setPlacePictures, saveMap, saveDistrictPos, saveLayout, saveMapPicture, savePlace, stopAction, type YouView, type CityDoor, type CityPerson, type DistrictLots, type CityPlace, type CityView, type ListenLine, type MetLine } from "./api";
 import { DistrictForm, MapForm, PlaceForm, districtPrompt, draftOf, type PlaceDraft } from "./editors";
 import { saveLinked } from "../lore/api";
 import { IsoMap, type IsoSpot } from "./iso-map";
@@ -238,8 +238,6 @@ export function City() {
       setStopping(false);
     }
   };
-  const [restoring, setRestoring] = useState(false);
-  const [restoreErr, setRestoreErr] = useState("");
   // the place or quarter was saved but its lore ("More about this place") was not: said once, under the quarter
   const [loreErr, setLoreErr] = useState("");
   const saveLore = async (kind: "place" | "quarter", target: string, v: { name: string; lore?: string; loreId?: string }) => {
@@ -708,6 +706,7 @@ export function City() {
           hue={current === "" ? undefined : `hsl(${kindHue(isHomes ? "homes" : (currentDistrict?.kind ?? "custom"))} 80% 62%)`}
           sheet={phone}
           onClose={closeQuarter}
+          onBack={() => (editor ? setEditor(null) : open && isQuarter ? setOpen("") : closeQuarter())}
           title={
             <>
               {current !== "" && <span className="qd-hi" style={{ "--h": kindHue(isHomes ? "homes" : (currentDistrict?.kind ?? "custom")) } as CSSProperties}><KindIcon kind={isHomes ? "homes" : (currentDistrict?.kind ?? "custom")} size={20} /></span>}
@@ -902,18 +901,8 @@ export function City() {
                 </div>
               </div>
             )}
-            {(!isApt || loreErr || (phone && isQuarter)) && <div className="ct-foot qd-foot">
+            {(loreErr || (phone && isQuarter)) && <div className="ct-foot qd-foot">
               {phone && isQuarter && currentDistrict && !editor && <button type="button" className="btn" onClick={() => setEditor({ kind: "district", id: currentDistrict.id })}>{t(isApt ? "city.apt.change" : "city.q.change")}</button>}
-              {isApt ? null : restoring ? (
-                <div className="ct-ask" role="alertdialog" aria-label={t("city.restore.ask")}>
-                  <span>{t("city.restore.ask")}</span>
-                  <button type="button" className="btn danger" onClick={() => void resetTown().then(() => { setRestoring(false); setDistrict(""); setOpen(""); setEditor(null); return load(); }).catch((e) => setRestoreErr(e instanceof Error ? e.message : String(e)))}>{t("city.restore.yes")}</button>
-                  <button type="button" className="btn" onClick={() => setRestoring(false)}>{t("city.form.keep")}</button>
-                </div>
-              ) : (
-                <button type="button" className="btn" onClick={() => setRestoring(true)}>{t("city.restore")}</button>
-              )}
-              {restoreErr && <span className="jr-err" role="alert">{restoreErr}</span>}
               {loreErr && <span className="jr-err" role="alert">{loreErr}</span>}
             </div>}
           </div>

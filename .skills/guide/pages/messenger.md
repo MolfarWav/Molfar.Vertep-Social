@@ -22,7 +22,7 @@ At the foot of the contact list (on a phone, in the strip above it) a flower and
 
 ## A conversation
 
-Select a contact to open the chat. Your messages and theirs are lines with a coloured name and a time, not bubbles. Type in the box and press Enter to send; Shift+Enter starts a new line. "Clear" empties the box.
+Select a contact to open the chat. Your messages and theirs are lines with a coloured name and a time, not bubbles. Type in the box and press Enter to send; Shift+Enter starts a new line.
 
 The status changes how a character behaves. An online character answers within seconds. An away character answers in a few minutes. A character who is offline gets the message and answers when they are back; the chat says that the message will be answered then. While a reply is on its way you see "<name> is typing…". If no reply comes, the chat tells you what went wrong and offers "Try again". If no model is chosen for the Messenger, the chat says so and links to the settings.
 
@@ -70,7 +70,7 @@ A tab with the first picture of the pack appears in the row. Tap a sticker to se
 
 ## Mood of a chat
 
-In the header of a one-to-one chat there is a small list for the **mood** of the conversation: Any, Calm, Playful, Romantic, Explicit (18+), Work and Tense. It is kept per chat and goes to the character as one line, so it knows how to write. **Romantic** and **Explicit** are open only for a character with the **Adult (18 or older)** switch on in their profile (see [[profiles]]); for others they are dimmed. Clubs and rooms have no mood. The same moods are used for scenes in the City (see [[city]]).
+In the header of a one-to-one chat there is a small list for the **mood** of the conversation ("Mood: any" until you pick one): Any, Calm, Playful, Romantic, Explicit (18+), Work and Tense. It is kept per chat and goes to the character as one line, so it knows how to write. **Romantic** and **Explicit** are open only for a character with the **Adult (18 or older)** switch on in their profile (see [[profiles]]); for others they are dimmed and say so. Clubs and rooms have no mood. The same moods are used for scenes in the City (see [[city]]).
 
 ## A chat as a scene
 

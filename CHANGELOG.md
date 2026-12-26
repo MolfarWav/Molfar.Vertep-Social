@@ -5,6 +5,24 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.24.1 (2026-12-26)
+
+The City after a look at every screen: easier to read, harder to lose your text in, and Back works on a phone. Nothing to migrate.
+
+- Fixed: **the calendar and the festivals did not load on engine 1.31.0 and newer.** The app did not tell the engine that it answers for the calendar.
+- Fixed: **Back on a phone closed the whole app.** It now closes what is on top: a window, a chat, a page of the shop, then goes back to the City.
+- Fixed: **text could be lost.** The button beside "Send" that wiped the message is gone, and a window with something typed in it asks before it closes.
+- Fixed: a picture that does not load gives way to the first letter of the name, in lists, on the forum, on the relationship map and in the family tree.
+- Changed: **a place in the City.** "Walk in" stays in sight, the reason why something cannot be done here stands once and in plain words, and the number
+  on a quarter has a small person beside it, so it no longer looks like unread news.
+- Changed: amounts read "5 coins" everywhere, and a press on your coins opens the wallet's log.
+- Changed: **Journal.** One button under a post, the rest behind "...", and "Follow" beside the name.
+- Changed: **Crossings.** The heart is the main button, and what you like is a row of chips.
+- Changed: **Profiles.** The blocks and, on a phone, the sections have their names; the week of statuses shows flowers.
+- Changed: the shop says "Coming later" or what is missing on a phone too, a closed mood says why, and the mood list of a chat has its name.
+- Changed: "Restore the stock town" moved to Settings > Start over.
+- Changed: the guide is up to date in English and Ukrainian. The other languages show the English page where theirs is out of date; they follow in the next release.
+
 ## 0.24.0 (2026-12-26)
 
 The City release. Ten new plugins (crossings, festivals, goals, growth, lore, meetings, presets, scenes, tales, worldevents); an

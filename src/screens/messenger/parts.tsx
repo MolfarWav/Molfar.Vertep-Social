@@ -246,7 +246,6 @@ export function Composer({
   busy,
   onChange,
   onSend,
-  onClear,
   pic,
   onSticker,
   ignored,
@@ -263,7 +262,6 @@ export function Composer({
   pic?: ReturnType<typeof usePicture>;
   onChange: (v: string) => void;
   onSend: () => void;
-  onClear: () => void;
   /** A sticker was tapped in the picker (real mode only): it is sent at once. */
   onSticker?: (sticker: Attached) => void;
 }) {
@@ -310,7 +308,6 @@ export function Composer({
         {pic?.button}
         {emoji.button}
         <span className="hint">{t("messenger.composer.hint")}</span>
-        <button type="button" className="btn" onClick={onClear}>{t("messenger.composer.clear")}</button>
         <button type="button" className="btn cta" disabled={busy} onClick={onSend}>{t("messenger.composer.send")}</button>
       </div>
       {pic?.dialog}

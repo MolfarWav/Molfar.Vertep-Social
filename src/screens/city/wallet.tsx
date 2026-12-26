@@ -2,6 +2,7 @@
 // The plugin owns every rule (`actRoute` in plugins/city/plugin.js); here a button is dimmed with its reason showing, never hidden or hover-only.
 import { useState } from "react";
 import { currentLang, useT } from "@/i18n/index";
+import { useCoins } from "@/lib/use-coins";
 import { useNav } from "@/shell/nav";
 import { goTo, startAction, type BusyView, type CityAction, type CityPlace, type YouLogLine, type YouView } from "./api";
 import { blockedBy, clockText, coinsText, missingSkill, walkCost } from "./wallet-rules";
@@ -32,12 +33,17 @@ export const CoinIcon = () => (
 /** The chip on the map: the coins and, while busy, what the resident is doing, until when, with a Stop button. */
 export function WalletChip({ you, labelOf, nameOf, onStop, stopping }: { you: YouView; labelOf: (b: BusyView) => string; nameOf: (placeId: string, stored: string) => string; onStop: () => void; stopping: boolean }) {
   const t = useT();
+  const { go } = useNav();
+  const coins = useCoins();
   const b = you.busy;
   const doing = b ? (b.kind === "travel" ? t("city.wallet.travel", { place: nameOf(b.place, b.name), time: clockText(b.until) }) : b.kind === "work" ? t("city.wallet.work", { time: clockText(b.until) }) : b.kind === "home" ? t("city.wallet.until", { label: t(`city.action.${b.action}`), time: clockText(b.until) }) : t("city.wallet.until", { label: labelOf(b), time: clockText(b.until) })) : "";
   return (
     <span className="cs-chip cs-wallet" role="group" aria-label={t("city.wallet.label")}>
-      <CoinIcon />
-      <b title={t("city.wallet.coins", { n: you.wallet })}>{you.wallet}</b>
+      <button type="button" className="cs-coins" title={t("city.log.title")} aria-label={`${coins(you.wallet)}. ${t("city.log.title")}`} onClick={() => go("you")}>
+        <CoinIcon />
+        <b className="cs-w">{coins(you.wallet)}</b>
+        <b className="cs-n">{you.wallet}</b>
+      </button>
       {b && <small>{doing}</small>}
       {b && (
         <button type="button" className="cs-stop" disabled={stopping} onClick={onStop}>
@@ -53,6 +59,9 @@ export function PlaceActions({ p, you, fromDistrict, onYou }: { p: CityPlace; yo
   const t = useT();
   const labelOf = useActionLabel();
   const { go } = useNav();
+  const coins = useCoins();
+  // "+28" or "-4" with its unit: "+28 coins"
+  const coinWords = (s: string) => s.slice(0, 1) + coins(Number(s.slice(1)));
   const [err, setErr] = useState("");
   const [asking, setAsking] = useState("");
   const list: CityAction[] = p.actions ?? [];
@@ -84,6 +93,8 @@ export function PlaceActions({ p, you, fromDistrict, onYou }: { p: CityPlace; yo
       setAsking("");
     }
   };
+  // "you are not here" and "you are busy" stop the whole group: they are said once over it, in full colour
+  const whole = you ? (["busy", "away"] as const).find((r) => list.some((a) => blockedBy(p, a, you) === r)) : undefined;
   return (
     <div className="ct-who pd-acts" role="group" aria-label={t("city.actions")}>
       <h3>{t("city.actions")}</h3>
@@ -99,12 +110,12 @@ export function PlaceActions({ p, you, fromDistrict, onYou }: { p: CityPlace; yo
               <>
                 <button type="button" className="btn pd-act" disabled={!!you.busy || lack || asking !== ""} onClick={() => void goes("walk")}>
                   <b>{t("city.go.walk")}</b>
-                  <span className="pd-act-meta">{w.coins > 0 ? t("city.go.cost", { n: w.coins, min: w.minutes }) : w.minutes > 0 ? t("city.go.freeWalk", { min: w.minutes }) : t("city.go.free")}</span>
+                  <span className="pd-act-meta">{w.coins > 0 ? t("city.go.cost", { coins: coins(w.coins), min: w.minutes }) : w.minutes > 0 ? t("city.go.freeWalk", { min: w.minutes }) : t("city.go.free")}</span>
                   {(you.busy || lack) && <span className="pd-why">{t(you.busy ? "city.action.why.busy" : "city.action.why.coins")}</span>}
                 </button>
                 <button type="button" className="btn pd-act" disabled={!!you.busy || tele || asking !== ""} onClick={() => void goes("teleport")}>
                   <b>{t("city.go.teleport")}</b>
-                  <span className="pd-act-meta">{t("city.go.teleportCost", { n: you.costs.teleportCost })}</span>
+                  <span className="pd-act-meta">{t("city.go.teleportCost", { coins: coins(you.costs.teleportCost) })}</span>
                   {(you.busy || tele) && <span className="pd-why">{t(you.busy ? "city.action.why.busy" : "city.action.why.coins")}</span>}
                 </button>
               </>
@@ -112,17 +123,18 @@ export function PlaceActions({ p, you, fromDistrict, onYou }: { p: CityPlace; yo
           })()}
         </div>
       )}
+      {whole && <span id="pd-why-all" className="pd-why-all" role="note">{t(`city.action.why.${whole}`)}</span>}
       {list.map((a) => {
         const why = you ? blockedBy(p, a, you) : "none";
         const off = why !== "";
         const label = labelOf(p.by, a);
         return (
-          <button key={a.id} type="button" className={`btn pd-act${a.kind === "work" ? " is-work" : ""}`} disabled={off || asking === a.id} aria-describedby={off ? `pd-why-${a.id}` : undefined} onClick={() => void run(a)}>
+          <button key={a.id} type="button" className={`btn pd-act${a.kind === "work" ? " is-work" : ""}`} disabled={off || asking === a.id} aria-describedby={off ? (why === whole ? "pd-why-all" : `pd-why-${a.id}`) : undefined} onClick={() => void run(a)}>
             <b>{label}</b>
             <span className="pd-act-meta">
-              {t("city.action.min", { n: a.minutes })} {"\u00b7"} {coinsText(a, you?.skills, you?.bag)}
+              {t("city.action.min", { n: a.minutes })} {"\u00b7"} {coinWords(coinsText(a, you?.skills, you?.bag))}
             </span>
-            {off && why !== "none" && <span id={`pd-why-${a.id}`} className="pd-why">{why === "skill" && you ? whySkill(a, you) : t(`city.action.why.${why}`)}</span>}
+            {off && why !== whole && why !== "none" && <span id={`pd-why-${a.id}`} className="pd-why">{why === "skill" && you ? whySkill(a, you) : t(`city.action.why.${why}`)}</span>}
           </button>
         );
       })}

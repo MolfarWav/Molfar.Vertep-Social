@@ -18,6 +18,7 @@ export function VibePick({ value, onChange, people, disabled, label }: { value: 
           </button>
         );
       })}
+      {open.length < VIBES.length && <p className="k ct-vibe-why">{t("city.vibe.adultOnly")}</p>}
       <p className="k">{t("city.vibe.hint")}</p>
     </div>
   );

@@ -32,7 +32,18 @@
 .s-journal .jr-tags .chip { height: 24px; }
 .s-journal .jr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .s-journal .jr-acts .btn { height: 36px; }
-.s-journal.is-phone .jr-acts .btn { height: 40px; }
+.s-journal.is-phone .jr-acts .btn { height: 44px; min-width: 44px; }
+.s-journal .jr-follow { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: 600 13px Inter, "Inter Variable", system-ui, sans-serif; cursor: pointer; }
+.s-journal .jr-follow:hover { color: var(--ink); }
+.s-journal .jr-follow.on { color: var(--ink); border-color: var(--cta); background: color-mix(in srgb, var(--cta) 14%, transparent); }
+.s-journal .jr-follow:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
+.s-journal .jr-more { position: relative; margin-left: auto; }
+.s-journal .jr-dots { display: grid; place-items: center; min-width: 40px; padding: 0; }
+.s-journal .jr-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: flex; flex-direction: column; min-width: 190px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); box-shadow: 0 12px 30px rgb(0 0 0 / 0.4); }
+.s-journal .jr-menu button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--ink); font: 14px Inter, "Inter Variable", system-ui, sans-serif; text-align: left; cursor: pointer; }
+.s-journal .jr-menu button:hover, .s-journal .jr-menu button:focus-visible { background: color-mix(in srgb, var(--ink) 9%, transparent); outline: none; }
+.s-journal .jr-menu .is-bad { color: var(--bad); }
+.s-journal.is-phone .jr-follow, .s-journal.is-phone .jr-menu button { min-height: 44px; }
 .s-journal .jr-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .s-journal .jr-empty { display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; }

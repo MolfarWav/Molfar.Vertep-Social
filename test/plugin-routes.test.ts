@@ -8,7 +8,7 @@ const root = path.join(import.meta.dir, "..", "plugins");
 const host = { fs: { exists: () => false, read: () => "", list: () => [], write() {}, remove() {} }, llm: { results: {}, request() {} } };
 const plugins = readdirSync(root).filter((id) => JSON.parse(readFileSync(path.join(root, id, "manifest.json"), "utf8")).permissions.includes("routes"));
 /** The first part of every path a plugin owns; the default is its own name. */
-const OWNS: Record<string, string[]> = { profiles: ["profiles", "you", "settings"] };
+const OWNS: Record<string, string[]> = { profiles: ["profiles", "you", "settings"], festivals: ["calendar", "festivals"] };
 const ownsOf = (id: string): string[] => OWNS[id] ?? [id];
 
 // The engine (1.31.0 and later) runs a plugin only for the paths its manifest names, so a path left out there is a 404.
@@ -28,3 +28,30 @@ for (const id of plugins) {
     }
   });
 }
+
+// The list above is written by hand; these two read the code. The calendar was a 404 in 0.24.0 because the list left it out too.
+const routesOf = (id: string): string[] => JSON.parse(readFileSync(path.join(root, id, "manifest.json"), "utf8")).routes ?? [];
+const covers = (routes: string[], p: string) => routes.some((r) => p === r || p.startsWith(`${r}/`));
+
+test("a manifest names every path its plugin compares a request with", () => {
+  const missed = new Set<string>();
+  for (const id of plugins) {
+    const code = readFileSync(path.join(root, id, "plugin.js"), "utf8");
+    for (const m of code.matchAll(/\b(?:path|req\.path|p)\s*(?:===|!==)\s*"(\/[a-z][\w/-]*)"|\b(?:path|req\.path|p)\.startsWith\("(\/[a-z][\w/-]*)"\)/g)) {
+      const p = (m[1] ?? m[2]).replace(/\/$/, "");
+      if (!covers(routesOf(id), p)) missed.add(`${id}: ${p}`);
+    }
+  }
+  expect([...missed]).toEqual([]);
+});
+
+test("every path the page asks for belongs to a plugin", () => {
+  const all = plugins.flatMap(routesOf);
+  const src = path.join(root, "..", "src");
+  const missed = new Set<string>();
+  for (const f of readdirSync(src, { recursive: true }) as string[]) {
+    if (!/\.tsx?$/.test(f)) continue;
+    for (const m of readFileSync(path.join(src, f), "utf8").matchAll(/"(?:GET|POST|PUT|PATCH|DELETE)",\s*["`](\/[a-z][\w-]*)/g)) if (!covers(all, m[1])) missed.add(`${f}: ${m[1]}`);
+  }
+  expect([...missed]).toEqual([]);
+});
