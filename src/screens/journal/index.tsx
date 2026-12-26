@@ -159,6 +159,7 @@ function Comments({ p, name, when, onCount }: { p: JournalPost; name: string; wh
     }
     setBusy(false);
   };
+  const [asking, setAsking] = useState("");
   const remove = async (c: JournalComment) => {
     try {
       await removeComment(p.id, c.id);
@@ -181,7 +182,8 @@ function Comments({ p, name, when, onCount }: { p: JournalPost; name: string; wh
             <div className="jr-ctext">{c.text}</div>
             {c.view && <div className="k jr-view">{t("journal.view", { name, text: c.view })}</div>}
           </div>
-          <button type="button" className="jr-x" aria-label={t("journal.comment.remove")} title={t("journal.comment.remove")} onClick={() => void remove(c)}>×</button>
+          {asking === c.id ? null : <button type="button" data-ask="" className="jr-x" aria-label={t("journal.comment.remove")} title={t("journal.comment.remove")} onClick={() => setAsking(c.id)}>×</button>}
+          {asking === c.id && <Ask text={t("journal.comment.removeAsk")} yes={t("journal.comment.remove")} onYes={() => { setAsking(""); void remove(c); }} onNo={() => setAsking("")} />}
         </div>
       ))}
       <form className="jr-cform" onSubmit={(e) => { e.preventDefault(); void send(); }}>

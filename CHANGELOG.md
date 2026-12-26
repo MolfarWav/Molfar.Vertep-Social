@@ -5,6 +5,11 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.25.3 (2026-12-26)
+
+- Fixed: three more things went for good without a question: a comment in the Journal, a settled agreement in the Messenger, and an event of the log in the Lore. They ask now, like the rest.
+- Fixed: the small crosses beside a comment and beside a topic of the diary take a finger on a phone.
+
 ## 0.25.2 (2026-12-26)
 
 - Fixed: deleting a character, a persona or a pack of stickers uses the red button too; it was in the colour of "Save".
