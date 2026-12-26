@@ -1,7 +1,7 @@
 // The one-line state a folded group shows on a phone (Settings), so a closed group still says what it is set to.
 import type { SettingsMock } from "@/mock/settings";
 
-export type FoldGroup = "forum" | "messenger" | "life" | "community" | "members" | "pictures";
+export type FoldGroup = "forum" | "messenger" | "life" | "lore" | "community" | "members" | "pictures";
 
 /** The switches of a group: how many are on is its state. A group with one main switch says On or Off. */
 export function flagsOf(s: SettingsMock, g: FoldGroup): boolean[] {
@@ -10,9 +10,11 @@ export function flagsOf(s: SettingsMock, g: FoldGroup): boolean[] {
     case "forum":
       return [s.autonomous];
     case "messenger":
-      return [s.messengerFirst, s.messengerSummary, s.messengerRecall, s.messengerPlace, s.factsShare];
+      return [s.messengerFirst, s.messengerInvites, s.messengerPromises, s.messengerSummary, s.messengerRecall, s.messengerPlace, s.factsShare];
     case "life":
       return [s.life.on];
+    case "lore":
+      return [s.lore.on];
     case "community":
       return [c.reactions, c.modCloses, c.chronicle, c.stories, c.storiesToJournal, c.journalPosts, c.journalPictures, c.journalComments, c.chats, c.clubs, c.clubsMod];
     case "members":

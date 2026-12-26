@@ -1,10 +1,12 @@
 // Pieces shared by the desktop and the phone layouts: contact rows and groups,
 // the chat log, the composer and the status words.
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Avatar, themColor } from "@/components/Avatar";
 import { Envelope, Flower } from "@/components/Flower";
 import { useEmoji } from "@/emoji/use-emoji";
 import { MsgPicture } from "@/pictures/MsgPicture";
+import { InviteCard } from "./invite-card";
+import { AgreedNote } from "./agreements";
 import { RichText } from "@/stickers/Render";
 import type { Attached, usePicture } from "@/pictures/use-picture";
 import { currentLang, useT } from "@/i18n/index";
@@ -12,6 +14,7 @@ import { CONTACTS, type Contact, type LogItem } from "@/mock/messenger";
 import { Remembered } from "./remembered";
 import { STATUS_ORDER, type Status } from "@/mock/status";
 import { breakLabel } from "./real";
+import { RowMenu, type MenuItem } from "./row-menu";
 
 export const STATUS_KEY: Record<Status, string> = {
   online: "messenger.status.online",
@@ -21,19 +24,27 @@ export const STATUS_KEY: Record<Status, string> = {
   off: "messenger.status.off",
 };
 
-/** One contact in the list. The whole row is a button: a tap on phone opens the chat. */
-export function ContactRow({ c, phone, on, onPick }: { c: Contact; phone: boolean; on: boolean; onPick: () => void }) {
+/** One contact in the list. The row is a button (a tap on phone opens the chat); with a `menu` a "..." button beside it opens ignore and remove. */
+export function ContactRow({ c, phone, on, onPick, menu }: { c: Contact; phone: boolean; on: boolean; onPick: () => void; menu?: MenuItem[] }) {
   const t = useT();
-  const cls = ["crow", phone && "p", on && "on", c.unread && "unread"].filter(Boolean).join(" ");
-  return (
-    <button type="button" className={cls} aria-current={on ? "true" : undefined} onClick={onPick}>
-      <Avatar name={c.name} hue={c.hue} size={phone ? 40 : 32} dim={c.status === "off"} picture={c.picture} />
+  const [menuOpen, setMenuOpen] = useState(false);
+  const cls = ["crow", phone && "p", on && "on", c.unread && "unread", (c.ignored || c.removed) && "is-muted"].filter(Boolean).join(" ");
+  const row = (
+    <button type="button" className={cls} style={{ "--h": c.hue } as CSSProperties} aria-current={on ? "true" : undefined} onClick={onPick}>
+      <Avatar name={c.name} hue={c.hue} size={phone ? 40 : 32} dim={c.status === "off" || !!c.ignored || !!c.removed} picture={c.picture} />
       <span className="t">
         <span className="n">{c.name}</span>
-        <span className="s"><RichText text={c.line} /></span>
+        <span className="s">{c.removed ? t("messenger.removed.line") : c.ignored ? t("messenger.ignored.line") : <RichText text={c.line} />}</span>
       </span>
-      {c.unread ? <Envelope size={phone ? 22 : 20} label={t("messenger.newMessage")} /> : <Flower status={c.status} size={phone ? 22 : 20} />}
+      {c.unread && !c.ignored ? <Envelope size={phone ? 22 : 20} label={t("messenger.newMessage")} /> : <Flower status={c.status} size={phone ? 22 : 20} />}
     </button>
+  );
+  if (!menu) return row;
+  return (
+    <div className={`crow-w${on ? " on" : ""}${menuOpen ? " rm-open" : ""}`}>
+      {row}
+      <RowMenu label={t("messenger.menu.for", { name: c.name })} items={menu} phone={phone} onOpen={setMenuOpen} />
+    </div>
   );
 }
 
@@ -45,33 +56,45 @@ export function ContactGroups({
   folded,
   onToggle,
   onPick,
+  menuFor,
 }: {
   list: Contact[];
   phone: boolean;
   sel: string;
   folded: Record<string, boolean>;
-  onToggle: (s: Status) => void;
+  onToggle: (s: ListGroup) => void;
   onPick: (id: string) => void;
+  /** What the "..." button of a row offers; none = no button. */
+  menuFor?: (c: Contact) => MenuItem[];
 }) {
   const t = useT();
-  const groups = STATUS_ORDER.map((s) => ({ s, rows: list.filter((c) => c.status === s) })).filter((g) => g.rows.length > 0);
+  const live = list.filter((c) => !c.ignored && !c.removed);
+  const groups: { s: ListGroup; rows: Contact[] }[] = [
+    ...STATUS_ORDER.map((s) => ({ s: s as ListGroup, rows: live.filter((c) => c.status === s) })),
+    { s: "ignored" as const, rows: list.filter((c) => c.ignored && !c.removed) },
+    { s: "removed" as const, rows: list.filter((c) => c.removed) },
+  ].filter((g) => g.rows.length > 0);
   return (
     <>
       {groups.map(({ s, rows }) => {
-        const open = !folded[s];
+        // the removed ones stay out of the way until asked for
+        const open = s === "removed" ? folded[s] === false : !folded[s];
         return (
           <div key={s} className="ggroup">
             <button type="button" className={`grp${phone ? " p" : ""}`} aria-expanded={open} onClick={() => onToggle(s)}>
               {open ? "▾" : "▸"} {t(`messenger.group.${s}`)} ({rows.length})
             </button>
             {open &&
-              rows.map((c) => <ContactRow key={c.id} c={c} phone={phone} on={!phone && c.id === sel} onPick={() => onPick(c.id)} />)}
+              rows.map((c) => <ContactRow key={c.id} c={c} phone={phone} on={!phone && c.id === sel} onPick={() => onPick(c.id)} menu={menuFor?.(c)} />)}
           </div>
         );
       })}
     </>
   );
 }
+
+/** The groups of the contact list: a status, the ignored ones, the removed ones. */
+export type ListGroup = Status | "ignored" | "removed";
 
 /** A centred block for the list: no profiles yet, or a search with no hits. */
 export function EmptyBlock({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
@@ -117,7 +140,10 @@ export function ChatLog({
   onSettings,
   backdrop,
   memory,
+  onInvite,
 }: {
+  /** The answer to an invitation under a message. */
+  onInvite?: (inviteId: string, answer: "yes" | "no") => void;
   memory?: ChatMemory;
   /** (#452) The picture of the place the character is at (Settings > Messenger > "Tell the character where it is"); "" = none. */
   backdrop?: string;
@@ -156,7 +182,7 @@ export function ChatLog({
         const who = mine ? t("shell.me") : from?.name ?? m.who;
         const color = mine ? "var(--acct)" : themColor(from?.hue ?? 0);
         return (
-          <div key={i} className="msg">
+          <div key={i} className={`msg${mine ? " is-mine" : ""}`} style={{ "--sp": color } as CSSProperties}>
             <div className="who" style={{ color }}>
               {who}
               <span className="time">{m.time}</span>
@@ -177,6 +203,8 @@ export function ChatLog({
             </div>
             {m.text && <div><RichText text={m.text} /></div>}
             {m.image && <MsgPicture image={m.image} />}
+            {m.invite && <InviteCard x={m.invite} name={name} onAnswer={onInvite} />}
+            {m.agreed && <AgreedNote items={m.agreed} name={name} />}
             {memory && !mine && m.used && <Remembered used={m.used} chatId={memory.chatId} name={name} items={items} onFacts={memory.onFacts} />}
           </div>
         );
@@ -197,7 +225,7 @@ export function ChatLog({
       {noModel && (
         <div className="note">
           <span>{t("messenger.nomodel")}</span>
-          <button type="button" className="link" onClick={onSettings}>{t("messenger.nomodel.link")}</button>
+          <button type="button" className="btn" onClick={onSettings}>{t("messenger.nomodel.link")}</button>
         </div>
       )}
       {typing && !failed && !noModel && <div className="sys">{t("messenger.typing", { name })}</div>}
@@ -221,7 +249,10 @@ export function Composer({
   onClear,
   pic,
   onSticker,
+  ignored,
 }: {
+  /** Set for an ignored contact: the box is replaced by a line and the button that stops ignoring. */
+  ignored?: { text: string; button: string; onUndo: () => void };
   /** Who is written to: only the name is used in real mode (a club passes its own name). */
   c: { name: string; of?: string; to?: string };
   value: string;
@@ -248,6 +279,14 @@ export function Composer({
       onSend();
     }
   };
+  if (ignored) {
+    return (
+      <div className={`comp ign${phone ? " p" : ""}`}>
+        <span>{ignored.text}</span>
+        <button type="button" className="btn" onClick={ignored.onUndo}>{ignored.button}</button>
+      </div>
+    );
+  }
   if (phone) {
     return (
       <>

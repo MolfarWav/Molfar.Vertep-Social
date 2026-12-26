@@ -28,7 +28,7 @@ type View =
   | { phase: "run"; ids: string[]; results: Record<string, RefreshResult> }
   | { phase: "review"; ids: string[]; results: Record<string, RefreshResult> };
 
-const FIELD_KEY: Record<DiffRow["field"], string> = { about: "profiles.tab.about", voice: "profiles.tab.voice", interests: "profiles.about.interests" };
+const FIELD_KEY: Record<DiffRow["field"], string> = { about: "profiles.tab.about", voice: "profiles.tab.voice", interests: "profiles.about.interests", inner: "profiles.sec.inner" };
 
 interface Props {
   /** Every profile: the roleplay ones are checked; the rest only give the avatar a face. */

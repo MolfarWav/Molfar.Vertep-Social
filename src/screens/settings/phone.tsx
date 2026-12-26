@@ -6,10 +6,12 @@ import { PREVIEW, type ModelChoice } from "@/lib/api";
 import { Row, Segmented, Stepper, Switch, TimeRange, type Opt } from "./controls";
 import { CommunityRows, MembersRows } from "./community";
 import { LifeMain, LifeWorld } from "./life";
+import { LoreRows } from "./lore";
 import { PicturesRows } from "./pictures";
 import { ResetRows } from "./reset";
 import { AccessControl, GroupFold, LanguageRows, languageHint, ModelRows, Notice, NotifyRows, Patch, Summary } from "./parts";
 import { foldSummary, type FoldGroup } from "./fold-summary";
+import { PresetsPhone, presetsChip, usePresetsStore } from "./presets";
 import type { SettingsError } from "./state";
 
 type Open = "quiet" | "life" | "models" | "notify" | "access" | "language" | "reset" | null;
@@ -46,6 +48,7 @@ export function PhoneSettings({ s, set, choices, error }: { s: SettingsMock; set
   const [open, setOpen] = useState<Open>(null);
   const toggle = (id: Open) => setOpen(id);
   const sum = (g: FoldGroup) => foldSummary(t as never, s, g);
+  const presets = usePresetsStore();
 
   const activity: Opt<SettingsMock["activity"]>[] = [
     { value: "quiet", label: t("settings.activity.quiet") },
@@ -106,6 +109,12 @@ export function PhoneSettings({ s, set, choices, error }: { s: SettingsMock; set
               <Stepper name={t("settings.messenger.limit")} value={s.messengerPerDay} min={LIMITS.messengerPerDay.min} max={LIMITS.messengerPerDay.max} onChange={(v) => set({ messengerPerDay: v })} />
             )}
           </Row>
+          <Row title={t("settings.messenger.invites")} hint={t("settings.messenger.invites.phone.hint")}>
+            {(id) => <Switch labelledBy={id} checked={s.messengerInvites} onChange={(v) => set({ messengerInvites: v })} />}
+          </Row>
+          <Row title={t("settings.messenger.promises")} hint={t("settings.messenger.promises.phone.hint")}>
+            {(id) => <Switch labelledBy={id} checked={s.messengerPromises} onChange={(v) => set({ messengerPromises: v })} />}
+          </Row>
           <Row title={t("settings.messenger.context")} hint={t("settings.messenger.context.phone.hint")}>
             {() => (
               <Stepper name={t("settings.messenger.context")} step={4} value={s.messengerContext} min={LIMITS.messengerContext.min} max={LIMITS.messengerContext.max} onChange={(v) => set({ messengerContext: v })} />
@@ -123,6 +132,9 @@ export function PhoneSettings({ s, set, choices, error }: { s: SettingsMock; set
           <Row title={t("settings.messenger.share")} hint={t("settings.messenger.share.phone.hint")}>
             {(id) => <Switch labelledBy={id} checked={s.factsShare} onChange={(v) => set({ factsShare: v })} />}
           </Row>
+          <Row title={t("settings.messenger.learn")} hint={t("settings.messenger.learn.phone.hint")}>
+            {(id) => <Switch labelledBy={id} checked={s.factsLearn} onChange={(v) => set({ factsLearn: v })} />}
+          </Row>
           <Row className="stack" title={t("settings.messenger.knows")} hint={t("settings.messenger.knows.phone.hint")}>
             {(id) => <Segmented labelledBy={id} options={knows} value={s.messengerKnows} onChange={(v) => set({ messengerKnows: v })} />}
           </Row>
@@ -135,6 +147,10 @@ export function PhoneSettings({ s, set, choices, error }: { s: SettingsMock; set
           </Disclosure>
         </GroupFold>
 
+        <GroupFold id="lore" title={t("settings.group.lore")} glyph="lore" summary={sum("lore")}>
+          <LoreRows s={s} set={set} phone />
+        </GroupFold>
+
         <GroupFold id="community" title={t("settings.group.community")} glyph="community" summary={sum("community")}>
           <CommunityRows s={s} set={set} phone />
         </GroupFold>
@@ -145,6 +161,10 @@ export function PhoneSettings({ s, set, choices, error }: { s: SettingsMock; set
 
         <GroupFold id="pictures" title={t("settings.group.pictures")} glyph="pictures" summary={sum("pictures")}>
           <PicturesRows s={s} set={set} phone />
+        </GroupFold>
+
+        <GroupFold id="presets" title={t("settings.group.presets")} glyph="presets" summary={presetsChip(t, presets.view) ?? undefined}>
+          <PresetsPhone store={presets} />
         </GroupFold>
 
         <GroupFold id="other" title={t("settings.group.other")} glyph="other">

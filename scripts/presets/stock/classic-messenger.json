@@ -1,0 +1,42 @@
+{
+  "id": "classic-messenger",
+  "name": "Classic: Messenger",
+  "kind": "messenger",
+  "description": "Today's prompt, kept exactly as it was: one flat list of facts and one reminder to stay in character. For going back and for comparing.",
+  "credits": [],
+  "loc": {
+    "uk": {
+      "d": "Нинішній промпт без змін: плоский перелік фактів і одне нагадування лишатися в образі. Щоб повернутися назад і порівнювати.",
+      "s:head": "Ким ти пишеш",
+      "s:stranger": "Незнайомець",
+      "s:person": "Людина",
+      "s:self": "Картка",
+      "s:world": "Пам'ять, місце, лор, факти",
+      "s:style": "Довжина, емодзі, тон",
+      "s:never": "Чого не писати",
+      "s:words": "Власні слова",
+      "s:write": "Письмо",
+      "f:head": "хто",
+      "f:stranger": "незнайомець",
+      "f:person": "людина",
+      "f:self": "картка",
+      "f:world": "пам'ять, місце, лор, факти",
+      "f:style": "розмір",
+      "f:never": "заборонене",
+      "f:words": "свої слова",
+      "f:write": "письмо"
+    }
+  },
+  "sections": [
+    { "id": "head", "name": "Who you are writing as", "short": "who", "text": "{{#if mode == \"club\"}}You are {{char}}, a character, in a group chat called \"{{club}}\"{{#if interest}} about {{interest}}{{/if}}. The other members are {{members}}. Stay in your own voice.{{else if mode == \"chatter\"}}You are {{char}}, a character. You are writing in a private messenger chat with {{other}}, another character you know from the forum. Stay in your own voice.{{else}}You are {{char}}, a character chatting in a messenger with {{#if known == \"stranger\"}}someone you do not know yet{{else}}{{user}}{{/if}}. Stay in character at all times.{{/if}}" },
+    { "id": "stranger", "name": "A stranger", "short": "stranger", "when": "known == \"stranger\"", "text": "You know nothing about this person, not even their name, until they tell you; do not guess or invent it." },
+    { "id": "person", "name": "The person", "short": "person", "data": true, "text": "{{block:person}}" },
+    { "id": "self", "name": "The card", "short": "card", "data": true, "text": "{{block:self}}" },
+    { "id": "world", "name": "Memory, place, lore, facts", "short": "memory, place, lore, facts", "data": true, "text": "{{block:world}}" },
+    { "id": "style", "name": "Length, emoji, tone", "short": "size", "where": "tail", "text": "{{#if mode == \"club\"}}{{block:emoji}}{{else if mode == \"chatter\"}}{{else}}{{block:length}} {{block:emoji}} {{block:formal}}{{/if}}" },
+    { "id": "never", "name": "Never write", "short": "never", "where": "tail", "text": "{{#if mode != \"chatter\"}}{{block:never}}{{/if}}" },
+    { "id": "words", "name": "Own words", "short": "own words", "where": "tail", "text": "{{#if mode != \"chatter\"}}{{block:words}}{{/if}}" },
+    { "id": "write", "name": "Writing", "short": "writing", "where": "tail", "text": "{{#if mode == \"club\"}}Write one short message in your voice for the club chat: one to three sentences, plain text, no name label, no stage directions. Stay near the interest, but talk like people do: react to what was just said, ask, joke, disagree. Do not repeat what was said. Write in the language of the chat so far; when there is none, in the language of your description above. Do not invent big events.{{else if mode == \"chatter\"}}Write one chat message: plain text, one to three sentences, no name label, no stage directions. Write in the language of the chat so far; when there is none, in the language of your description above. Do not invent big events.{{else}}Write only your next message, as plain chat text: no quotation marks around it, no stage directions or narration, no name label.{{/if}}" }
+  ],
+  "variables": []
+}

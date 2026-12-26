@@ -1,7 +1,7 @@
-// The profile editor: header, the five tabs, and on the phone a save bar.
-// The draft lives in index.tsx (the store), so leaving with unsaved changes can
-// be asked for on both layouts. Desktop has no save bar (the board has none);
-// its unsaved changes are asked about when leaving the profile.
+// The profile editor: a scene (scene.tsx) with the character in the middle, seven medallions and the art row; a medallion opens its block
+// (the tabs in tabs/*.tsx) as a card over the stage. This file owns what surrounds it: the top bar (desktop) or header (phone), the menu,
+// the save buttons and the picture dialog.
+// The draft lives in index.tsx (the store), so leaving with unsaved changes can be asked for on both layouts.
 import { useState } from "react";
 import { useT, currentLang } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
@@ -16,20 +16,21 @@ import { HabitsTab } from "./tabs/HabitsTab";
 import { LifeTab } from "./tabs/LifeTab";
 import { RelationsTab } from "./tabs/RelationsTab";
 import { ModelTab } from "./tabs/ModelTab";
-import { TAB_IDS, type TabId } from "./tabs/types";
+import type { TabId, TabProps } from "./tabs/types";
 import { ActionMenu, type MenuItem } from "./menu";
 import type { FillProps } from "./fill-ui";
 import { cardDateLabel } from "./import-api";
 import { PictureDialog } from "./picture-dialog";
-import { Gl, type GlyphName, type Tone } from "./glyphs";
+import { ProfileScene } from "./scene";
 
 export interface EditorProps {
   profile: MockProfile;
   /** The draft (or the saved form when nothing is edited). */
   form: ProfileForm;
   dirty: boolean;
-  tab: TabId;
-  onTab: (tab: TabId) => void;
+  /** The open block (a tab id); null = the stage only. */
+  tab: TabId | null;
+  onTab: (tab: TabId | null) => void;
   phone: boolean;
   onSet: (patch: Partial<ProfileForm>) => void;
   onSave: () => void;
@@ -44,30 +45,14 @@ export interface EditorProps {
   onDelete?: () => void;
   /** Opens the relationship map or the family tree (Relationships tab). */
   onView?: (mode: "map" | "family") => void;
+  /** Desktop: the window's close (asks first when there are unsaved changes). */
+  onClose?: () => void;
+  /** Desktop: closes the window with nothing to ask (after Save or Cancel). */
+  onDone?: () => void;
+  /** Desktop: the arrows to the profile before and after this one in the roster (it stays on the same section). */
+  onStep?: (dir: -1 | 1) => void;
+  pos?: { index: number; total: number; prev: boolean; next: boolean };
 }
-
-const TAB_LABEL: Record<TabId, { desk: string; phone: string }> = {
-  about: { desk: "profiles.tab.about", phone: "profiles.tab.about" },
-  relations: { desk: "profiles.tab.relations", phone: "profiles.tab.relations" },
-  voice: { desk: "profiles.tab.voice", phone: "profiles.tab.voiceShort" },
-  statuses: { desk: "profiles.tab.statuses", phone: "profiles.tab.statusesShort" },
-  forum: { desk: "profiles.tab.forum", phone: "profiles.tab.forum" },
-  habits: { desk: "profiles.tab.habits", phone: "profiles.tab.habits" },
-  life: { desk: "profiles.tab.life", phone: "profiles.tab.life" },
-  model: { desk: "profiles.tab.model", phone: "profiles.tab.model" },
-};
-
-/** Each tab's icon and tone (the strip, and the section menu inside it uses its own per section). */
-const TAB_LOOK: Record<TabId, { icon: GlyphName; tone: Tone }> = {
-  about: { icon: "user", tone: "cyan" },
-  relations: { icon: "heart", tone: "rose" },
-  voice: { icon: "mic", tone: "violet" },
-  statuses: { icon: "pulse", tone: "teal" },
-  forum: { icon: "chat", tone: "sky" },
-  habits: { icon: "sprout", tone: "amber" },
-  life: { icon: "book", tone: "emerald" },
-  model: { icon: "cpu", tone: "orange" },
-};
 
 /** The editable part of a profile (everything except identity and source). */
 export function formOf(p: MockProfile): ProfileForm {
@@ -83,9 +68,12 @@ export function formOf(p: MockProfile): ProfileForm {
     model: p.model,
     knows: p.knows,
     adult: p.adult,
+    ...(p.birthday ? { birthday: p.birthday } : {}),
     stickerPacks: p.stickerPacks,
     imageModel: p.imageModel,
     picture: p.picture,
+    ...(p.art ? { art: p.art } : {}),
+    ...(p.inner ? { inner: p.inner } : {}),
     voice: p.voice,
     forum: p.forum,
     schedule: p.schedule,
@@ -105,7 +93,7 @@ const DotsIcon = () => (
   </svg>
 );
 
-export function ProfileEditor({ profile, form, dirty, tab, onTab, phone, onSet, onSave, onDiscard, onRefresh, onBack, fill, onDelete, onView }: EditorProps) {
+export function ProfileEditor({ profile, form, dirty, tab, onTab, phone, onSet, onSave, onDiscard, onRefresh, onBack, fill, onDelete, onView, onClose, onDone, onStep, pos }: EditorProps) {
   const t = useT();
   const [picOpen, setPicOpen] = useState(() => PREVIEW && new URLSearchParams(location.search).get("dialog") === "picture");
   const roleplay = profile.source === "roleplay";
@@ -117,7 +105,7 @@ export function ProfileEditor({ profile, form, dirty, tab, onTab, phone, onSet, 
     : t("profiles.editor.subtitleOwn");
 
   const fillProps: FillProps = { ...fill, layout: phone ? "phone" : "desk" };
-  const props = { form, set: onSet, name: profile.name, hue: profile.hue, source: profile.source, onRefresh, fill: fillProps, profileId: profile.id, onView };
+  const props: TabProps = { form, set: onSet, name: profile.name, hue: profile.hue, source: profile.source, onRefresh, fill: fillProps, profileId: profile.id, onView };
   // The "⋯" menu: Fill empty (opens About first) and, for Roleplay profiles, the update.
   const menu: MenuItem[] = [
     {
@@ -133,14 +121,14 @@ export function ProfileEditor({ profile, form, dirty, tab, onTab, phone, onSet, 
     ...(roleplay ? [{ key: "refresh", label: t("profiles.editor.refresh"), onSelect: onRefresh }] : []),
     ...(onDelete ? [{ key: "delete", label: t("profiles.menu.delete"), onSelect: onDelete }] : []),
   ];
-  const body =
-    tab === "about" ? <AboutTab {...props} />
-    : tab === "voice" ? <VoiceTab {...props} />
-    : tab === "statuses" ? <StatusesTab {...props} />
-    : tab === "forum" ? <ForumTab {...props} />
-    : tab === "relations" ? <RelationsTab {...props} />
-    : tab === "life" ? <LifeTab {...props} />
-    : tab === "model" ? <ModelTab {...props} />
+  const renderTab = (id: TabId) =>
+    id === "about" ? <AboutTab {...props} />
+    : id === "voice" ? <VoiceTab {...props} />
+    : id === "statuses" ? <StatusesTab {...props} />
+    : id === "forum" ? <ForumTab {...props} />
+    : id === "relations" ? <RelationsTab {...props} />
+    : id === "life" ? <LifeTab {...props} />
+    : id === "model" ? <ModelTab {...props} />
     : <HabitsTab {...props} />;
 
   const picDialog = picOpen && (
@@ -157,85 +145,107 @@ export function ProfileEditor({ profile, form, dirty, tab, onTab, phone, onSet, 
     />
   );
   const picLabel = t("profiles.picture.open", { name: profile.name });
-
-  const tabs = (
-    <div className={phone ? "pills" : "etabs"} role="tablist" aria-label={t("profiles.editor.sections")}>
-      {TAB_IDS.map((id) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={tab === id}
-          className={`${phone ? "pill" : "et"}${tab === id ? " on" : ""}`}
-          data-tone={TAB_LOOK[id].tone}
-          aria-label={t(TAB_LABEL[id].desk)}
-          onClick={() => onTab(id)}
-        >
-          <Gl name={TAB_LOOK[id].icon} size={phone ? 20 : 19} />
-          <span className={phone ? "pill-t" : undefined}>{t(TAB_LABEL[id][phone ? "phone" : "desk"])}</span>
-        </button>
-      ))}
-    </div>
-  );
+  const scene = { profile, form, dirty, phone, tab, onTab, onSet, renderTab, onDraw: () => setPicOpen(true), onView };
 
   if (phone) {
     return (
       <div className="pe-phone">
-        <header className="hd">
-          <button type="button" className="hbtn" aria-label={t("profiles.editor.back")} onClick={onBack}>
-            <BackIcon />
-          </button>
-          <button type="button" className="pic-btn" aria-label={picLabel} onClick={() => setPicOpen(true)}>
-            <Avatar name={profile.name} hue={profile.hue} size={36} picture={form.picture || undefined} />
-          </button>
-          <div className="hd-title">
-            <span className="hd-name">{profile.name}</span>
-            <span className="k">{subtitle}</span>
-          </div>
-          <ActionMenu className="hbtn" label={t("profiles.editor.more")} items={menu} trigger={<DotsIcon />} />
-        </header>
-        {tabs}
-        <div className="pg">{body}</div>
-        <div className="sv">
-          <span className={dirty ? "warn" : "warn none"}>{dirty ? t("profiles.save.unsaved") : t("profiles.save.none")}</span>
-          <button type="button" className="btn" disabled={!dirty} onClick={onDiscard}>{t("profiles.save.cancel")}</button>
-          <button type="button" className="btn cta" disabled={!dirty} onClick={onSave}>{t("profiles.save.save")}</button>
-        </div>
+        <ProfileScene
+          {...scene}
+          top={
+            <header className="hd">
+              <button type="button" className="hbtn" aria-label={t("profiles.editor.back")} onClick={onBack}>
+                <BackIcon />
+              </button>
+              <button type="button" className="pic-btn" aria-label={picLabel} onClick={() => setPicOpen(true)}>
+                <Avatar name={profile.name} hue={profile.hue} size={36} picture={form.picture || undefined} />
+              </button>
+              <div className="hd-title">
+                <span className="hd-name">{profile.name}</span>
+                <span className="k">{subtitle}</span>
+              </div>
+              <ActionMenu className="hbtn" label={t("profiles.editor.more")} items={menu} trigger={<DotsIcon />} />
+            </header>
+          }
+          bottom={
+            <div className="sv">
+              <span className={dirty ? "warn" : "warn none"}>{dirty ? t("profiles.save.unsaved") : t("profiles.save.none")}</span>
+              <button type="button" className="btn" disabled={!dirty} onClick={onDiscard}>{t("profiles.save.cancel")}</button>
+              <button type="button" className="btn cta" disabled={!dirty} onClick={onSave}>{t("profiles.save.save")}</button>
+            </div>
+          }
+        />
         {picDialog}
       </div>
     );
   }
 
+  // desktop: the editor takes the window's page (the roster is the page before it). The top bar: the way back, who it is, the arrows to the
+  // neighbours, the "⋯" menu, and Cancel and Save, which light up when there is something to save.
+  const close = onClose ?? onDone ?? (() => undefined);
   return (
-    <section className="ed" aria-label={profile.name}>
-      <div className="ed-head">
-        <button type="button" className="pic-btn pic-btn-big" aria-label={picLabel} title={t("profiles.picture.menu")} onClick={() => setPicOpen(true)}>
-          <Avatar name={profile.name} hue={profile.hue} size={64} radius={8} picture={form.picture || undefined} />
-          <span className="pic-badge" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
-          </span>
-        </button>
-        <div className="ed-title">
-          <div className="ed-name">
-            <span className="ed-h">{profile.name}</span>
-            <span className="chip">{sourceLabel}</span>
-          </div>
-          <div className="k">{subtitle}</div>
-        </div>
-        {roleplay && <button type="button" className="btn" onClick={onRefresh}>{t("profiles.editor.refresh")}</button>}
-        <ActionMenu className="btn btn-icon" label={t("profiles.editor.more")} items={menu} trigger="⋯" />
-      </div>
-      {tabs}
-      <div className="ed-body">{body}</div>
-      {dirty && (
-        <div className="sv sv-desk" role="region" aria-label={t("profiles.save.unsaved")}>
-          <span className="warn">{t("profiles.save.unsaved")}</span>
-          <button type="button" className="btn" onClick={onDiscard}>{t("profiles.save.cancel")}</button>
-          <button type="button" className="btn cta" onClick={onSave}>{t("profiles.save.save")}</button>
-        </div>
-      )}
+    <div className="pe-page">
+      <ProfileScene
+        {...scene}
+        top={
+          <header className="sc-top">
+            <div className="sc-glass">
+              <button type="button" className="btn pe-back" onClick={close}>
+                <BackIcon />
+                {t("profiles.editor.all")}
+              </button>
+            </div>
+            <div className="sc-glass sc-who" title={subtitle}>
+              <button type="button" className="pic-btn" aria-label={picLabel} title={t("profiles.picture.menu")} onClick={() => setPicOpen(true)}>
+                <Avatar name={profile.name} hue={profile.hue} size={34} radius={17} picture={form.picture || undefined} />
+              </button>
+              <h2 className="sc-name">{profile.name}</h2>
+              <span className="chip">{sourceLabel}</span>
+            </div>
+            <span className="sc-sp" />
+            <div className="sc-glass">
+              {onStep && pos && (
+                <div className="pe-step" role="group" aria-label={t("profiles.editor.pos", { i: pos.index, n: pos.total })}>
+                  <button type="button" className="ib" aria-label={t("profiles.editor.prev")} title={t("profiles.editor.prev")} disabled={!pos.prev} onClick={() => onStep(-1)}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
+                  <span className="k" aria-hidden="true">{t("profiles.editor.pos", { i: pos.index, n: pos.total })}</span>
+                  <button type="button" className="ib" aria-label={t("profiles.editor.next")} title={t("profiles.editor.next")} disabled={!pos.next} onClick={() => onStep(1)}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
+                </div>
+              )}
+              <ActionMenu className="btn btn-icon" label={t("profiles.editor.more")} items={menu} trigger="⋯" />
+            </div>
+            <div className="sc-glass sc-save">
+              {dirty && <span className="warn">{t("profiles.save.unsaved")}</span>}
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  if (dirty) onDiscard();
+                  onDone?.();
+                }}
+              >
+                {t("profiles.save.cancel")}
+              </button>
+              <button
+                type="button"
+                className="btn cta"
+                disabled={!dirty}
+                onClick={() => {
+                  onSave();
+                  onDone?.();
+                }}
+              >
+                {t("profiles.save.save")}
+              </button>
+            </div>
+          </header>
+        }
+      />
       {picDialog}
-    </section>
+    </div>
   );
 }
 

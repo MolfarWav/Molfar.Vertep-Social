@@ -109,6 +109,7 @@ test("the ceiling blocks are the same in the forum, the characters' chats and th
   expect(block("plugins/forum/plugin.js")).toBeTruthy();
   expect(block("plugins/chatter/plugin.js")).toBe(block("plugins/forum/plugin.js"));
   expect(block("plugins/clubs/plugin.js")).toBe(block("plugins/forum/plugin.js"));
+  expect(block("plugins/scenes/plugin.js")).toBe(block("plugins/forum/plugin.js"));
 });
 
 test("a post between characters that goes past the ceiling is not filed, an answer to the user is the character's own matter", () => {

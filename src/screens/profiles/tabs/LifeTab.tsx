@@ -4,8 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT, currentLang } from "@/i18n/index";
 import { ApiError } from "@/lib/api";
 import { Switch } from "../ui";
-import { deleteEntry, forgetDiary, loadDiary, saveEntry, saveState, writeDay, type DiaryEntry, type DiaryView } from "../life-api";
+import { deleteEntry, forgetDiary, loadDiary, saveEntry, saveState, SPIRITS, writeDay, type DiaryEntry, type DiaryView, type SpiritsLevel } from "../life-api";
 import { SectionPage, type Section } from "../sections";
+import { GoalsSection } from "./GoalsSection";
+import { MeetingsSection } from "./MeetingsSection";
+import { GrowthSection } from "./GrowthSection";
 import type { TabProps } from "./types";
 
 type Ask = { kind: "edit"; id: string; text: string } | { kind: "new"; text: string } | { kind: "delete"; id: string } | { kind: "forget" } | null;
@@ -117,6 +120,10 @@ export function LifeTab({ form, set, profileId, source }: TabProps) {
     },
   ];
 
+  sections.push({ id: "goals", title: t("profiles.sec.goals"), icon: "star", tone: "orange", children: <GoalsSection profileId={profileId} /> });
+  sections.push({ id: "meet", title: t("profiles.sec.meet"), icon: "users", tone: "violet", children: <MeetingsSection profileId={profileId} /> });
+  sections.push({ id: "growth", title: t("profiles.sec.growth"), icon: "clock", tone: "teal", children: <GrowthSection profileId={profileId} /> });
+
   // the mood and the plan exist only once the diary is loaded; until then the diary section carries the unsaved, failed and loading notes
   if (view) {
     sections.push({
@@ -125,6 +132,34 @@ export function LifeTab({ form, set, profileId, source }: TabProps) {
       icon: "pulse",
       tone: "amber",
       children: (
+        <>
+        {view.spirits?.on && !appOff && form.life.on && (
+          <div className={`life-entry sp-card is-${view.spirits.level}`}>
+            <b className="sp-now">{t(`profiles.spirits.${view.spirits.level}`)}</b>
+            {view.spirits.hand ? (
+              <span className="k">{t("profiles.spirits.byYou")}</span>
+            ) : view.spirits.causes.length > 0 ? (
+              <ul className="sp-why">
+                {view.spirits.causes.map((c, i) => (
+                  <li key={i} className={c.up ? "is-up" : "is-down"}>
+                    <span aria-hidden="true">{c.up ? "\u2191" : "\u2193"}</span>
+                    {t(`profiles.spirits.${c.src}.${c.up ? "up" : "down"}`, { name: c.name })}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span className="k">{t("profiles.spirits.nothing")}</span>
+            )}
+            <label className="life-f">
+              <span className="lb">{t("profiles.spirits.set")}</span>
+              <select className="inp" disabled={busy} value={view.spirits.hand ? view.spirits.level : ""} onChange={(e) => void run(() => saveState(profileId!, { spirits: e.target.value as SpiritsLevel | "" }))}>
+                <option value="">{t("profiles.spirits.auto")}</option>
+                {SPIRITS.map((s) => <option key={s} value={s}>{t(`profiles.spirits.${s}`)}</option>)}
+              </select>
+            </label>
+            <span className="k">{t("profiles.spirits.note")}</span>
+          </div>
+        )}
         <div className="life-state">
           <label className="life-f">
             <span className="lb">{t("profiles.life.mood")}</span>
@@ -147,6 +182,7 @@ export function LifeTab({ form, set, profileId, source }: TabProps) {
             />
           </label>
         </div>
+        </>
       ),
     });
   }

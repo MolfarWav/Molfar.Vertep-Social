@@ -8,7 +8,11 @@ import { useT } from "@/i18n/index";
 import type { Contact, LogItem } from "@/mock/messenger";
 import type { Status } from "@/mock/status";
 import type { Attached, usePicture } from "@/pictures/use-picture";
-import { ChatLog, Composer, ContactGroups, EmptyBlock, STATUS_KEY, type ChatMemory } from "./parts";
+import { MyStatus } from "./my-status";
+import { ChatScene, SceneToggle } from "./scene";
+import { ChatVibe } from "./chat-vibe";
+import { ChatLog, Composer, ContactGroups, EmptyBlock, STATUS_KEY, type ChatMemory, type ListGroup } from "./parts";
+import type { MenuItem } from "./row-menu";
 
 export interface PhoneListProps {
   empty: boolean;
@@ -23,7 +27,8 @@ export interface PhoneListProps {
   onQuery: (q: string) => void;
   onToggleSearch: () => void;
   onClearSearch: () => void;
-  onToggleGroup: (s: Status) => void;
+  onToggleGroup: (s: ListGroup) => void;
+  menuFor?: (c: Contact) => MenuItem[];
   onPick: (id: string) => void;
   onProfiles: () => void;
   /** Under the status bar (the stories) and under the contacts (characters talk). */
@@ -56,8 +61,7 @@ export function PhoneList(p: PhoneListProps) {
       )}
       {!p.empty && (
         <div className="mine p">
-          <Flower status="online" size={22} />
-          <span className="mystat">{t("messenger.myStatus", { status: t(STATUS_KEY.online) })} ▾</span>
+          <MyStatus phone />
         </div>
       )}
       {!p.empty && p.top}
@@ -88,7 +92,7 @@ export function PhoneList(p: PhoneListProps) {
             <button type="button" className="btn" onClick={p.onClearSearch}>{t("messenger.nohits.clear")}</button>
           </EmptyBlock>
         ) : (
-          <ContactGroups list={p.list} phone sel="" folded={p.folded} onToggle={p.onToggleGroup} onPick={p.onPick} />
+          <ContactGroups list={p.list} phone sel="" folded={p.folded} onToggle={p.onToggleGroup} onPick={p.onPick} menuFor={p.menuFor} />
         )}
       </div>
       {!p.empty && p.bottom}
@@ -97,6 +101,8 @@ export function PhoneList(p: PhoneListProps) {
 }
 
 export interface PhoneChatProps {
+  /** Set when the contact is ignored or removed: the message box becomes a line with a way back. */
+  ignored?: { text: string; button: string; onUndo: () => void };
   c: Contact;
   /** The active persona's name when there is more than one: whose chat this is. */
   asName?: string;
@@ -124,8 +130,18 @@ export interface PhoneChatProps {
   onSettings: () => void;
   /** Real mode: the profile button goes to Profiles. */
   onProfile?: () => void;
+  /** The chat as a scene: on or off, and the switch. */
+  scene?: boolean;
+  onScene?: () => void;
+  /** The mood of the chat, the moods the character allows, and the change. */
+  vibe?: string;
+  vibes?: readonly string[];
+  onVibe?: (v: string) => void;
   /** Real mode: opens the memory and conversation dialog. */
   onMemory?: () => void;
+  /** The answer to an invitation, and the card that stands over the message box when the chat is a scene. */
+  onInvite?: (inviteId: string, answer: "yes" | "no") => void;
+  invite?: ReactNode;
   /** (#446) Pinning and "Remembered" in the log. */
   memory?: ChatMemory;
 }
@@ -136,6 +152,27 @@ export function PhoneChat(p: PhoneChatProps) {
   const t = useT();
   const c = p.c;
   const statusWord = t(STATUS_KEY[c.status]);
+  const log = (
+    <ChatLog
+      c={c}
+      contacts={p.contacts}
+      items={p.items}
+      dayLine={p.dayLine}
+      backdrop={p.backdrop}
+      typing={c.typing || p.busy}
+      failed={p.failed}
+      failError={p.failError}
+      noModel={p.noModel}
+      queued={p.queued}
+      real={p.real}
+      phone
+      memory={p.memory}
+      onInvite={p.onInvite}
+      onRetry={p.onRetry}
+      onSettings={p.onSettings}
+    />
+  );
+  const composer = <Composer c={c} value={p.draft} phone real={p.real} busy={p.busy} onChange={p.onDraft} onSend={p.onSend} onClear={p.onClear} pic={p.pic} onSticker={p.onSticker} ignored={p.ignored} />;
   return (
     <div className="pscreen">
       <div className="hd">
@@ -150,10 +187,10 @@ export function PhoneChat(p: PhoneChatProps) {
           <span className="hsub">
             <Flower status={c.status} size={14} />
             {statusWord}
-            {c.note && <> · {c.note}</>}
             {p.asName && <> · {t("messenger.head.as", { name: p.asName })}</>}
           </span>
         </div>
+        {p.onScene && <SceneToggle on={!!p.scene} onToggle={p.onScene} />}
         {p.onMemory && (
           <button type="button" className="ib flat" aria-label={t("messenger.memory.open")} title={t("messenger.memory.open")} onClick={p.onMemory}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -173,24 +210,20 @@ export function PhoneChat(p: PhoneChatProps) {
           </svg>
         </button>
       </div>
-      <ChatLog
-        c={c}
-        contacts={p.contacts}
-        items={p.items}
-        dayLine={p.dayLine}
-        backdrop={p.backdrop}
-        typing={c.typing || p.busy}
-        failed={p.failed}
-        failError={p.failError}
-        noModel={p.noModel}
-        queued={p.queued}
-        real={p.real}
-        phone
-        memory={p.memory}
-        onRetry={p.onRetry}
-        onSettings={p.onSettings}
-      />
-      <Composer c={c} value={p.draft} phone real={p.real} busy={p.busy} onChange={p.onDraft} onSend={p.onSend} onClear={p.onClear} pic={p.pic} onSticker={p.onSticker} />
+      {(c.note || p.onVibe) && (
+        <div className="subrow">
+          <span className="subrow-note">{c.note}</span>
+          {p.onVibe && <ChatVibe value={p.vibe ?? ""} open={p.vibes ?? []} onChange={p.onVibe} />}
+        </div>
+      )}
+      {p.scene ? (
+        <ChatScene c={c} items={p.items} backdrop={p.backdrop ?? ""} typing={c.typing || p.busy} failed={p.failed} failError={p.failError} noModel={p.noModel} queued={p.queued} real={p.real} phone onRetry={p.onRetry} onSettings={p.onSettings} history={log} composer={<>{p.invite}{composer}</>} />
+      ) : (
+        <>
+          {log}
+          {composer}
+        </>
+      )}
     </div>
   );
 }

@@ -26,6 +26,14 @@ const FIELD_LABEL: Record<FillKey, string> = {
   voiceText: "profiles.fill.field.voiceText",
   rank: "profiles.fill.field.rank",
   signature: "profiles.fill.field.signature",
+  wants: "profiles.fill.field.wants",
+  fears: "profiles.fill.field.fears",
+  coping: "profiles.fill.field.coping",
+  soft: "profiles.fill.field.soft",
+  lived: "profiles.fill.field.lived",
+  self: "profiles.fill.field.self",
+  blind: "profiles.fill.field.blind",
+  think: "profiles.fill.field.think",
 };
 
 export function FillActions({ fill }: { fill: FillProps }) {
@@ -51,7 +59,7 @@ export function FillActions({ fill }: { fill: FillProps }) {
       {fill.phase === "fail" && (
         <div className="fill-msg" role="alert">
           <span>{t("profiles.fill.failMsg")}</span>
-          <button type="button" className="linkbtn" onClick={fill.onStart}>{t("profiles.model.retry")}</button>
+          <button type="button" className="btn" onClick={fill.onStart}>{t("profiles.model.retry")}</button>
         </div>
       )}
       {fill.phase === "none" && <p className="fill-msg k">{t("profiles.fill.none")}</p>}
@@ -67,7 +75,7 @@ export function NoModelLine() {
   return (
     <div className="fill-msg" role="alert">
       <span>{t("profiles.model.none")}</span>
-      <button type="button" className="linkbtn" onClick={() => go("settings")}>{t("profiles.model.choose")}</button>
+      <button type="button" className="btn" onClick={() => go("settings")}>{t("profiles.model.choose")}</button>
     </div>
   );
 }

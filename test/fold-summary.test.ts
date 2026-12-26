@@ -35,11 +35,12 @@ test("a group with one main switch says Off, or what it is set to", () => {
 test("a group of several switches counts the ones that are on", () => {
   const s = base();
   s.messengerFirst = true;
+  s.messengerInvites = s.messengerPromises = false;
   s.messengerSummary = false;
   s.messengerRecall = false;
   s.messengerPlace = false;
   s.factsShare = true;
-  expect(foldSummary(t, s, "messenger")).toBe("2 of 5 on");
+  expect(foldSummary(t, s, "messenger")).toBe("2 of 7 on");
   s.messengerFirst = s.factsShare = false;
   expect(foldSummary(t, s, "messenger")).toBe("Off");
   s.community.gossip = true;

@@ -1,14 +1,18 @@
 // The forum in the design preview (`?screen=forum`): every page runs on mock data and never calls the engine.
 // The installed app uses live.tsx instead. Parameters are listed in index.tsx.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import "./forum.css";
 import { useT } from "@/i18n/index";
 import { useIsPhone } from "@/lib/use-phone";
 import { useChrome } from "@/shell/nav";
-import { AUTONOMY, BOARD_PAGE, BOARD_TOPICS, CATEGORIES, ONLINE, STATS, TOPIC, hueOf, type MockCategory, type MockPost } from "@/mock/forum";
+import { AUTONOMY, BOARD_PAGE, CATEGORIES, ONLINE, STATS, TOPIC, hueOf, previewBoard, type MockCategory, type MockPost } from "@/mock/forum";
 import { BoardPage } from "./BoardPage";
 import { Home } from "./Home";
-import type { NoticeRow, PollData, ShownPost, StripData, StripState, WriteNotice } from "./model";
+import { ForumFrame, ForumTree } from "./ForumTree";
+import { scenePicture } from "@/mock/cast-art";
+import { PROFILES } from "@/mock/characters";
+import { Faces } from "./Ava";
+import type { FeaturedTopic, NoticeRow, PollData, ShownPost, StripData, StripState, WriteNotice } from "./model";
 import { NoticesPage } from "./NoticesPage";
 import { NewTopic } from "./NewTopic";
 import { TopicView } from "./TopicView";
@@ -21,6 +25,16 @@ const MOCK_NOTICES: NoticeRow[] = [
   { id: "n2", kind: "react", topic: "t1", who: "Лісовик", hue: 30, picture: "", emoji: "❤️", excerpt: "", title: "Чай чи кава?", when: "сьогодні 12:05", isNew: true },
   { id: "n4", kind: "follow", topic: "", who: "Мавка", hue: 150, picture: "", emoji: "", excerpt: "", persona: "Ярослав", title: "", when: "сьогодні 11:40", isNew: true },
   { id: "n3", kind: "reply", topic: "t2", who: "Ярина", hue: 280, picture: "", emoji: "", excerpt: "Дякую, що підказали. Спробую в неділю.", title: "Нові голоси: представтеся", when: "вчора 22:15", isNew: false },
+];
+
+/** The front page's big cards in the design preview (`state=nofeatured` leaves them out). The pictures are the preview's places. */
+const mockFeatured = (): FeaturedTopic[] => [
+  { id: "f1", title: "Увага: розлом на Заводській, обережно ввечері", board: { id: "b0", name: "Новини адміністрації" }, who: "Ратуша", me: false, replies: 12, when: "20:41", kind: "event", event: "announcement", picture: scenePicture("grove-shadow") },
+  { id: "f2", title: "Хто світить у вікнах старого будинку?", board: { id: "b1", name: "Загальне" }, who: "Лісовик", hue: 100, me: false, replies: 8, when: "18:07", kind: "hot", picture: scenePicture("grove-haunted") },
+  { id: "f3", title: "Що почитати: нові книги в «Сторінці»", board: { id: "b2", name: "Книги" }, who: "Ярина", hue: 330, me: false, replies: 5, when: "вчора", kind: "hot", picture: scenePicture("library") },
+  { id: "f4", title: "Кава з липою знову на акції", board: { id: "b1", name: "Загальне" }, who: "Мавка", hue: 150, me: false, replies: 3, when: "вчора", kind: "new", picture: scenePicture("cafe") },
+  { id: "f5", title: "Куди сходимо на вихідних?", board: { id: "b3", name: "Для душі" }, who: "Мавка", hue: 150, me: false, replies: 14, when: "вчора", kind: "new", picture: scenePicture("park") },
+  { id: "f6", title: "Рушники ручної роботи, знижка до вечора", board: { id: "b4", name: "Базар" }, who: "Ярина", hue: 330, me: false, replies: 5, when: "2 дні", kind: "new", picture: scenePicture("market") },
 ];
 
 function urlParam(name: string): string {
@@ -62,8 +76,11 @@ const DEMO_REACT: Record<number, NonNullable<ShownPost["react"]>> = {
   2: [{ emoji: "\u{1F525}", n: 1, mine: false, who: "Ярина" }],
 };
 
+/** The preview cast's pictures by name, as the real routes send them in `faces`. */
+const FACES: Record<string, string> = Object.fromEntries(PROFILES.flatMap((p) => (p.picture ? [[p.name, p.picture]] : [])));
+
 function shown(p: MockPost, selfName: string): ShownPost {
-  return { id: String(p.id), n: p.id, who: p.me ? selfName : p.who, me: p.me, hue: hueOf(p.who), role: p.role, count: p.count, joined: p.joined, subject: p.subject, clock: p.clock, text: p.text, quote: p.quote, sig: p.sig, ...(DEMO_REACT[p.id] ? { react: DEMO_REACT[p.id] } : {}) };
+  return { id: String(p.id), n: p.id, who: p.me ? selfName : p.who, me: p.me, hue: hueOf(p.who), picture: p.me ? undefined : FACES[p.who], role: p.role, count: p.count, joined: p.joined, subject: p.subject, clock: p.clock, text: p.text, quote: p.quote, sig: p.sig, ...(DEMO_REACT[p.id] ? { react: DEMO_REACT[p.id] } : {}) };
 }
 
 const STRIP_STATES: Record<string, StripState> = { autonomyoff: "off", limit: "limit", quiet: "quiet", nobody: "nobody" };
@@ -78,6 +95,8 @@ export function ForumPreview() {
   const phone = useIsPhone();
   const [preview] = useState(() => urlParam("state"));
   const [view, setView] = useState<View>(viewOf);
+  const [boardId, setBoardId] = useState(() => urlParam("board") || BOARD_PAGE.id);
+  const [topicId, setTopicId] = useState("t1");
   const [autonomyOn, setAutonomyOn] = useState(preview !== "autonomyoff");
   const [replies, setReplies] = useState<ShownPost[]>([]);
   const [notice, setNotice] = useState<WriteNotice | null>(
@@ -92,7 +111,6 @@ export function ForumPreview() {
   const selfName = t("shell.me");
   const base = TOPIC.posts.map((p) => shown(p, selfName)).map((p) => (preview === "moderated" && p.n === 2 ? { ...p, removed: true } : p));
   const withRepost = preview === "repost" ? [...base, { ...base[base.length - 1]!, id: "rp", n: base.length + 1, who: "Ярина", me: false, hue: 280, text: "\u21BB Поширено допис: Мавка", repost: true, quote: { who: "Мавка", text: base[0]?.text.slice(0, 120) ?? "" } }] : base;
-  const posts = [...withRepost, ...replies];
   const poll: PollData | undefined =
     preview === "poll" || preview === "pollclosed"
       ? {
@@ -105,8 +123,24 @@ export function ForumPreview() {
   const state: StripState = !autonomyOn ? "off" : (STRIP_STATES[preview] ?? "on");
   const strip: StripData = { state, posted: AUTONOMY.posted, max: AUTONOMY.max, quietFrom: AUTONOMY.quietFrom, quietTo: AUTONOMY.quietTo, nextMin: AUTONOMY.nextMin, error: null };
   const categories = boardsFor(preview);
-  const rows = preview === "notopics" ? [] : BOARD_TOPICS;
+  const pics = [scenePicture("market"), "", scenePicture("cafe"), scenePicture("library")];
+  const here = previewBoard(boardId);
+  const rows = preview === "notopics" ? [] : here.rows.map((r, i) => (boardId === BOARD_PAGE.id && pics[i] ? { ...r, picture: pics[i] } : r));
   const home = () => setView("home");
+  const openBoard = (id: string) => {
+    setBoardId(id);
+    setView("board");
+  };
+  // the guest board's first topic is the mock conversation; any other row opens as its own title with an opening post
+  const other = topicId === "t1" ? undefined : here.rows.find((r) => r.id === topicId);
+  const posts: ShownPost[] = other
+    ? [{ id: other.id, n: 1, who: other.who, me: other.me, hue: other.hue ?? hueOf(other.who), role: "", count: 1, joined: "02.11.2026", subject: other.title, clock: "12:00", text: other.title }, ...replies]
+    : [...withRepost, ...replies];
+  const openTopic = (id?: string) => {
+    setTopicId(id ?? "t1");
+    setReplies([]);
+    setView("topic");
+  };
 
   const onSend = async (text: string, quoteOf: string | null): Promise<string | null> => {
     const now = new Date();
@@ -122,7 +156,7 @@ export function ForumPreview() {
         role: last?.role ?? "",
         count: (last?.count ?? 31) + 1,
         joined: last?.joined ?? "02.11.2026",
-        subject: `Re: ${TOPIC.title}`,
+        subject: `Re: ${other?.title ?? TOPIC.title}`,
         clock: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
         text,
         ...(target ? { quote: { who: target.who, text: target.text } } : {}),
@@ -133,14 +167,28 @@ export function ForumPreview() {
   const noop = () => undefined;
   const boardChoices = CATEGORIES.flatMap((c) => c.boards.map((b) => ({ id: b.id, name: b.name, category: c.name })));
 
+  // on a desktop every page sits beside the tree of boards (concept board M1)
+  // a sub-forum has no node of its own in the tree here, so its parent is the one lit
+  const current = view === "board" || view === "topic" || view === "new" ? (here.board.parent?.id ?? here.board.id) : "";
+  const frame = (page: ReactNode): ReactNode => (
+    <Faces.Provider value={FACES}>
+      {phone ? (
+        page
+      ) : (
+        <ForumFrame tree={<ForumTree categories={categories} current={current} home={view === "home"} onHome={home} onBoard={openBoard} onAdd={async () => null} />}>{page}</ForumFrame>
+      )}
+    </Faces.Provider>
+  );
+
   if (view === "notices") {
-    return <NoticesPage phone={phone} rows={preview === "nonotices" ? [] : MOCK_NOTICES} error="" onOpen={() => setView("topic")} onHome={home} onRetry={noop} />;
+    return frame(<NoticesPage phone={phone} rows={preview === "nonotices" ? [] : MOCK_NOTICES} error="" onOpen={() => openTopic()} onHome={home} onRetry={noop} />);
   }
   if (view === "board") {
-    return (
+    return frame(
       <BoardPage
         phone={phone}
-        board={BOARD_PAGE}
+        board={here.board}
+        onBoard={openBoard}
         rows={rows}
         error=""
         writing={false}
@@ -148,7 +196,7 @@ export function ForumPreview() {
         onCloseNotice={() => setNotice(null)}
         onWriteNow={noop}
         onHome={home}
-        onTopic={() => setView("topic")}
+        onTopic={openTopic}
         onNew={() => setView("new")}
         onRetry={noop}
         onDelete={async () => {
@@ -159,22 +207,22 @@ export function ForumPreview() {
     );
   }
   if (view === "new") {
-    return <NewTopic phone={phone} boards={boardChoices} boardId={BOARD_PAGE.id} polls onCancel={() => setView("board")} onSubmit={async () => {
-      setView("topic");
+    return frame(<NewTopic phone={phone} boards={boardChoices} boardId={here.board.id} polls onCancel={() => setView("board")} onSubmit={async () => {
+      openTopic();
       return null;
-    }} />;
+    }} />);
   }
   if (view === "topic") {
-    return (
+    return frame(
       <TopicView
         phone={phone}
         live={false}
-        title={TOPIC.title}
-        category={TOPIC.category}
-        board={{ id: BOARD_PAGE.id, name: TOPIC.board }}
+        title={other?.title ?? TOPIC.title}
+        category={here.board.category}
+        board={{ id: here.board.id, name: here.board.name }}
         onReact={async () => undefined}
         posts={posts}
-        poll={poll}
+        poll={other ? undefined : poll}
         onVote={async (id) => setPollChoice((cur) => (cur === id ? null : id))}
         error=""
         locked={locked}
@@ -193,11 +241,12 @@ export function ForumPreview() {
       />
     );
   }
-  return (
+  return frame(
     <Home
       phone={phone}
       live={false}
       categories={categories}
+      featured={preview === "nofeatured" ? [] : mockFeatured()}
       strip={strip}
       online={ONLINE}
       selfName={selfName}
@@ -207,8 +256,8 @@ export function ForumPreview() {
       onCloseNotice={() => setNotice(null)}
       onWriteNow={noop}
       onSwitchOn={() => setAutonomyOn(true)}
-      onBoard={() => setView("board")}
-      onTopic={() => setView("topic")}
+      onBoard={openBoard}
+      onTopic={openTopic}
       notices={preview === "nonotices" ? 0 : 3}
       onNotices={() => setView("notices")}
       onNewTopic={() => setView("new")}

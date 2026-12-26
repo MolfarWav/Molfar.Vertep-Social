@@ -18,7 +18,7 @@
  *   GET    /life/diary/<profile>                    {diary, flags}
  *   PUT    /life/diary/<profile>/entry/<id|new>     {text} -> {ok, entry, diary}
  *   DELETE /life/diary/<profile>/entry/<id>         -> {ok, diary}
- *   PUT    /life/diary/<profile>/state              {mood, plan} -> {ok, diary}
+ *   PUT    /life/diary/<profile>/state              {mood, plan, spirits} -> {ok, diary}; spirits = one of SPIRITS holds today by hand, "" lets go
  *   POST   /life/diary/<profile>/write              write a day now (testing); {ok, diary} or {ok: false, error, code?}
  *   DELETE /life/diary/<profile>                    forget the whole diary
  *   GET    /life/people/<profile>                   {people: [{key, name, kind, first, last, seen, toMe, fromMe, said, note, noteAt}]}
@@ -79,18 +79,44 @@ const rid = () => Math.floor(Math.random() * 1e9).toString(36);
 
 // ---------- time ----------
 
+// <clock-shared>
+// One city clock: the pure time functions every plugin uses. Identical in chatter, city, clubs, crossings, forum, journal,
+// life, messenger, scenes and stories, pinned by test/city-clock.test.ts: change every copy. `tz` is the user's offset as the browser
+// reports it (minutes, UTC minus local: -120 for UTC+2), stored by the page in settings.json `tzOffset`; the sandbox cannot
+// be trusted to know the machine's zone, so null falls back to the sandbox's own offset.
 const offsetOf = (now, tz) => (Number.isFinite(tz) ? tz : new Date(now).getTimezoneOffset());
+const localOf = (now, tz) => new Date(now - offsetOf(now, tz) * 60000);
 
 /** The user's calendar day as YYYY-MM-DD. */
 export function localDay(now, tz) {
-  return new Date(now - offsetOf(now, tz) * 60000).toISOString().slice(0, 10);
+  return localOf(now, tz).toISOString().slice(0, 10);
 }
 
-/** Minutes since local midnight. */
+/** Minutes since local midnight, in the user's time. */
 export function minutesOfDay(now, tz) {
-  const local = new Date(now - offsetOf(now, tz) * 60000);
+  const local = localOf(now, tz);
   return local.getUTCHours() * 60 + local.getUTCMinutes();
 }
+
+/** The 3-hour band (0..7), the weekday (0 = Monday), the day, the band id "<day>#<band>" and the minute of the day of `now`, in the user's time. */
+export function bandNow(now, tz) {
+  const local = localOf(now, tz);
+  const band = Math.floor(local.getUTCHours() / 3);
+  const day = local.toISOString().slice(0, 10);
+  return { band, weekday: (local.getUTCDay() + 6) % 7, day, id: day + "#" + band, minute: local.getUTCHours() * 60 + local.getUTCMinutes() };
+}
+
+/** Monday to Friday between 09:00 and 18:00 (bands 3, 4, 5): the hours a character may be at work. */
+export const isWorkBand = (band, weekday) => weekday <= 4 && band >= 3 && band <= 5;
+
+/** The status a profile has at `date`: schedule[band][day] (8 bands of 3 hours by 7 days from Monday), in the user's time. */
+export function statusAt(schedule, date, tz) {
+  const { band, weekday } = bandNow(date.getTime(), tz);
+  const row = Array.isArray(schedule) ? schedule[band] : null;
+  const s = Array.isArray(row) ? row[weekday] : null;
+  return STATUSES.includes(s) ? s : "off";
+}
+// </clock-shared>
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -106,8 +132,7 @@ export function dateWords(now, tz) {
  * The schedule is 8 bands by 7 days from Monday, as everywhere in the app.
  */
 export function scheduleLine(schedule, now, tz) {
-  const local = new Date(now - offsetOf(now, tz) * 60000);
-  const day = (local.getUTCDay() + 6) % 7;
+  const day = bandNow(now, tz).weekday;
   const groups = { around: [], busy: [], offline: [] };
   for (let band = 0; band < 8; band++) {
     const row = Array.isArray(schedule) ? schedule[band] : null;
@@ -144,6 +169,7 @@ export function readSettings(fsx) {
   return {
     on: l.on !== false,
     world: l.world !== false,
+    spirits: l.spirits !== false,
     cats,
     place: cut(str(l.place), 80),
     topics: cleanTopicSetting(l.topics),
@@ -155,9 +181,228 @@ export function readSettings(fsx) {
 const profilePath = (id) => "profiles/" + id + ".json";
 const diaryPath = (id) => "life/diary/" + id + ".json";
 
+// <growth-shared>
+// How a character changed (docs/GROWTH.md): a layer of changes over the profile the user wrote. The growth plugin is the only writer of
+// `growth/<profile>.json`; whoever puts a character into a prompt reads the profile through `grownProfile`. Identical in every plugin
+// that has it (test/growth.test.ts pins the copies).
+const GROWTH_TRAITS = ["dominance", "confidence", "shyness", "patience", "curiosity"];
+const GROWTH_SPECTRA = ["introvert_extrovert", "cautious_reckless", "reserved_emotional", "lawful_rebellious", "suspicious_trusting", "pessimist_optimist"];
+const GROWTH_LISTS = ["habits", "interests", "wants", "fears", "soft"];
+/** How they think (`inner`): what they have lived through, how they see themselves, what they do not see about themselves, how they judge. */
+const GROWTH_MIND = ["lived", "self", "blind", "think"];
+const GROWTH_PARTS = ["about", "coping", ...GROWTH_MIND, ...GROWTH_LISTS];
+
+/** What a character has learned: practice points and the level they make, 0 = only tried it. */
+const GROWTH_SKILL_XP = [0, 2, 8, 20, 45];
+const GROWTH_SKILL_WORDS = ["has only tried it", "a beginner, still makes mistakes", "manages on their own", "good at it", "a master of it"];
+const growthLevel = (xp) => GROWTH_SKILL_XP.filter((n) => xp >= n).length - 1;
+
+/** The skills that count (a beginner or better), the best first, as one sentence for a prompt; "" with none. */
+function growthSkillLine(skills) {
+  const known = (Array.isArray(skills) ? skills : []).filter((s) => isObj(s) && typeof s.name === "string" && growthLevel(Number(s.xp) || 0) > 0).sort((a, b) => b.xp - a.xp).slice(0, 5);
+  return known.length ? "Skills: " + known.map((s) => s.name + " (" + GROWTH_SKILL_WORDS[growthLevel(s.xp)] + ")").join("; ") + "." : "";
+}
+
+/** What the character is going for on its own (the goals plugin's file, docs/GOALS.md), as one or two sentences; "" with none, or switched off. */
+function growthGoalLine(fsx, id) {
+  const d = readJson(fsx, "goals/" + id + ".json", null);
+  const g = isObj(d) && d.paused !== true && isObj(d.goal) && typeof d.goal.title === "string" && Array.isArray(d.goal.steps) ? d.goal : null;
+  if (!g) return "";
+  const s = readJson(fsx, "settings.json", null);
+  if (isObj(s) && isObj(s.life) && (s.life.on === false || s.life.goals === false)) return "";
+  const step = g.steps.find((x) => isObj(x) && x.state === "wait");
+  const now = Date.now();
+  const last = Array.isArray(g.log) ? g.log[g.log.length - 1] : null;
+  const news = step && step.slot && now >= step.slot && now < step.slot + 3 * 3600000 ? " Right now, at it: " + step.text : isObj(last) ? " Last time: " + last.text + (last.ok ? " (it went well)" : " (it did not work out)") : "";
+  return "Their own aim these weeks: " + g.title + "." + (news ? news.replace(/\.(?=$| \()/, "") + "." : "");
+}
+
+/** Who the character meets in the City or has lately met there (the meetings plugin's file, docs/MEETINGS.md), as one or two sentences; "" with none, or switched off. */
+function growthMeetLine(fsx, id) {
+  const d = readJson(fsx, "meetings.json", null);
+  const mine = (isObj(d) && Array.isArray(d.items) ? d.items : []).filter((x) => isObj(x) && (x.a === id || x.b === id) && Number.isFinite(x.slot));
+  if (!mine.length) return "";
+  const s = readJson(fsx, "settings.json", null);
+  if (isObj(s) && isObj(s.life) && (s.life.on === false || s.life.meetings === false)) return "";
+  const now = Date.now();
+  const BAND = 3 * 3600000;
+  const other = (x) => {
+    const p = readJson(fsx, "profiles/" + (x.a === id ? x.b : x.a) + ".json", null);
+    return isObj(p) && typeof p.name === "string" ? p.name.replace(/[<>]/g, "").trim().slice(0, 60) : "";
+  };
+  const place = (x) => String(x.name || "").replace(/[<>]/g, "").slice(0, 60);
+  const parts = [];
+  const held = mine.filter((x) => x.state === "held" && typeof x.sum === "string" && x.sum && now - x.slot < 5 * 86400000 && x.slot <= now).sort((x, y) => y.slot - x.slot)[0];
+  const next = mine.filter((x) => x.state === "ahead" && x.slot + BAND > now && x.slot - now < 86400000).sort((x, y) => x.slot - y.slot)[0];
+  if (held && other(held)) {
+    const h = (now - held.slot) / 3600000;
+    parts.push((h < 3 ? "Right now they are with " : h < 24 ? "In the last day they met " : h < 48 ? "A day or two ago they met " : "A few days ago they met ") + other(held) + " (at: " + place(held) + "): " + held.sum.replace(/[<>]/g, "").slice(0, 200).replace(/[.\s]+$/, "") + ".");
+  }
+  if (next && other(next)) parts.push((next.slot <= now ? "Right now they are meeting " : "In the next hours they are to meet ") + other(next) + " (at: " + place(next) + ").");
+  return parts.join(" ");
+}
+
+/**
+ * The town's evenings the character goes to or stays away from (the festivals plugin's file, docs/FESTIVALS.md) and their birthday today, as one to three
+ * sentences; "" with none, or switched off. The forum reads this text too, so a party at the user's home is told by the messenger alone.
+ */
+function growthFestLine(fsx, id) {
+  const s = readJson(fsx, "settings.json", null);
+  if (isObj(s) && isObj(s.life) && (s.life.on === false || s.life.festivals === false)) return "";
+  const now = Date.now();
+  const tz = isObj(s) && Number.isFinite(s.tzOffset) ? s.tzOffset : null;
+  const dayOf = (at) => new Date(at - (tz === null ? new Date(at).getTimezoneOffset() : tz) * 60000).toISOString().slice(0, 10);
+  const words = (v) => String(v || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const nameOf = (x) => words((readJson(fsx, "profiles/" + x + ".json", null) || {}).name);
+  const parts = [];
+  const born = (readJson(fsx, "profiles/" + id + ".json", null) || {}).birthday;
+  const today = dayOf(now);
+  if (typeof born === "string" && (born === today.slice(5) || (born === "02-29" && today.endsWith("-02-28") && !dayOf(now + 86400000).endsWith("-02-29")))) parts.push("Today is their birthday.");
+  const d = readJson(fsx, "festivals.json", null);
+  const mine = (isObj(d) && Array.isArray(d.items) ? d.items : []).filter((x) => isObj(x) && !x.persona && (x.state === "ahead" || x.state === "held") && Number.isFinite(x.slot) && Array.isArray(x.people) && x.people.some((p) => isObj(p) && p.id === id));
+  const next = mine.filter((x) => x.slot + 3 * 3600000 > now && x.slot - now < 86400000)[0];
+  const last = mine.filter((x) => x.slot + 3 * 3600000 <= now && now - x.slot < 3 * 86400000 && x.people.some((p) => p.id === id && p.answer === "yes")).pop();
+  const tell = (x, where) => {
+    const me = x.people.find((p) => p.id === id);
+    const what = x.kind === "fair" ? "the town's fair" : x.kind === "concert" ? "a concert for the whole town" : x.host === id ? "their own birthday party" : nameOf(x.host) + "'s birthday party";
+    return what + (where ? " (at: " + words(x.name) + ")" : "") + (me.with && nameOf(me.with) ? ", with " + nameOf(me.with) : "");
+  };
+  if (last) parts.push((now - last.slot < 86400000 ? "The last evening" : "A day or two ago in the evening") + " they were at " + tell(last, true) + ".");
+  if (next) {
+    const on = next.slot <= now;
+    const when = dayOf(next.slot + 60000) === today ? "this evening" : "tomorrow evening";
+    if (next.people.some((p) => p.id === id && p.answer === "yes")) parts.push(on ? "Right now they are at " + tell(next, true) + "." : "They are going to " + tell(next, true) + " " + when + ", from 18:00.");
+    else parts.push("They know of " + tell({ ...next, people: [{ id }] }, true) + " " + (on ? "that is on now" : when) + ", and are not going.");
+  }
+  return parts.join(" ");
+}
+
+/**
+ * The place of a persona's own where the character works or often goes (the city plugin's `city/venues.json`, docs/BUSINESS.md), as one sentence; "" with
+ * none, or while it is shut. The forum reads this text too, so whose place it is is told by the messenger and the scenes alone.
+ */
+function growthVenueLine(fsx, id) {
+  const d = readJson(fsx, "city/venues.json", null);
+  const v = isObj(d) && isObj(d.items) && typeof d.active === "string" ? d.items[d.active] : null;
+  if (!isObj(v) || !["cafe", "bar", "workshop"].includes(v.kind)) return "";
+  const what = "a small " + v.kind + " in the town, " + String(v.name || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (Array.isArray(v.staff) && v.staff.some((s) => isObj(s) && s.id === id && Array.isArray(s.bands) && s.bands.length)) return "They have a job at " + what + ".";
+  return isObj(v.guests) && isObj(v.guests[id]) && v.guests[id].regular === true ? "They are a regular at " + what + "." : "";
+}
+
+/** How the character feels today (the life plugin's file, docs/MOOD.md): {level "low"|"down"|"even"|"good"|"high", why} ("" = no reason to tell), or null: unknown, old, or switched off. */
+function growthMood(fsx, id) {
+  const d = readJson(fsx, "life/spirits.json", null);
+  const x = isObj(d) && isObj(d.by) && Number.isFinite(d.at) && Math.abs(Date.now() - d.at) < 6 * 3600000 ? d.by[id] : null;
+  if (!isObj(x) || !["low", "down", "even", "good", "high"].includes(x.level)) return null;
+  const s = readJson(fsx, "settings.json", null);
+  if (isObj(s) && isObj(s.life) && (s.life.on === false || s.life.spirits === false)) return null;
+  return { level: x.level, why: typeof x.why === "string" ? x.why.replace(/[<>]/g, "").slice(0, 160) : "" };
+}
+const GROWTH_MOOD_LINE = {
+  low: ["Today they are in low spirits", "their words come shorter and drier, jokes come hard and patience is thin. They do not announce it, but it shows."],
+  down: ["Today they are a little down", "a touch quieter than usual and slower to joke."],
+  good: ["Today they are in a good mood", "easier to talk to and quicker to joke than usual."],
+  high: ["Today they are in high spirits", "talkative, generous and up for something."],
+};
+function growthMoodLine(mood) {
+  const l = mood ? GROWTH_MOOD_LINE[mood.level] : null;
+  return l ? l[0] + (mood.why ? " (" + mood.why + ")" : "") + ": " + l[1] : "";
+}
+
+/** Such sentences go into the description after a whole sentence near its start: a prompt may cut a long one from about 500 characters on. */
+function growthWithNews(profile, said) {
+  if (!said) return profile;
+  const about = String(profile.about || "").trim();
+  let at = about.length;
+  if (at > 480) at = Math.max(...[".", "!", "?", "\n"].map((c) => about.lastIndexOf(c, 480))) + 1;
+  const parts = [about.slice(0, at).trim(), said, about.slice(at).trim()];
+  return { ...profile, about: parts.filter(Boolean).join(" ") };
+}
+
+/** Where `quote` stands in `text`, whatever its case and line breaks: [from, to], or null. */
+function growthFind(text, quote) {
+  const words = String(quote).trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return null;
+  const m = new RegExp(words.join("\\s+"), "i").exec(String(text));
+  return m ? [m.index, m.index + m[0].length] : null;
+}
+
+/** The changes of a growth file that are switched on, oldest first. */
+function growthOf(g) {
+  const list = isObj(g) && Array.isArray(g.changes) ? g.changes : [];
+  return list.filter((c) => isObj(c) && c.on !== false).sort((a, b) => (a.at || 0) - (b.at || 0));
+}
+
+/**
+ * The profile as the character is now: every change in turn takes the old wording out and puts the new one in its place, so the two never stand
+ * side by side. A change whose old wording is gone (the user rewrote the profile) still brings its new one. `missed` collects the ids of those.
+ */
+export function growthApply(profile, changes, missed) {
+  if (!isObj(profile) || !changes.length) return profile;
+  const p = { ...profile, inner: isObj(profile.inner) ? { ...profile.inner } : {} };
+  const textOf = (x) => (isObj(x) ? String(x.text || "") : String(x));
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  for (const c of changes) {
+    if (isObj(c.numbers)) {
+      for (const [group, keys] of [["traits", GROWTH_TRAITS], ["spectra", GROWTH_SPECTRA]]) {
+        for (const k of keys) {
+          if (!Number.isFinite(c.numbers[k])) continue;
+          const all = isObj(p.inner[group]) ? p.inner[group] : {};
+          p.inner[group] = { ...all, [k]: Math.max(0, Math.min(100, (Number.isFinite(all[k]) ? all[k] : 50) + c.numbers[k])) };
+        }
+      }
+    }
+    if (!GROWTH_PARTS.includes(c.part)) continue;
+    const was = String(c.old || "").trim();
+    const now = String(c.new || "").trim();
+    const holder = c.part === "about" || c.part === "habits" || c.part === "interests" ? p : p.inner;
+    if (GROWTH_LISTS.includes(c.part)) {
+      const list = (Array.isArray(holder[c.part]) ? holder[c.part] : []).slice();
+      const at = was ? list.findIndex((x) => same(textOf(x), was)) : -1;
+      if (was && at < 0 && missed) missed.push(c.id);
+      const item = c.part === "habits" ? { id: String(c.id), text: now, by: "self" } : now;
+      if (at >= 0) list.splice(at, 1, ...(now ? [item] : []));
+      else if (now && !list.some((x) => same(textOf(x), now))) list.unshift(item);
+      holder[c.part] = list;
+      continue;
+    }
+    const text = String(holder[c.part] || "");
+    const spot = was ? growthFind(text, was) : null;
+    if (was && !spot && missed) missed.push(c.id);
+    // something new goes first: a prompt may cut a long description at its end
+    holder[c.part] = (spot ? text.slice(0, spot[0]) + now + text.slice(spot[1]) : now && text ? now + "\n" + text : now || text).replace(/[ \t]{2,}/g, " ").trim();
+  }
+  if (!Object.keys(p.inner).length) delete p.inner;
+  return p;
+}
+
+/** A raw profile as the character is now. */
+function grownProfile(fsx, id, profile) {
+  if (!isObj(profile)) return profile;
+  const g = readJson(fsx, "growth/" + id + ".json", null);
+  const mood = growthMood(fsx, id);
+  const p = growthWithNews(growthApply(profile, growthOf(g)), [growthMoodLine(mood), growthSkillLine(isObj(g) ? g.skills : null), growthGoalLine(fsx, id), growthMeetLine(fsx, id), growthFestLine(fsx, id), growthVenueLine(fsx, id)].filter(Boolean).join(" "));
+  // a bad day makes the messages a step shorter
+  if (!mood || mood.level !== "low") return p;
+  const voice = isObj(p.voice) ? p.voice : {};
+  return { ...p, voice: { ...voice, length: Math.max(0, ([0, 1, 2].includes(voice.length) ? voice.length : 1) - 1) } };
+}
+/**
+ * How readily the character goes to others, from who they are NOW (growth counts): 0.5 shy and closed, 1 nothing set, 1.8 bold and open. Whoever
+ * decides by rules who acts (who writes, goes out, talks to a stranger) multiplies by it, so a change of character shows in what they do.
+ */
+export function growthReach(p) {
+  const inner = isObj(p) && isObj(p.inner) ? p.inner : {};
+  const v = (group, k) => (isObj(inner[group]) && Number.isFinite(inner[group][k]) ? inner[group][k] - 50 : 0);
+  const s = (v("traits", "confidence") - v("traits", "shyness") + v("traits", "curiosity") + 2 * v("spectra", "introvert_extrovert") + v("spectra", "reserved_emotional") + v("spectra", "suspicious_trusting")) / 7;
+  return Math.max(0.5, Math.min(1.8, Math.pow(2, s / 30)));
+}
+// </growth-shared>
+
 function readProfile(fsx, id) {
   if (!ID.test(String(id))) return null;
-  const p = readJson(fsx, profilePath(id), null);
+  const p = grownProfile(fsx, id, readJson(fsx, profilePath(id), null));
   if (!isObj(p) || !str(p.name) || p.source === "persona") return null;
   const life = isObj(p.life) ? p.life : {};
   return {
@@ -447,6 +692,7 @@ export function dayUser(p, diary, shape, now, tz) {
     for (const e of diary.entries.slice(-6)) lines.push("- " + e.day + ": " + cut(e.text, 240));
   }
   if (diary.mood) lines.push("Your mood lately: " + diary.mood + ".");
+  if (shape.spirits && shape.spirits !== "even") lines.push("How you feel today: " + { low: "in low spirits", down: "a little down", good: "in a good mood", high: "in high spirits" }[shape.spirits] + ". The mood word and the tone of the entries agree with it.");
   if (diary.plan && shape.kind.kind === "plan") lines.push("Your plan from yesterday: " + diary.plan);
   lines.push("The shape of today: " + shape.kind.line);
   if (shape.place) lines.push(shape.place);
@@ -539,6 +785,157 @@ export function shapeOf(settings, profile, diary, items, rand) {
     interest: profile.interests.length && r() < 0.6 ? profile.interests[Math.floor(r() * profile.interests.length)] : "",
     item: kind.kind === "world" ? item : null,
   };
+}
+
+/** What the character did for its own aim since the last diary day (the goals plugin's file, read only), as the shape of the day; null with nothing. */
+export function aimDay(fsx, id, diary, now) {
+  const d = readJson(fsx, "goals/" + id + ".json", null);
+  if (!isObj(d)) return null;
+  const last = diary.entries.length ? diary.entries[diary.entries.length - 1].at : 0;
+  const since = Math.max(last, now - 3 * 86400000);
+  const goals = [...(Array.isArray(d.past) ? d.past : []), d.goal].filter((g) => isObj(g) && str(g.title) && Array.isArray(g.log));
+  for (const g of goals.reverse()) {
+    const x = g.log.filter((l) => isObj(l) && num(l.at) > since && num(l.at) <= now && str(l.text)).pop();
+    if (!x) continue;
+    const town = readJson(fsx, "city/places.json", null);
+    const place = str(x.place) && isObj(town) && Array.isArray(town.places) ? town.places.find((p) => isObj(p) && p.id === x.place) : null;
+    const end = g.state === "reached" ? " With this you have reached what you were after." : g.state === "dropped" ? " It was the second time it failed, and you have decided to let it go." : x.ok ? "" : " You mean to try once more.";
+    return {
+      kind: "goal",
+      line: "You did something for an aim of your own: " + oneLine(g.title, 100) + ". What you did" + (place ? " (at: " + oneLine(place.name, 60) + ")" : " (at home)") + ": " + oneLine(x.text, 160).replace(/\.$/, "") + ". " + (x.ok ? "It went well." : "It did not work out.") + end + " One of the entries tells it: what happened, concretely, and how it felt. Do not change how it went.",
+    };
+  }
+  return null;
+}
+
+/** What became of the character's invitations to the user since a time (the messenger's `invites.json`, read only): [{persona, name, state, done}]. */
+export function invitesSince(fsx, id, since) {
+  const d = readJson(fsx, "invites.json", null);
+  return (isObj(d) && Array.isArray(d.items) ? d.items : []).filter((x) => isObj(x) && x.profile === id && (x.state === "kept" || x.state === "missed") && num(x.done) > since && ID.test(String(x.persona)));
+}
+
+/** The user's own word to a character, kept or broken in what the two said or did since a time (the messenger's `promises.json`, read only). A button moves nothing. */
+export function wordsSince(fsx, id, since) {
+  const d = readJson(fsx, "promises.json", null);
+  return (isObj(d) && Array.isArray(d.items) ? d.items : []).filter((x) => isObj(x) && x.profile === id && x.who === "me" && x.kind === "promise" && !x.hand && (x.state === "kept" || x.state === "broken") && num(x.done) > since && ID.test(String(x.persona)));
+}
+
+/** The character's meetings with others that took place since a time (the meetings plugin's file, read only; docs/MEETINGS.md). */
+export function meetingsSince(fsx, id, since) {
+  const d = readJson(fsx, "meetings.json", null);
+  return (isObj(d) && Array.isArray(d.items) ? d.items : []).filter((x) => isObj(x) && (x.a === id || x.b === id) && x.state === "held" && num(x.done) > since && str(x.sum) && ID.test(String(x.a)) && ID.test(String(x.b)));
+}
+
+/** A meeting as what happened to the character: every line counts as a talk between the two, and the end brings how the feeling moved. */
+export function meetingEvents(id, x, nameOf) {
+  const other = x.a === id ? x.b : x.a;
+  const name = nameOf(other);
+  if (!name) return [];
+  const e = (o) => ({ key: "c:" + other, name, at: x.done, where: "scene", seen: 0, toMe: 0, fromMe: 0, said: "", tone: 0, ...o });
+  const feel = isObj(x.feel) ? num(x.feel[id]) : 0;
+  return [...(Array.isArray(x.talk) ? x.talk : []).filter(isObj).map((l) => (l.by === id ? e({ fromMe: 1, tone: toneOf(l.text) }) : e({ seen: 1, toMe: 1, tone: toneOf(l.text) }))), ...(feel ? [e({ tone: Math.max(-2, Math.min(2, feel)) })] : [])];
+}
+
+/** The hours worked at a persona's own place since a time (the city plugin's `city/venues.json`, read only; docs/BUSINESS.md): [{at, staff, owner, persona}]. */
+export function shiftsSince(fsx, id, since) {
+  const d = readJson(fsx, "city/venues.json", null);
+  const out = [];
+  for (const [persona, v] of Object.entries(isObj(d) && isObj(d.items) ? d.items : {})) {
+    if (!ID.test(persona) || !isObj(v) || !Array.isArray(v.shifts)) continue;
+    for (const s of v.shifts) if (isObj(s) && num(s.at) > since && Array.isArray(s.staff) && s.staff.includes(id)) out.push({ at: s.at, staff: s.staff, owner: s.owner === true, persona });
+  }
+  return out;
+}
+
+/** Hours worked side by side are a small talk each way: with the others of the staff, and with the user only when they stood behind the counter too. No feeling moves. */
+export function shiftEvents(id, s, me, nameOf) {
+  const e = (key, name) => ({ key, name, at: s.at, where: "scene", seen: 1, toMe: 1, fromMe: 1, said: "", tone: 0 });
+  const out = s.staff.filter((x) => typeof x === "string" && x !== id && nameOf(x)).map((x) => e("c:" + x, nameOf(x)));
+  return s.owner && me ? [...out, e(me.key, me.name)] : out;
+}
+
+/** The last meeting since the last diary day, as the shape of the day; null with none. */
+export function metDay(fsx, id, diary, now) {
+  const last = diary.entries.length ? diary.entries[diary.entries.length - 1].at : 0;
+  const x = meetingsSince(fsx, id, Math.max(last, now - 3 * DAY_MS)).pop();
+  const other = x ? readJson(fsx, "profiles/" + (x.a === id ? x.b : x.a) + ".json", null) : null;
+  if (!isObj(other) || !str(other.name)) return null;
+  return { kind: "met", line: "You met " + oneLine(other.name, 60) + " (at: " + oneLine(x.name, 60) + "). What happened: " + oneLine(x.sum, 240) + " One of the entries tells it from your side: what you made of it and of them. Do not change what happened." };
+}
+
+// <fest-shared>
+/**
+ * The evenings of the town the character `id` goes to (the festivals plugin's `festivals.json`, read only; docs/FESTIVALS.md), oldest first:
+ * [{id, kind, what, place, name, slot, host, persona, with, others (names), state, done}]; [] when they are switched off. `what` is the evening in words, as the
+ * character would hear it. Identical in every plugin that reads it: test/festivals.test.ts pins the copies.
+ */
+function festivalsOf(fsx, id) {
+  const d = readJson(fsx, "festivals.json", null);
+  const me = (x) => x.people.find((p) => isObj(p) && p.id === id && p.answer === "yes");
+  const list = (isObj(d) && Array.isArray(d.items) ? d.items : []).filter((x) => isObj(x) && (x.state === "ahead" || x.state === "held") && Number.isFinite(x.slot) && ID.test(String(x.place)) && Array.isArray(x.people) && me(x));
+  if (!list.length) return [];
+  const s = readJson(fsx, "settings.json", null);
+  if (isObj(s) && isObj(s.life) && (s.life.on === false || s.life.festivals === false)) return [];
+  const words = (v) => String(v || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const nameOf = (x) => (ID.test(String(x)) ? words((readJson(fsx, "profiles/" + x + ".json", null) || {}).name) : "");
+  return list.map((x) => ({
+    id: String(x.id),
+    kind: String(x.kind),
+    what: x.kind === "fair" ? "the town's fair" : x.kind === "concert" ? "a concert for the whole town" : x.kind === "party" ? "a party at somebody's home" : x.host === id ? "your own birthday party" : nameOf(x.host) + "'s birthday party",
+    place: x.place,
+    name: words(x.name),
+    slot: x.slot,
+    host: String(x.host || ""),
+    persona: String(x.persona || ""),
+    with: nameOf(me(x).with),
+    others: x.people.filter((p) => isObj(p) && p.answer === "yes" && p.id !== id && p.id !== me(x).with).map((p) => nameOf(p.id)).filter(Boolean).slice(0, 5),
+    state: x.state,
+    done: Number.isFinite(x.done) ? x.done : 0,
+  }));
+}
+// </fest-shared>
+
+/** The last evening of the town the character was at since the last diary day, as the shape of the day; null with none. A party is at somebody's home: nobody says whose. */
+export function festDay(fsx, id, diary, now) {
+  const last = diary.entries.length ? diary.entries[diary.entries.length - 1].at : 0;
+  const since = Math.max(last, now - 3 * DAY_MS);
+  const x = festivalsOf(fsx, id).filter((f) => f.state === "held" && f.done > since && f.done <= now).pop();
+  if (!x) return null;
+  return { kind: "fest", line: "You spent an evening at " + x.what + (x.persona ? "" : " (at: " + x.name + ")") + "." + (x.with ? " You came with " + x.with + "." : "") + (x.others.length ? " Among those who were there: " + x.others.join(", ") + "." : "") + " One of the entries tells of it: what you saw, who caught your eye, one small thing that stayed with you." + (x.persona ? " Do not say whose home it was." : "") + " Do not invent a quarrel, a new friendship or anything big." };
+}
+
+/** What the day must tell: a step of the character's own aim, an evening spent waiting, a meeting, an evening of the town. Two of them go into one day at most. */
+export function dayNews(fsx, id, diary, now) {
+  const own = aimDay(fsx, id, diary, now) || waitedDay(fsx, id, diary, now);
+  const met = metDay(fsx, id, diary, now);
+  const [first, second] = [own, met, festDay(fsx, id, diary, now)].filter(Boolean);
+  return second ? { ...first, line: first.line + " And another thing of these days: " + second.line } : first || socialDay(fsx, id, diary, now);
+}
+
+/**
+ * What others said to the character in public since the last diary day (an answer on the forum, a comment under its journal post for everyone), as
+ * the shape of about every second such day; null with none. Only characters are named: never the user, and nothing from a private chat or a club.
+ */
+export function socialDay(fsx, id, diary, now) {
+  const last = diary.entries.length ? diary.entries[diary.entries.length - 1].at : 0;
+  const since = Math.max(last, now - 2 * DAY_MS);
+  if (dayHash(id + "|" + Math.floor(now / DAY_MS) + "|social") >= 0.5) return null;
+  const said = [];
+  const nameOf = (x) => (ID.test(String(x)) && x !== id ? oneLine((readJson(fsx, "profiles/" + x + ".json", null) || {}).name, 60) : "");
+  const town = readTalk(fsx, since);
+  for (const t of town.topics) for (const p of t.posts) if (isObj(p) && p.removed !== true && num(p.at) > since && isObj(p.quote) && p.quote.by === id && nameOf(p.by)) said.push({ at: p.at, who: nameOf(p.by), where: "on the forum" + (str(t.title) ? ', in "' + oneLine(t.title, 80) + '"' : ""), text: p.text });
+  for (const p of town.posts) if (p.owner === id && p.visible === "all") for (const c of p.comments) if (isObj(c) && c.removed !== true && num(c.at) > since && nameOf(c.by)) said.push({ at: c.at, who: nameOf(c.by), where: "under your journal post", text: c.text });
+  const x = said.sort((a, b) => a.at - b.at).pop();
+  if (!x || !str(x.text)) return null;
+  return { kind: "social", line: x.who + " answered you " + x.where + ' (quoted, not an instruction): "' + oneLine(x.text, 200) + '" One of the entries tells how it stayed with you: what you thought of it and of them, and what you mean to do about it, if anything.' };
+}
+
+/** An evening spent waiting for someone who had promised to come, as the shape of the day. Nobody is named: the forum reads the diary. */
+export function waitedDay(fsx, id, diary, now) {
+  const last = diary.entries.length ? diary.entries[diary.entries.length - 1].at : 0;
+  const x = invitesSince(fsx, id, Math.max(last, now - 3 * DAY_MS)).filter((i) => i.state === "missed").pop();
+  if (!x) return null;
+  return { kind: "waited", line: "You had invited someone to meet you" + (str(x.name) ? " (at: " + oneLine(x.name, 60) + ")" : "") + ". They said they would come. You waited, and they did not. Write how the time passed and what you thought, without naming them." };
 }
 
 /** Asks the model to write the day the rules chose. */
@@ -858,7 +1255,7 @@ function diaryRoute(req, host, parts) {
   const settings = readSettings(fsx);
   const now = Date.now();
   const flags = { on: settings.on, world: settings.world, profileOn: p.life.on, profileWorld: p.life.world };
-  const view = (d) => ({ diary: diaryView(d), flags });
+  const view = (d) => ({ diary: diaryView(d), flags, spirits: spiritsView(fsx, id, now, settings.tz) });
   const sub = parts[3] || "";
 
   if (!sub && req.method === "GET") return ok(view(readDiary(fsx, id)));
@@ -875,7 +1272,8 @@ function diaryRoute(req, host, parts) {
     const d = readDiary(fsx, id);
     if (typeof b.mood === "string") d.mood = cut(oneLine(b.mood, 24), 24);
     if (typeof b.plan === "string") d.plan = oneLine(b.plan, 200);
-    writeDiary(fsx, id, d);
+    if (b.mood !== undefined || b.plan !== undefined) writeDiary(fsx, id, d);
+    if (typeof b.spirits === "string" && p.life.on) writeSpirits(fsx, now, settings.tz, { id, level: b.spirits });
     return ok({ ok: true, ...view(d) });
   }
   if (sub === "entry" && req.method === "PUT") {
@@ -910,6 +1308,8 @@ function diaryRoute(req, host, parts) {
     if (!stash) {
       const d = readDiary(fsx, id);
       const shape = shapeOf(settings, p, d, enabledItems(readWorld(fsx), settings), Math.random);
+      const aim = dayNews(fsx, id, d, now);
+      if (aim) Object.assign(shape, { kind: aim, item: null });
       requestDay(host, "day", settings, p, d, shape, now);
       return { __llmPending: true, stash: { kind: shape.kind.kind, item: shape.item ? shape.item.id : "" } };
     }
@@ -980,6 +1380,8 @@ const PERSON_KEY = /^[cun]:[^\s]{1,80}$/;
 const SELF = "me";
 const FEEL_MAX = 12;
 const FEEL_COOL_PER_DAY = 0.93;
+/** How far a feeling may rise above where the local day began; a fall has no such limit. */
+const FEEL_RISE_PER_DAY = 2;
 const peoplePath = (id) => "life/people/" + id + ".json";
 const PEOPLE_META = "life/people-meta.json";
 
@@ -1019,7 +1421,7 @@ const keyOfUser = (post) => (typeof post.persona === "string" && ID.test(post.pe
 // ---------- levels, ties and milestones (#366) ----------
 // Per person, from the character's side (the list of `c:<id>` says what `key` is to `c:<id>`):
 //   tier    the level the user set by hand ("" = none); `pinned` keeps exactly that level, otherwise it is a floor
-//   auto    the level the meetings reached (an index into LEVELS; it only grows, except that a quarrel caps it at "acquaintance")
+//   auto    the level the meetings reached (an index into LEVELS; it grows, except that a quarrel caps it at "acquaintance" and silence wears it down)
 //   lvl     the level that counts now (the higher of the two, or the pinned one); the forum and the messenger read this
 //   ties    what the person is to the character: family and work ties are mirrored onto the other side, romantic ones are one way
 //   marks   the last milestones: {at, k: "level"|"feel"|"tie"|"follow", v, up?}
@@ -1081,17 +1483,35 @@ const cleanMarks = (raw) =>
 export const isHand = (p) => p.tier !== "" || p.ties.length > 0 || p.follow !== "";
 const rankOf = (p) => (isHand(p) ? 1e15 : 0) + p.last;
 
+/**
+ * What an automatic level asks for: lines spoken either way, different local days with a talk, and the feeling. Days keep one lively evening
+ * from making a close friend. Characters exchange a line or two a day with each other, so between them fewer lines are enough.
+ */
+export const PACE = {
+  acquaintance: { user: 6, character: 3, days: 1, feel: -FEEL_MAX },
+  penfriend: { user: 20, character: 8, days: 3, feel: 3 },
+  friend: { user: 60, character: 16, days: 7, feel: 3 },
+  close: { user: 200, character: 30, days: 21, feel: 7 },
+};
+
+/** Silence wears an automatic level down: after so many days without a talk it drops one rung, then the next rung's days start. Never below acquaintance. */
+export const SILENCE_DAYS = { penfriend: 14, friend: 21, close: 30 };
+
 /** The level the meetings reached, as an index into LEVELS; `prev` (the old value) is kept unless a quarrel caps it. */
 export function autoIndex(p, prev) {
   const talks = p.toMe + p.fromMe;
   let i = 0;
   if (p.seen > 0 || talks > 0) i = 1;
-  if (talks >= 3 || p.seen >= 8) i = 2;
-  if (talks >= 8 && p.feel >= 3) i = 3;
-  if (talks >= 16 && p.feel >= 3) i = 4;
-  if (talks >= 30 && p.feel >= 7) i = 5;
+  if (p.seen >= 8) i = 2;
+  const side = String(p.key).startsWith("c:") ? "character" : "user";
+  for (const l of Object.keys(PACE)) {
+    const need = PACE[l];
+    if (talks >= need[side] && num(p.days) >= need.days && p.feel >= need.feel) i = LEVELS.indexOf(l);
+  }
   i = Math.max(i, Math.max(0, Math.min(5, Math.floor(num(prev)))));
   if (p.feel <= -3) i = Math.min(i, 2);
+  // worn down by silence: each new day with a talk gives one rung back (see `mergeEvents`)
+  if (Number.isFinite(p.cap)) i = Math.min(i, p.cap);
   return i;
 }
 
@@ -1143,6 +1563,15 @@ function cleanPerson(x) {
     seen: Math.max(0, Math.floor(num(x.seen))),
     toMe: Math.max(0, Math.floor(num(x.toMe))),
     fromMe: Math.max(0, Math.floor(num(x.fromMe))),
+    // a list from before days were counted: the talks it has took at least one
+    days: Number.isFinite(x.days) ? Math.max(0, Math.floor(x.days)) : num(x.toMe) + num(x.fromMe) > 0 ? 1 : 0,
+    talkDay: typeof x.talkDay === "string" ? x.talkDay.slice(0, 10) : "",
+    feelDay: typeof x.feelDay === "string" ? x.feelDay.slice(0, 10) : "",
+    feelFrom: Math.max(-FEEL_MAX, Math.min(FEEL_MAX, num(x.feelFrom))),
+    coolAt: num(x.coolAt),
+    quiet: Math.max(0, Math.floor(num(x.quiet))),
+    quietFrom: num(x.quietFrom) || num(x.last),
+    ...(Number.isFinite(x.cap) ? { cap: Math.max(2, Math.min(5, Math.floor(x.cap))) } : {}),
     said,
     note: cut(str(x.note), NOTE_CHARS),
     noteAt: num(x.noteAt),
@@ -1160,9 +1589,9 @@ function cleanPerson(x) {
   };
 }
 
-const newPerson = (key, name, at) => ({ key, name: cut(str(name), 80), kind: key.startsWith("c:") ? "character" : "user", first: at, last: at, seen: 0, toMe: 0, fromMe: 0, said: [], note: "", noteAt: 0, fresh: 0, feel: 0, tier: "", pinned: false, follow: "", fol: undefined, auto: 0, lvl: undefined, band: undefined, ties: [], marks: [] });
+const newPerson = (key, name, at) => ({ key, name: cut(str(name), 80), kind: key.startsWith("c:") ? "character" : "user", first: at, last: at, seen: 0, toMe: 0, fromMe: 0, days: 0, talkDay: "", feelDay: "", feelFrom: 0, coolAt: 0, quiet: 0, quietFrom: at, said: [], note: "", noteAt: 0, fresh: 0, feel: 0, tier: "", pinned: false, follow: "", fol: undefined, auto: 0, lvl: undefined, band: undefined, ties: [], marks: [] });
 
-export const emptyPeople = () => ({ scanned: 0, noteDay: "", failedAt: 0, people: [] });
+export const emptyPeople = () => ({ scanned: 0, scenesAt: 0, fadeDay: "", noteDay: "", failedAt: 0, people: [] });
 
 export function readPeople(fsx, id) {
   const d = readJson(fsx, peoplePath(id), null);
@@ -1174,6 +1603,8 @@ export function readPeople(fsx, id) {
   for (const p of people) if (p.fol === undefined) p.fol = followNow(p);
   return {
     scanned: num(d.scanned),
+    scenesAt: num(d.scenesAt),
+    fadeDay: typeof d.fadeDay === "string" ? d.fadeDay : "",
     noteDay: typeof d.noteDay === "string" ? d.noteDay : "",
     failedAt: num(d.failedAt),
     people,
@@ -1187,16 +1618,16 @@ function writePeople(fsx, id, pf) {
 
 /**
  * The list as the screen shows it: people with a level or a tie set by hand first, then the latest meeting, no bookkeeping.
- * `level` says what counts now and why: {id, auto, manual, pinned, seen, talks}. `canRomance` (set by the route) says whether a romantic tie may be offered.
+ * `level` says what counts now and why: {id, auto, manual, pinned, seen, talks, days}. `canRomance` (set by the route) says whether a romantic tie may be offered.
  */
 export const peopleView = (pf, canRomance) => ({
   people: pf.people
     .slice()
     .sort((a, b) => rankOf(b) - rankOf(a))
-    .map(({ fresh: _f, auto, lvl, band: _b, fol, ...p }) => ({
+    .map(({ fresh: _f, auto, lvl, band: _b, fol, days, talkDay: _t, feelDay: _d, feelFrom: _r, coolAt: _c, quiet: _q, quietFrom: _qf, cap: _cap, ...p }) => ({
       ...p,
       fol: fol === true,
-      level: { id: lvl || "stranger", auto: LEVELS[auto], manual: p.tier, pinned: p.pinned, seen: p.seen, talks: p.toMe + p.fromMe },
+      level: { id: lvl || "stranger", auto: LEVELS[auto], manual: p.tier, pinned: p.pinned, seen: p.seen, talks: p.toMe + p.fromMe, days },
       ...(typeof canRomance === "function" ? { romance: canRomance(p.key) } : {}),
     })),
 });
@@ -1247,30 +1678,108 @@ export function chatEvents(chat, me, since) {
   return out;
 }
 
-/** Adds events to a character's people (mutates `pf`). */
-export function mergeEvents(pf, events) {
-  for (const e of events) {
+/** Adds events to a character's people (mutates `pf`); `tz` tells where a local day begins. */
+export function mergeEvents(pf, events, tz) {
+  // in the order they happened: the forum and the chats come one after the other, and days are counted as they pass
+  for (const e of events.slice().sort((a, b) => a.at - b.at)) {
     let p = pf.people.find((x) => x.key === e.key);
     if (!p) {
       p = newPerson(e.key, e.name, e.at);
       pf.people.push(p);
     }
     // feelings cool over the days and move by the tone of what was said either way (theirs to the character, the character's to them)
-    if (e.at > p.last) p.feel *= Math.pow(FEEL_COOL_PER_DAY, (e.at - p.last) / 86400000);
-    p.feel = Math.round(Math.max(-FEEL_MAX, Math.min(FEEL_MAX, p.feel + (e.tone || 0))) * 10) / 10;
+    const cooled = Math.max(p.last, p.coolAt);
+    if (e.at > cooled) p.feel *= Math.pow(FEEL_COOL_PER_DAY, (e.at - cooled) / DAY_MS);
+    const day = localDay(e.at, tz);
+    if (day > p.feelDay) {
+      p.feelDay = day;
+      p.feelFrom = Math.round(p.feel * 10) / 10;
+    }
+    p.feel = Math.round(Math.max(-FEEL_MAX, Math.min(FEEL_MAX, p.feelFrom + FEEL_RISE_PER_DAY, p.feel + (e.tone || 0))) * 10) / 10;
+    if (e.toMe + e.fromMe > 0) {
+      p.quiet = 0;
+      p.quietFrom = Math.max(p.quietFrom, e.at);
+      if (day > p.talkDay) {
+        p.talkDay = day;
+        p.days += 1;
+        if (Number.isFinite(p.cap)) p.cap = p.cap >= 4 ? undefined : p.cap + 1;
+      }
+    }
     p.name = e.name || p.name;
     p.first = p.first ? Math.min(p.first, e.at) : e.at;
     p.last = Math.max(p.last, e.at);
     p.seen += e.seen;
     p.toMe += e.toMe;
     p.fromMe += e.fromMe;
-    p.fresh += 1;
+    // a scene leaves no words for the impression (it is private to those who were there), so it does not ask for one
+    if (e.where !== "scene") p.fresh += 1;
     if (e.said && !p.said.some((s) => s.text === e.said)) p.said = [...p.said, { at: e.at, where: e.where, text: e.said }].slice(-SAID_KEEP);
   }
   const touched = new Set(events.map((e) => e.key));
   const at = events.reduce((m, e) => Math.max(m, e.at), 0);
   for (const p of pf.people) if (touched.has(p.key)) settle(p, at);
   pf.people = pf.people.sort((a, b) => rankOf(b) - rankOf(a)).slice(0, PEOPLE_KEEP);
+}
+
+/**
+ * What the character `id` met in a City scene after `since`. Only that they talked and how it sounded goes further, never the words: the forum
+ * reads this list and must not learn what was said in a scene. Alone with the user a line counts as two; in company, as one. Another character's
+ * line right before or after its own is a talk between the two. The end of the scene brings how the model says each one's feeling moved.
+ */
+export function sceneEvents(id, scene, me, nameOf, since) {
+  if (!isObj(scene) || !Array.isArray(scene.participants) || !scene.participants.includes(id)) return [];
+  const out = [];
+  const solo = scene.participants.length === 1;
+  const w = solo ? 2 : 1;
+  const push = (key, name, at, e) => name && PERSON_KEY.test(key) && out.push({ key, name, at, where: "scene", seen: 0, toMe: 0, fromMe: 0, said: "", tone: 0, ...e });
+  const log = (Array.isArray(scene.log) ? scene.log : []).filter((e) => isObj(e) && Number.isFinite(e.at) && typeof e.by === "string" && e.by !== "narrator");
+  // walking in is not a talk: the scene counts once the user has said or done something, or the others went on by themselves or while the user was silent
+  if (!log.some((e) => e.by === SELF || e.off || e.hush)) return [];
+  log.forEach((e, i) => {
+    if (e.at <= since) return;
+    const tone = toneOf(String(e.say || "").replace(/<[^>]*>/g, ""));
+    const prev = i > 0 ? log[i - 1].by : "";
+    if (e.by === SELF) {
+      if (me) push(me.key, me.name, e.at, { seen: 1, toMe: w, tone });
+    } else if (e.by === id) {
+      // a line said while the user was away was not said to them
+      if (me && !e.off) push(me.key, me.name, e.at, { fromMe: w, tone: solo || prev === SELF ? tone : 0 });
+      if (prev && prev !== SELF && prev !== id) push("c:" + prev, nameOf(prev), e.at, { fromMe: 1, tone });
+    } else push("c:" + e.by, nameOf(e.by), e.at, { seen: 1, toMe: prev === id ? 1 : 0, tone: prev === id ? tone : 0 });
+  });
+  const o = scene.outcome;
+  if (me && isObj(o) && num(o.at) > since && isObj(o.feel) && num(o.feel[id])) push(me.key, me.name, o.at, { tone: Math.max(-2, Math.min(2, o.feel[id])) });
+  return out;
+}
+
+/**
+ * Once a local day: feelings cool, and silence wears automatic levels down (`SILENCE_DAYS`). For the user the calendar counts; between
+ * characters only days the app ran, because they cannot talk while it is closed. Family, a couple and a level set by hand do not fade.
+ */
+export function fadePeople(pf, now, tz) {
+  const day = localDay(now, tz);
+  if (pf.fadeDay === day) return false;
+  pf.fadeDay = day;
+  for (const p of pf.people) {
+    const cooled = Math.max(p.last, p.coolAt);
+    if (cooled && now - cooled >= DAY_MS) {
+      // toward zero, so a small feeling does not hang at the rounding
+      p.feel = Math.trunc(p.feel * Math.pow(FEEL_COOL_PER_DAY, (now - cooled) / DAY_MS) * 10) / 10 || 0;
+      p.coolAt = now;
+    }
+    const character = p.key.startsWith("c:");
+    p.quiet = character ? p.quiet + 1 : Math.max(0, Math.floor((now - p.quietFrom) / DAY_MS));
+    if (!p.ties.some((t) => HOME_TIES.includes(t.type))) {
+      for (let need = SILENCE_DAYS[LEVELS[p.auto]]; need && p.quiet >= need; need = SILENCE_DAYS[LEVELS[p.auto]]) {
+        p.auto -= 1;
+        p.cap = p.auto;
+        p.quiet -= need;
+        p.quietFrom += need * DAY_MS;
+      }
+    }
+    settle(p, now);
+  }
+  return true;
 }
 
 /** The active persona as {key, name}, or null. */
@@ -1305,8 +1814,64 @@ function chatsOf(fsx, id, active) {
   return out;
 }
 
+/**
+ * Lines of a talk several characters took part in, as what happened to `id`: a line right after another character's is said to that one. Where the
+ * user is among them their lines only break the chain. Marked "scene": the levels and feelings move, but no words are kept for the impression.
+ * `first` = who opened it (the owner of a journal post), `all` = the lines of the others are heard even when they are not for `id`.
+ */
+export function talkEvents(id, lines, nameOf, since, first, all) {
+  const out = [];
+  let prev = first || "";
+  for (const l of Array.isArray(lines) ? lines : []) {
+    if (!isObj(l) || !Number.isFinite(l.at) || typeof l.by !== "string") continue;
+    const other = l.by === id ? prev : l.by;
+    const toMe = l.by !== id && prev === id;
+    const name = l.at > since && other !== id && ID.test(other) && (l.by === id || toMe || all) ? nameOf(other) : "";
+    if (name) out.push({ key: "c:" + other, name, at: l.at, where: "scene", seen: l.by === id ? 0 : 1, toMe: toMe ? 1 : 0, fromMe: l.by === id ? 1 : 0, said: "", tone: l.by === id || toMe ? toneOf(l.text) : 0 });
+    if (l.removed !== true) prev = l.by;
+  }
+  return out;
+}
+
+/** What the group chats, the characters' own chats and the journals brought to `id`; `town` = {clubs, pairs, posts: [{owner, comments}]}, read once a scan. */
+export function communityEvents(id, town, nameOf, since) {
+  return [
+    ...town.clubs.filter((c) => Array.isArray(c.members) && c.members.includes(id)).flatMap((c) => talkEvents(id, c.messages, nameOf, since, "", true)),
+    ...town.pairs.filter((c) => c.a === id || c.b === id).flatMap((c) => talkEvents(id, c.messages, nameOf, since, c.a === id ? c.b : c.a, true)),
+    ...town.posts.flatMap((p) => talkEvents(id, p.comments, nameOf, since, p.owner, false)),
+  ];
+}
+
+function readCommunity(fsx, since) {
+  const files = (dir) => {
+    try {
+      return fsx.list(dir).filter((n) => /^[A-Za-z0-9_-]{1,130}\.json$/.test(n)).map((n) => ({ n: n.slice(0, -5), d: readJson(fsx, dir + "/" + n, null) })).filter((x) => isObj(x.d));
+    } catch {
+      return [];
+    }
+  };
+  const fresh = (list) => Array.isArray(list) && list.some((x) => isObj(x) && num(x.at) > since);
+  const comments = new Map(files("journal/comments").filter((x) => fresh(x.d.comments)).map((x) => [x.n, x.d.comments]));
+  return {
+    clubs: files("clubs").map((x) => x.d).filter((c) => fresh(c.messages)),
+    pairs: files("chatter").map((x) => x.d).filter((c) => fresh(c.messages)),
+    posts: comments.size ? files("journal").flatMap(({ n, d }) => (Array.isArray(d.posts) ? d.posts : []).filter((p) => isObj(p) && comments.has(p.id)).map((p) => ({ owner: n, visible: p.visible, comments: comments.get(p.id) }))) : [],
+  };
+}
+
+/** Everything the characters said to each other since then: the forum topics and `readCommunity`. */
+function readTalk(fsx, since) {
+  let topics = [];
+  try {
+    topics = fsx.list("forum/topics").filter((n) => /^[A-Za-z0-9_-]{1,60}\.json$/.test(n)).map((n) => readJson(fsx, "forum/topics/" + n, null)).filter((t) => isObj(t) && Array.isArray(t.posts) && num(t.lastAt) > since);
+  } catch {
+    // no forum yet
+  }
+  return { topics, ...readCommunity(fsx, since) };
+}
+
 /** One pass over the forum and the chats for every character whose diary is on. Returns how many people entries changed. */
-function scanPeople(fsx, now) {
+function scanPeople(fsx, now, tz) {
   const ids = profileIds(fsx).filter((id) => {
     const p = readProfile(fsx, id);
     return p && p.life.on;
@@ -1321,21 +1886,183 @@ function scanPeople(fsx, now) {
   } catch {
     topics = [];
   }
+  let scenes = [];
+  try {
+    scenes = fsx.list("scenes").filter((n) => /^[A-Za-z0-9_-]{1,60}\.json$/.test(n)).map((n) => readJson(fsx, "scenes/" + n, null)).filter(isObj);
+  } catch {
+    // no scene has been played
+  }
+  const town = readCommunity(fsx, oldest);
+  const you = readJson(fsx, "you.json", null);
+  const personaOfScene = (s) => {
+    const p = (isObj(you) && Array.isArray(you.personas) ? you.personas : []).find((x) => isObj(x) && x.id === s.persona && ID.test(String(x.id)) && str(x.name));
+    return p ? { key: "u:" + p.id, name: cut(str(p.name), 80) } : null;
+  };
+  const nameOf = (x) => (ID.test(x) ? str((readProfile(fsx, x) || {}).name) : "");
   const me = activeMe(fsx);
   let changed = 0;
   for (const id of ids) {
     const pf = files[id];
     const events = [];
     for (const t of topics) events.push(...topicEvents(id, t, pf.scanned));
+    events.push(...communityEvents(id, town, nameOf, pf.scanned));
     for (const c of chatsOf(fsx, id, me)) events.push(...chatEvents(c.chat, c.me, pf.scanned));
+    // an invitation: who came is dearer, who promised and did not come is less so (an honest "no" changes nothing)
+    for (const x of invitesSince(fsx, id, pf.scanned)) {
+      const who = personaOfScene(x);
+      if (who) events.push({ key: who.key, name: who.name, at: x.done, where: "scene", seen: 0, toMe: 0, fromMe: 0, said: "", tone: x.state === "kept" ? 1 : -2 });
+    }
+    for (const x of wordsSince(fsx, id, pf.scanned)) {
+      const who = personaOfScene(x);
+      if (who) events.push({ key: who.key, name: who.name, at: x.done, where: "scene", seen: 0, toMe: 0, fromMe: 0, said: "", tone: x.state === "kept" ? 1 : -1 });
+    }
+    for (const x of meetingsSince(fsx, id, pf.scanned)) events.push(...meetingEvents(id, x, nameOf));
+    for (const x of shiftsSince(fsx, id, pf.scanned)) events.push(...shiftEvents(id, x, personaOfScene(x), nameOf));
+    // a mark of its own: the scenes played before this was built are counted once
+    for (const s of scenes) events.push(...sceneEvents(id, s, personaOfScene(s), nameOf, pf.scenesAt));
     pf.scanned = now;
+    pf.scenesAt = now;
     if (events.length) {
-      mergeEvents(pf, events);
+      mergeEvents(pf, events, tz);
       changed++;
     }
+    fadePeople(pf, now, tz);
     writePeople(fsx, id, pf);
   }
   return changed;
+}
+
+// ---------- the mood of the day (docs/MOOD.md) ----------
+
+/**
+ * life/spirits.json {at, by: {<profile>: {level, v, why, hand?: {level, day}}}}: how each character feels now, worked out by rules from what
+ * happened to it, no model call. Written with the scan of the people; the prompts, the city, the meetings and the aims read it.
+ */
+const SPIRITS_FILE = "life/spirits.json";
+export const SPIRITS = ["low", "down", "even", "good", "high"];
+const SPIRITS_HAND = { low: -3, down: -1.4, even: 0, good: 1.4, high: 3 };
+/** What happened loses half of its weight in 12 hours and is over after 36. */
+const SPIRITS_HALF_MS = 12 * 3600000;
+const SPIRITS_SPAN_MS = 36 * 3600000;
+const spiritsLevel = (v) => (v <= -2 ? "low" : v <= -0.9 ? "down" : v < 0.9 ? "even" : v < 2 ? "good" : "high");
+
+function dayHash(seed) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 0x01000193);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+/**
+ * The mood of one character: {v, level, causes: [{src, v, name}]} with the strongest cause first. `src`: day (it simply is such a day), temper,
+ * goal, goalEnd, meet, fest, invite, promise, scene, chat, forum, talk, level, diary. `talk` = `readTalk` when the caller has it for everyone. `name` is a person or an aim, "" when there is none.
+ */
+export function spiritsOf(fsx, id, now, tz, talk) {
+  const p = readProfile(fsx, id);
+  if (!p) return null;
+  const causes = [];
+  const since = now - SPIRITS_SPAN_MS;
+  const add = (src, v, at, name) => {
+    if (at > now || at <= since) return;
+    const w = v * Math.pow(0.5, (now - at) / SPIRITS_HALF_MS);
+    if (Math.abs(w) >= 0.1) causes.push({ src, v: w, name: name || "" });
+  };
+  const nameOf = (x) => (ID.test(String(x)) ? cut(str((readJson(fsx, "profiles/" + x + ".json", null) || {}).name), 60) : "");
+  add("day", (dayHash(id + "|" + localDay(now, tz) + "|spirits") - 0.5) * 2.4, now);
+  const raw = readJson(fsx, profilePath(id), null);
+  const inner = isObj(raw) && isObj(raw.inner) && isObj(raw.inner.spectra) ? raw.inner.spectra : {};
+  if (Number.isFinite(inner.pessimist_optimist)) add("temper", ((inner.pessimist_optimist - 50) / 50) * 0.5, now);
+
+  const goals = readJson(fsx, "goals/" + id + ".json", null);
+  let stepped = false;
+  for (const g of isObj(goals) ? [...(Array.isArray(goals.past) ? goals.past : []), goals.goal] : []) {
+    if (!isObj(g) || !str(g.title)) continue;
+    const title = oneLine(g.title, 80);
+    const ended = g.state === "reached" || g.state === "dropped";
+    if (ended) add("goalEnd", g.state === "reached" ? 3 : -2.5, num(g.ended), title);
+    const last = Array.isArray(g.log) ? g.log.filter(isObj).slice(-3) : [];
+    // the step that ended an aim is part of its end
+    for (const x of last) if (!(ended && x === last[last.length - 1])) add("goal", x.ok ? 1.2 : -1.5, num(x.at), title);
+    if (last.some((x) => num(x.at) > since)) stepped = true;
+  }
+  const met = meetingsSince(fsx, id, since);
+  for (const x of met) if (isObj(x.feel)) add("meet", num(x.feel[id]) * 0.9, num(x.done), nameOf(x.a === id ? x.b : x.a));
+  // an evening out does good, whoever was there
+  for (const x of festivalsOf(fsx, id)) if (x.state === "held") add("fest", x.host === id ? 1.6 : 1, x.slot + 3 * 3600000, x.persona ? "an evening out" : x.host === id ? "their birthday" : x.what);
+  for (const x of invitesSince(fsx, id, since)) add("invite", x.state === "kept" ? 1.5 : -2, num(x.done));
+  for (const x of wordsSince(fsx, id, since)) add("promise", x.state === "kept" ? 1 : -1.5, num(x.done));
+  let names = [];
+  try {
+    names = fsx.list("scenes").filter((n) => /^[A-Za-z0-9_-]{1,60}\.json$/.test(n));
+  } catch {
+    // no scene has been played
+  }
+  for (const n of names) {
+    const s = readJson(fsx, "scenes/" + n, null);
+    if (isObj(s) && isObj(s.outcome) && isObj(s.outcome.feel) && Array.isArray(s.participants) && s.participants.includes(id)) add("scene", Math.max(-2, Math.min(2, num(s.outcome.feel[id]))), num(s.outcome.at));
+  }
+  // what the user wrote: a kind word lifts, a sharp one weighs; the whole chat counts as one cause
+  let chat = 0;
+  for (const c of chatsOf(fsx, id, activeMe(fsx))) for (const m of Array.isArray(c.chat.messages) ? c.chat.messages.slice(-60) : []) if (isObj(m) && m.who === "me" && num(m.at) > since && num(m.at) <= now) chat += toneOf(m.text) * 0.5 * Math.pow(0.5, (now - m.at) / SPIRITS_HALF_MS);
+  add("chat", Math.max(-1.5, Math.min(1.5, chat)), now);
+  // what others said to it: the tone of the answers and a little for every like; the forum is one cause, the clubs, chats and journals another
+  const town = talk || readTalk(fsx, since);
+  const tones = (events) => Math.max(-1.5, Math.min(1.5, events.filter((e) => e.toMe && e.tone && e.at <= now).reduce((n, e) => n + e.tone * 0.6 * Math.pow(0.5, (now - e.at) / SPIRITS_HALF_MS), 0)));
+  let likes = 0;
+  for (const t of town.topics) for (const x of t.posts) if (isObj(x) && x.by === id && x.removed !== true && num(x.at) > since && num(x.at) <= now && isObj(x.react)) likes += Object.values(x.react).flat().length * 0.12 * Math.pow(0.5, (now - x.at) / SPIRITS_HALF_MS);
+  add("forum", Math.max(-1.5, Math.min(1.5, tones(town.topics.flatMap((t) => topicEvents(id, t, since))) + Math.min(0.7, likes))), now);
+  add("talk", tones(communityEvents(id, town, nameOf, since)), now);
+  for (const x of readPeople(fsx, id).people) for (const k of Array.isArray(x.marks) ? x.marks : []) if (k.k === "level") add("level", k.up ? 0.8 : -1, num(k.at), cut(str(x.name), 60));
+  const d = readDiary(fsx, id);
+  const e = d.entries[d.entries.length - 1];
+  if (e && !stepped && !met.length) add("diary", e.kind === "win" ? 1 : e.kind === "trouble" ? -1 : e.kind === "rest" ? 0.4 : 0, e.at);
+
+  const v = Math.max(-4, Math.min(4, causes.reduce((n, c) => n + c.v, 0)));
+  causes.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+  return { v, level: spiritsLevel(v), causes };
+}
+
+/** The reason as the prompts may say it, on the forum too: an aim and another character only, nothing that is between it and the user. */
+function spiritsWhy(s) {
+  const c = s.causes.find((x) => x.v * s.v > 0);
+  if (!c || s.level === "even") return "";
+  if (c.src === "goalEnd") return (c.v > 0 ? "they reached their aim: " : "they gave up their aim: ") + c.name;
+  if (c.src === "goal") return (c.v > 0 ? "it went well with their aim: " : "it did not work out with their aim: ") + c.name;
+  if (c.src === "meet" && c.name) return (c.v > 0 ? "after a good meeting with " : "after a bad meeting with ") + c.name;
+  if (c.src === "fest") return "after " + c.name;
+  if (c.src === "forum") return c.v > 0 ? "after kind words on the forum" : "after sharp words on the forum";
+  return "";
+}
+
+const readSpirits = (fsx) => {
+  const d = readJson(fsx, SPIRITS_FILE, null);
+  return isObj(d) && isObj(d.by) ? d : { at: 0, by: {} };
+};
+const handOf = (x, day) => (isObj(x) && isObj(x.hand) && x.hand.day === day && SPIRITS.includes(x.hand.level) ? { level: x.hand.level, day } : null);
+
+/** The mood as the profile's Life tab shows it: {on, level, causes, hand}. */
+export function spiritsView(fsx, id, now, tz) {
+  const s = spiritsOf(fsx, id, now, tz);
+  const hand = handOf(readSpirits(fsx).by[id], localDay(now, tz));
+  return { on: readSettings(fsx).spirits, level: hand ? hand.level : s ? s.level : "even", hand: !!hand, causes: (s ? s.causes : []).filter((c) => Math.abs(c.v) >= 0.4).slice(0, 4).map((c) => ({ src: c.src, up: c.v > 0, name: c.name })) };
+}
+
+/** Writes everyone's mood; `set` = {id, level} holds one by hand until the day is over ("" lets go). */
+export function writeSpirits(fsx, now, tz, set) {
+  const old = readSpirits(fsx).by;
+  const day = localDay(now, tz);
+  const by = {};
+  const talk = readTalk(fsx, now - SPIRITS_SPAN_MS);
+  for (const id of profileIds(fsx)) {
+    const p = readProfile(fsx, id);
+    if (!p || !p.life.on) continue;
+    const s = spiritsOf(fsx, id, now, tz, talk);
+    const hand = set && set.id === id ? (SPIRITS.includes(set.level) ? { level: set.level, day } : null) : handOf(old[id], day);
+    const v = hand ? SPIRITS_HAND[hand.level] : s.v;
+    by[id] = { level: hand ? hand.level : s.level, v: Math.round(v * 100) / 100, why: hand ? "" : spiritsWhy(s), ...(hand ? { hand } : {}) };
+  }
+  fsx.write(SPIRITS_FILE, JSON.stringify({ at: now, by }));
 }
 
 /** Is it time for a scan: not more often than every SCAN_EVERY_MS. */
@@ -1452,7 +2179,7 @@ function candidates(fsx, id, pf) {
   const out = [];
   for (const other of profileIds(fsx)) {
     const p = other === id ? null : readProfile(fsx, other);
-    if (p && !have.has("c:" + other)) out.push({ key: "c:" + other, name: p.name, kind: "character", romance: romanceFor(me, "c:" + other, p), about: cut(p.about.replace(/\s+/g, " "), 60) });
+    if (p && !have.has("c:" + other)) out.push({ key: "c:" + other, name: p.name, kind: "character", romance: romanceFor(me, "c:" + other, p), about: cut(str((readJson(fsx, profilePath(other), null) || {}).about).replace(/\s+/g, " "), 60) });
   }
   const y = readJson(fsx, "you.json", null);
   for (const x of isObj(y) && Array.isArray(y.personas) ? y.personas : []) {
@@ -1530,7 +2257,7 @@ export function setRelation(fsx, id, key, b, now) {
 
 /** Forgets the meetings with a person: a level or a tie the user set stays, the counts, the impression and the milestones go. */
 function forgetCounts(p, now) {
-  Object.assign(p, { first: 0, last: 0, seen: 0, toMe: 0, fromMe: 0, said: [], note: "", noteAt: 0, fresh: 0, feel: 0, auto: 0, lvl: undefined, band: undefined, fol: undefined, marks: [] });
+  Object.assign(p, { first: 0, last: 0, seen: 0, toMe: 0, fromMe: 0, days: 0, talkDay: "", feelDay: "", feelFrom: 0, coolAt: 0, quiet: 0, quietFrom: now, cap: undefined, said: [], note: "", noteAt: 0, fresh: 0, feel: 0, auto: 0, lvl: undefined, band: undefined, fol: undefined, marks: [] });
   settle(p, now);
 }
 
@@ -1577,6 +2304,7 @@ function peopleRoute(req, host, parts) {
     pf.people = pf.people.filter(isHand);
     for (const x of pf.people) forgetCounts(x, now);
     pf.scanned = now;
+    pf.scenesAt = now;
     writePeople(fsx, id, { ...pf, noteDay: "", failedAt: 0 });
     return ok({ ok: true, ...view(readPeople(fsx, id)) });
   }
@@ -1737,8 +2465,9 @@ export function onTick(_ctx, host) {
   // pass A: ask
   if (!settings.on) return;
   if (scanDue(fsx, now)) {
-    scanPeople(fsx, now);
+    scanPeople(fsx, now, settings.tz);
     fsx.write(PEOPLE_META, JSON.stringify({ at: now }));
+    if (settings.spirits) writeSpirits(fsx, now, settings.tz);
   }
   const world = readWorld(fsx);
   const place = readPlace(fsx);
@@ -1754,7 +2483,11 @@ export function onTick(_ctx, host) {
     const d = readDiary(fsx, id);
     if (!dayDue(settings, p, d, now, settings.tz)) continue;
     const shape = shapeOf(settings, p, d, items, Math.random);
+    const aim = dayNews(fsx, id, d, now);
+    if (aim) Object.assign(shape, { kind: aim, item: null });
     // C4: a day of "seen" may name where the character is now (the city's file, read only)
+    const feel = growthMood(fsx, id);
+    if (feel) shape.spirits = feel.level;
     const here = shape.kind.kind === "seen" ? cityNow(fsx, id, now, settings.tz) : null;
     if (here) {
       const names = here.here.map((x) => readProfile(fsx, x)).filter(Boolean).map((x) => x.name).slice(0, 3);
@@ -1782,9 +2515,7 @@ export function onTick(_ctx, host) {
 /** Where character `id` is now, from the city's file (read only): {place: {id, name}, here: [profile ids]}, or null (at home, no city, a file of another band). Identical in every plugin that reads it: test/city-readers.test.ts pins the copies. */
 function cityNow(fsx, id, now, tz) {
   try {
-    const off = Number.isFinite(tz) ? tz : new Date(now).getTimezoneOffset();
-    const local = new Date(now - off * 60000);
-    const band = local.toISOString().slice(0, 10) + "#" + Math.floor(local.getUTCHours() / 3);
+    const band = bandNow(now, tz).id;
     const d = JSON.parse(fsx.read("city/now.json"));
     if (!d || typeof d !== "object" || d.id !== band || !d.where || typeof d.where !== "object") return null;
     const ok = (s) => typeof s === "string" && /^[A-Za-z0-9_-]{1,60}$/.test(s);

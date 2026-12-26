@@ -23,7 +23,7 @@ function Row({ r, onOpen }: { r: NoticeRow; onOpen: (r: NoticeRow) => void }) {
   const Tag = follow ? "div" : "button";
   return (
     <Tag className={`nrow${r.isNew ? " is-new" : ""}${follow ? " is-static" : ""}`} {...(follow ? {} : { type: "button" as const, onClick: () => onOpen(r) })}>
-      <Ava text={initial(r.who)} bg={bgOf(r.hue)} size={36} font={16} radius={8} picture={r.picture || undefined} />
+      <Ava who={r.who} text={initial(r.who)} bg={bgOf(r.hue)} size={36} font={16} radius={8} picture={r.picture || undefined} />
       <span className="nrow-body">
         <span className="nrow-line">
           <b>{r.who}</b> {t(`forum.notices.${r.kind}` as never, { persona: r.persona ?? "" })}

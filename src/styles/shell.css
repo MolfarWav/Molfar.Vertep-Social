@@ -1,31 +1,20 @@
-/* Top bar (desktop) and bottom tabs (phone). Values come from the Messenger
+/* The phone's top bar and bottom tabs (the desktop has the rail). Values come from the Messenger
  * boards (desktop and phone list). */
 .soc .bar { display: flex; align-items: center; gap: 20px; height: 52px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
 .soc .brand { display: flex; align-items: center; gap: 8px; font: 20px Kurale, Georgia, serif; }
-.soc .tabs { display: flex; gap: 4px; flex: 1; }
-.soc .tab { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-weight: 500; }
-.soc .tab:hover { background: var(--hover); }
-.soc .tab.on { background: var(--raised); color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
 .soc .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--onacc); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.soc .me { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-.soc .me .mebtn { display: flex; align-items: center; gap: 8px; min-height: 36px; max-width: 220px; padding: 0 8px 0 4px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
-.soc .me .mebtn:hover, .soc .me .mebtn.on { color: var(--ink); border-color: var(--line); background: var(--raised); }
-.soc .me .mename { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.soc .me .gear { position: relative; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 6px; border: 0; background: none; color: var(--muted); padding: 0; }
-.soc .me .gear::before { content: ""; position: absolute; inset: -8px; }
-.soc .me .gear:hover, .soc .me .gear.on { color: var(--ink); }
 .soc .main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* phone */
 .soc .bar.bar-phone { gap: 12px; }
 .soc .bar.bar-phone .brand { flex: 1; }
 .soc .ptabs { display: flex; height: 60px; border-top: 1px solid var(--line); background: var(--panel); flex: none; padding-bottom: env(safe-area-inset-bottom); }
-.soc .ptab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 500; position: relative; min-height: 44px; }
+.soc .ptab { flex: 1; min-width: 0; padding: 0 2px; white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 500; position: relative; min-height: 44px; }
 .soc .ptab.on { color: var(--ink); box-shadow: inset 0 2px 0 var(--accent); }
 .soc .pbadge { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--onacc); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 
 /* Icon hues, as in Roleplay's rail: the icon is tinted, the label stays neutral. */
-.soc .ptab svg, .soc .tab svg { color: var(--hue-more); flex: none; }
+.soc .ptab svg { color: var(--hue-more); flex: none; }
 .soc [data-tab="messenger"] svg { color: var(--hue-messenger); }
 .soc [data-tab="forum"] svg { color: var(--hue-forum); }
 .soc [data-tab="profiles"] svg { color: var(--hue-profiles); }
@@ -35,3 +24,121 @@
 .ib.nbell-ib .nbadge { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
 /* (#453) a count on a row of the phone's More page (the Journal's new comments): in the row, not over an icon */
 .soc .pbadge.row-badge { position: static; margin-left: auto; margin-right: 8px; flex: none; }
+
+/* The desktop rail (src/shell/rail.tsx): the old top bar's tabs, as groups down the left side. The phone keeps its bottom tabs. */
+.soc.has-rail { flex-direction: row; }
+.soc .soc-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.soc .rail { flex: none; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 0; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; }
+.soc .rail-logo { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 10px; font: 22px Kurale, Georgia, serif; }
+.soc .rail-group { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
+.soc .rail-sep { width: 36px; height: 1px; margin: 8px 0; background: var(--line); }
+.soc .rail-sp { flex: 1; min-height: 8px; }
+.soc .ri { position: relative; width: 82px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 0 4px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 10.5px; line-height: 1.2; cursor: pointer; --h: var(--hue-more); }
+.soc .ri[data-tab="messenger"] { --h: var(--hue-messenger); }
+.soc .ri[data-tab="forum"] { --h: var(--hue-forum); }
+.soc .ri[data-tab="profiles"] { --h: var(--hue-profiles); }
+.soc .ri[data-tab="journal"] { --h: var(--hue-own); }
+.soc .ri[data-tab="city"] { --h: var(--hue-city); }
+.soc .ri[data-tab="apartment"] { --h: var(--hue-city); }
+.soc .ri[data-tab="crossings"] { --h: var(--hue-crossings); }
+.soc .ri[data-tab="sites"] { --h: var(--hue-sites); }
+.soc .ri.ri-me { --h: var(--accent); }
+.soc .ri i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; color: var(--h); background: color-mix(in srgb, var(--h) 14%, transparent); border: 1.5px solid transparent; }
+.soc .ri:hover { color: var(--ink); }
+.soc .ri:hover i { background: color-mix(in srgb, var(--h) 22%, transparent); }
+.soc .ri.on { color: var(--ink); }
+.soc .ri.on i { border-color: var(--h); background: color-mix(in srgb, var(--h) 28%, transparent); }
+.soc .ri:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
+.soc .ri-lab { max-width: 100%; text-align: center; overflow-wrap: anywhere; font-weight: 500; }
+.soc .ri-badge { position: absolute; top: 2px; right: 14px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--onacc); font-size: 12px; font-weight: 700; display: grid; place-items: center; box-sizing: border-box; }
+.soc .ri.ri-me .av { border-radius: 9px; }
+
+/* rail: the dimmed places (no page yet), the bell and the "More" menu */
+.soc .ri.is-soon { opacity: 0.45; cursor: default; }
+.soc .ri.is-soon:hover { color: var(--muted); }
+.soc .ri.is-soon:hover i { background: color-mix(in srgb, var(--h) 14%, transparent); }
+.soc .ri-mail, .soc .ri-more { --h: var(--hue-more); }
+.soc .ri[data-tab="phone"] { --h: var(--hue-phone); }
+
+/* the Phone (phone-popup.tsx): a phone picture beside the rail, over the windows; the body of a phone is dark in every theme */
+.soc .phone-pop { position: fixed; z-index: 50; left: calc(var(--rail-w, 88px) + 14px); top: 50%; transform: translateY(-50%); width: 300px; height: min(560px, calc(100vh - 24px)); box-sizing: border-box; padding: 10px; border-radius: 40px; background: #0a0912; box-shadow: 0 0 0 2px #2a2840, 0 0 0 7px rgb(8 6 24 / 0.85), 0 30px 80px rgb(0 0 0 / 0.6); }
+.soc .phone-sc { position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 30px; background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--hue-phone) 34%, #0f0d24), #0b0a1c 68%); color: #f3f1ff; }
+.soc .phone-notch { width: 96px; height: 22px; margin: 0 auto; flex: none; border-radius: 0 0 14px 14px; background: #06041a; }
+.soc .phone-status { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 22px 6px; font-size: 12px; color: rgb(243 241 255 / 0.72); }
+.soc .phone-status b { font: 600 22px Kurale, Georgia, serif; color: #fff; letter-spacing: 0.02em; }
+.soc .phone-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 6px; align-content: start; flex: 1; min-height: 0; overflow-y: auto; padding: 18px 14px 10px; }
+.soc .phone-app { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; min-height: 44px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: 11.5px; line-height: 1.2; cursor: pointer; }
+.soc .phone-app i { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 17px; color: var(--h); background: color-mix(in srgb, var(--h) 20%, rgb(255 255 255 / 0.04)); border: 1.5px solid color-mix(in srgb, var(--h) 38%, transparent); box-shadow: 0 6px 16px rgb(0 0 0 / 0.35); transition: background 0.15s, transform 0.15s; }
+.soc .phone-app:hover i { background: color-mix(in srgb, var(--h) 32%, rgb(255 255 255 / 0.06)); transform: translateY(-1px); }
+.soc .phone-app:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
+.soc .phone-lab { max-width: 100%; text-align: center; overflow-wrap: anywhere; font-weight: 500; }
+.soc .phone-app.is-soon { opacity: 0.5; cursor: default; }
+.soc .phone-app.is-soon:hover i { background: color-mix(in srgb, var(--h) 20%, rgb(255 255 255 / 0.04)); transform: none; }
+.soc .phone-badge { top: 0; right: 10px; }
+.soc .phone-home { flex: none; display: grid; place-items: center; height: 30px; border: 0; background: none; cursor: pointer; }
+.soc .phone-home span { width: 104px; height: 4px; border-radius: 2px; background: rgb(243 241 255 / 0.5); }
+.soc .phone-home:hover span, .soc .phone-home:focus-visible span { background: #fff; }
+.soc .ri-menu-wrap { position: relative; }
+.soc .ri-menu { position: fixed; z-index: 30; width: 230px; padding: 6px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); }
+.soc .ri-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 10px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.soc .ri-menu button:hover, .soc .ri-menu button.on { background: var(--raised); }
+.soc .ri-menu button:focus-visible { outline: 2px solid var(--cta); outline-offset: -2px; }
+.soc .ri-menu button i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.soc .ri-menu span { display: flex; flex-direction: column; min-width: 0; }
+.soc .ri-menu b { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.soc .ri-menu small { color: var(--muted); font-size: 12px; }
+
+/* A place as a window over the city map (src/shell/window.tsx, concept board M1). The layer is inside .main, so the rail stays visible. */
+.soc .main { position: relative; }
+/* the outline a dragged dialog shows where it would snap (src/lib/popup-window.ts); it sits in <body>, outside .soc */
+.popup-ghost { position: fixed; z-index: 60; pointer-events: none; border: 2px solid var(--cta, #2bc4ff); border-radius: 12px; background: color-mix(in srgb, var(--cta, #2bc4ff) 12%, transparent); }
+/* the light layer between the map and the windows; it never takes a press, the map and the rail stay usable */
+.soc .win-dim { position: fixed; inset: 0 0 0 var(--rail-w, 0px); z-index: 9; pointer-events: none; background: rgb(0 0 0 / 0.42); }
+/* a window is fixed on the screen; its place and size are set by src/shell/window.tsx, the front one has an accent border */
+.soc .win { --hc: var(--h, var(--accent)); position: fixed; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--base); box-shadow: 0 18px 46px rgb(0 0 0 / 0.45); outline: none; }
+.soc .win[hidden] { display: none; }
+.soc .win[data-front] { border-color: color-mix(in srgb, var(--hc) 55%, var(--line)); box-shadow: 0 24px 60px rgb(0 0 0 / 0.6); }
+.soc .win-head { display: flex; align-items: center; gap: 10px; flex: none; height: 48px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, color-mix(in srgb, var(--hc) 30%, var(--panel)), var(--panel) 70%); cursor: move; user-select: none; touch-action: none; }
+.soc .win-head h2 { margin: 0; font: 400 19px Kurale, Georgia, serif; }
+.soc .win-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: var(--hc); background: color-mix(in srgb, var(--hc) 16%, transparent); }
+.soc .win-tools { display: flex; align-items: center; gap: 2px; margin-left: 4px; }
+.soc .win-tool, .soc .win-x { display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.soc .win-tool { width: 34px; height: 34px; border-radius: 8px; }
+.soc .win-x { width: 40px; height: 40px; border-radius: 9px; }
+.soc .win-tool:hover, .soc .win-x:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.soc .win-tool:focus-visible, .soc .win-x:focus-visible { outline: 2px solid var(--cta); }
+/* the borders that resize: sides 6 px, corners 14 px, over the window's own edge */
+.soc .win-edge { position: absolute; z-index: 5; touch-action: none; }
+.soc .win-edge.e-n { top: 0; left: 10px; right: 10px; height: 6px; cursor: n-resize; }
+.soc .win-edge.e-s { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: s-resize; }
+.soc .win-edge.e-w { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: w-resize; }
+.soc .win-edge.e-e { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: e-resize; }
+.soc .win-edge.e-nw { top: 0; left: 0; width: 14px; height: 14px; cursor: nw-resize; }
+.soc .win-edge.e-ne { top: 0; right: 0; width: 14px; height: 14px; cursor: ne-resize; }
+.soc .win-edge.e-sw { bottom: 0; left: 0; width: 14px; height: 14px; cursor: sw-resize; }
+.soc .win-edge.e-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: se-resize; }
+/* the tucked-away windows */
+.soc .win-dock { position: fixed; z-index: 40; left: calc(50% + var(--rail-w, 0px) / 2); bottom: 10px; transform: translateX(-50%); display: flex; gap: 6px; max-width: calc(100vw - var(--rail-w, 0px) - 24px); overflow-x: auto; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+.soc .win-chip { --hc: var(--h, var(--accent)); display: flex; align-items: center; flex: none; border: 1px solid var(--line); border-radius: 9px; background: color-mix(in srgb, var(--hc) 12%, var(--base)); }
+.soc .win-chip-b { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px 0 6px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; border-radius: 9px 0 0 9px; }
+.soc .win-chip-b .win-ico { width: 24px; height: 24px; border-radius: 7px; }
+.soc .win-chip-x { display: grid; place-items: center; width: 30px; min-height: 36px; border: 0; box-shadow: inset 1px 0 0 var(--line); background: none; color: var(--muted); cursor: pointer; border-radius: 0 9px 9px 0; }
+.soc .win-chip-b:hover, .soc .win-chip-x:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.soc .win-chip-b:focus-visible, .soc .win-chip-x:focus-visible { outline: 2px solid var(--cta); outline-offset: -2px; }
+.soc .win-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.soc .stage-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* the screen's own buttons in the window's title bar (WinActions): the scope class puts the screen's CSS back; the root rules are undone */
+.soc .win-slot { margin-left: auto; display: flex; align-items: center; min-width: 0; }
+.soc .win-acts { flex: none; min-height: 0; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 8px; overflow: visible; background: none; position: static; }
+.soc .win-acts .btn { min-height: 36px; height: 36px; padding-top: 0; padding-bottom: 0; }
+.soc .win-acts .search { height: 36px; width: 220px; }
+.soc .win-acts .home-search { display: flex; align-items: center; gap: 4px; }
+.soc .win-acts .home-search .ib { width: 36px; height: 36px; }
+.soc .win-body .s-forum .ban { padding: 10px 18px; }
+/* on a phone the Phone rises above the bottom tabs, over any sheet (the dialog layer is 50) */
+.soc .phone-shade { position: fixed; inset: 0 0 60px; z-index: 59; background: rgb(4 3 14 / 0.62); backdrop-filter: blur(3px); }
+.soc:not(.has-rail) .phone-pop { z-index: 60; left: 50%; right: auto; top: auto; bottom: 74px; transform: translateX(-50%); width: min(340px, calc(100vw - 28px)); height: min(520px, calc(100dvh - 100px)); }
+
+/* A City scene shuts Profiles, the Journal and the flat: they stay in place, dimmed, and pressing one says why. */
+.soc .rail .ri[aria-disabled="true"], .soc .ptab[aria-disabled="true"], .soc .s-more .mt[aria-disabled="true"] { opacity: 0.38; }
+.soc .scene-toast { position: fixed; z-index: 70; top: 62px; left: calc(50% + var(--rail-w, 0px) / 2); transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100vw - var(--rail-w, 0px) - 24px)); padding: 10px 16px; border: 1px solid var(--accent); border-radius: 999px; background: var(--panel); color: var(--ink); font-size: 13px; text-align: center; box-shadow: 0 10px 28px rgb(0 0 0 / 0.4); }

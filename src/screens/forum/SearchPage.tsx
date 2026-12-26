@@ -50,7 +50,7 @@ function ResultRow({ r, words, onOpen }: { r: SearchRow; words: string[]; onOpen
         <Marked text={r.snippet} words={words} />
       </span>
       <span className="srow-meta">
-        <Ava text={initial(r.who)} bg={r.me ? MY_BG : bgOf(r.hue ?? 200)} size={20} font={10} />
+        <Ava who={r.who} text={initial(r.who)} bg={r.me ? MY_BG : bgOf(r.hue ?? 200)} size={20} font={10} />
         <span>{r.who}</span>
         <span aria-hidden="true">·</span>
         <span>{r.when}</span>

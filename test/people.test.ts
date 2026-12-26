@@ -341,3 +341,109 @@ test("GET /forum/boards lists the boards by name for the profile editor", () => 
   expect(r.json.categories[0].boards.map((b: any) => b.name)).toEqual(["Guest", "Tales"]);
   expect(r.json.categories[0].boards[0]).not.toHaveProperty("desc");
 });
+
+// ---------- City scenes and silence ----------
+
+const DAY = 86400000;
+const T0 = 1.8e12;
+const scene = (extra: object = {}) => ({
+  id: "sc-1", persona: "u1", participants: ["mavka"], state: "active",
+  log: [
+    { id: "a", by: "narrator", at: T0, do: "Rain." },
+    { id: "b", by: "mavka", at: T0 + 1, say: "Sit down." },
+    { id: "c", by: "me", at: T0 + 2, say: "Thank you, my secret is safe here." },
+    { id: "d", by: "mavka", at: T0 + 3, say: "<whisper>Of course.</whisper>" },
+  ],
+  ...extra,
+});
+const me = { key: "u:u1", name: "Serhii" };
+const sum = (ev: any[], key: string) => ev.filter((e) => e.key === key).reduce((s, e) => [s[0] + e.toMe, s[1] + e.fromMe], [0, 0]);
+
+test("sceneEvents: a line alone with the user counts as two, the outcome moves the feeling, no words leave the scene", () => {
+  const s = scene({ state: "ended", outcome: { summary: "x", facts: [], mood: {}, feel: { mavka: 2 }, at: T0 + 9 } });
+  const ev = life.sceneEvents("mavka", s, me, () => "", 0);
+  expect(sum(ev, "u:u1")).toEqual([2, 4]);
+  expect(ev[ev.length - 1]).toMatchObject({ key: "u:u1", tone: 2, toMe: 0, fromMe: 0 });
+  expect(JSON.stringify(ev)).not.toContain("secret");
+  expect(life.sceneEvents("mavka", s, me, () => "", T0 + 9)).toEqual([]);
+  expect(life.sceneEvents("yaryna", s, me, () => "", 0)).toEqual([]);
+  // walking in and out is no talk
+  expect(life.sceneEvents("mavka", scene({ log: scene().log.slice(0, 2) }), me, () => "", 0)).toEqual([]);
+});
+
+test("sceneEvents: in company a line counts as one, and characters who answer each other have talked", () => {
+  const s = scene({ participants: ["mavka", "yaryna"], log: [
+    { by: "me", at: T0, say: "Hello." },
+    { by: "mavka", at: T0 + 1, say: "Hello." },
+    { by: "yaryna", at: T0 + 2, say: "Mavka is right." },
+  ] });
+  const name = (x: string) => x;
+  expect(sum(life.sceneEvents("mavka", s, me, name, 0), "u:u1")).toEqual([1, 1]);
+  expect(sum(life.sceneEvents("mavka", s, me, name, 0), "c:yaryna")).toEqual([1, 0]);
+  expect(sum(life.sceneEvents("yaryna", s, me, name, 0), "c:mavka")).toEqual([0, 1]);
+});
+
+test("the scan counts scenes played before it knew them, once", () => {
+  const h = makeHost();
+  put(h, "profiles/mavka.json", mavka({ life: { on: true } }));
+  put(h, "you.json", { active: "u1", personas: [{ id: "u1", name: "Serhii" }] });
+  put(h, "scenes/sc-1.json", scene());
+  put(h, "life/people/mavka.json", { scanned: T0 + DAY, people: [] });
+  const tick = (now: number) => {
+    const real = Date.now;
+    Date.now = () => now;
+    try {
+      life.onTick({}, h.host);
+    } finally {
+      Date.now = real;
+    }
+  };
+  tick(T0 + 2 * DAY);
+  const p = get(h, "life/people/mavka.json").people[0];
+  expect(p).toMatchObject({ key: "u:u1", toMe: 2, fromMe: 4, days: 1, lvl: "acquaintance", said: [] });
+  tick(T0 + 2 * DAY + 600000);
+  expect(get(h, "life/people/mavka.json").people[0]).toMatchObject({ toMe: 2, fromMe: 4 });
+});
+
+const known = (extra: object = {}) => {
+  const h = makeHost();
+  put(h, "life/people/mavka.json", { people: [{ key: "u:u1", name: "Serhii", last: T0, seen: 200, toMe: 150, fromMe: 150, days: 40, feel: 12, auto: 5, lvl: "close", band: "close", fol: true, ...extra }] });
+  return life.readPeople(h.host.fs, "mavka");
+};
+const daysOf = (pf: any, from: number, to: number) => {
+  for (let d = from; d <= to; d++) life.fadePeople(pf, T0 + d * DAY, 0);
+  return pf.people[0].lvl;
+};
+
+test("silence takes one rung at a time and stops at acquaintance; talking gives a rung a day back once it is warm", () => {
+  const pf = known();
+  expect(daysOf(pf, 1, 29)).toBe("close");
+  expect(daysOf(pf, 30, 50)).toBe("friend");
+  expect(daysOf(pf, 51, 64)).toBe("penfriend");
+  expect(daysOf(pf, 65, 200)).toBe("acquaintance");
+  const p = pf.people[0];
+  expect(p.feel).toBe(0);
+  expect(p.marks.filter((m: any) => m.k === "level").map((m: any) => [m.v, m.up === true])).toEqual([["friend", false], ["penfriend", false], ["acquaintance", false]]);
+  const levels = [201, 202, 203, 204, 205, 206].map((d) => {
+    life.mergeEvents(pf, [0, 1, 2].map((i) => ({ key: "u:u1", name: "Serhii", at: T0 + d * DAY + i, where: "messenger", seen: 1, toMe: 1, fromMe: 0, said: "", tone: 1 })), 0);
+    return p.lvl;
+  });
+  expect(levels[0]).toBe("acquaintance");
+  expect(levels).toContain("friend");
+  expect(levels[5]).toBe("close");
+});
+
+test("a long absence is caught up in one go for the user; characters only count the days the app ran", () => {
+  const u = known();
+  life.fadePeople(u, T0 + 60 * DAY, 0);
+  expect(u.people[0].lvl).toBe("penfriend");
+  const c = known({ key: "c:yaryna" });
+  life.fadePeople(c, T0 + 60 * DAY, 0);
+  expect(c.people[0].lvl).toBe("close");
+});
+
+test("family, a couple and a level set by hand do not fade", () => {
+  expect(daysOf(known({ ties: [{ type: "sibling" }] }), 1, 120)).toBe("close");
+  expect(daysOf(known({ ties: [{ type: "partner" }] }), 1, 120)).toBe("close");
+  expect(daysOf(known({ tier: "friend" }), 1, 120)).toBe("friend");
+});

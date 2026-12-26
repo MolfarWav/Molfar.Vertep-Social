@@ -117,9 +117,9 @@ test("a character who follows the author comments once, within its cap, and the 
   expect(asked(w).length).toBe(1);
 });
 
-test("no comment without a tie, on an old post, on a friends-only post, asleep, or with the switch off", () => {
+test("no comment under the post of someone at odds, on an old post, on a friends-only post, asleep, or with the switch off", () => {
   const cases: [string, (w: World) => void][] = [
-    ["no tie", (w) => w.files.set("life/people/lis.json", JSON.stringify({ people: [{ key: "c:mavka", lvl: "acquaintance", fol: false }] }))],
+    ["at odds", (w) => w.files.set("life/people/lis.json", JSON.stringify({ people: [{ key: "c:mavka", lvl: "acquaintance", fol: false, feel: -5 }] }))],
     ["old post", (w) => w.files.set("journal/mavka.json", JSON.stringify({ posts: [{ id: "p1", at: noon - 5 * 24 * 3600000, text: "old", tags: [], visible: "all", from: "you" }] }))],
     ["friends only", (w) => w.files.set("journal/mavka.json", JSON.stringify({ posts: [{ id: "p1", at: noon - 3600000, text: "secret", tags: [], visible: "friends", from: "you" }] }))],
     ["asleep", (w) => w.files.set("profiles/lis.json", JSON.stringify({ name: "Lis", hue: 30, schedule: asleep }))],
@@ -160,7 +160,8 @@ test("a character comments on the user's post when it knows them; a failed answe
   w.files.delete("journal/mavka.json");
   w.files.set("journal/you.json", JSON.stringify({ posts: [{ id: "y1", at: noon - 1000, text: "My quiet day.", tags: [], visible: "all", from: "you" }] }));
   w.files.set("life/people/lis.json", JSON.stringify({ people: [{ key: "u:me1", lvl: "friend", fol: true }] }));
-  w.files.set("life/people/mavka.json", JSON.stringify({ people: [] }));
+  // Mavka does not get on with the user, so she is no stranger who might speak up
+  w.files.set("life/people/mavka.json", JSON.stringify({ people: [{ key: "u:me1", lvl: "slight", feel: -5 }] }));
   tick(w, 0);
   expect(asked(w)).toContain("jc:lis:you:y1");
   w.setResults({ "jc:lis:you:y1": { error: "rate limit" } });

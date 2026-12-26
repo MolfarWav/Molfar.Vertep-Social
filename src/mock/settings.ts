@@ -15,6 +15,20 @@ export type LifeCat = (typeof LIFE_CATS)[number];
 export interface LifeSettings {
   on: boolean;
   world: boolean;
+  /** Characters change with time (the growth plugin). */
+  growth: boolean;
+  /** Characters go for aims of their own (the goals plugin). */
+  goals: boolean;
+  /** Characters meet each other in the City (the meetings plugin). */
+  meetings: boolean;
+  /** Characters have a mood of the day (the life plugin, by rules). */
+  spirits: boolean;
+  /** The town has a story of its own now and then (the tales plugin, ready texts). */
+  tales: boolean;
+  /** Evenings of the whole town and the calendar (the festivals plugin). */
+  festivals: boolean;
+  /** The town holds a fair or a concert by itself, at most once a week. */
+  festivalsTown: boolean;
   cats: Record<LifeCat, boolean>;
   /** The place the user typed for the weather ("" = no weather). */
   place: string;
@@ -25,10 +39,38 @@ export interface LifeSettings {
 export const LIFE_DEFAULTS: LifeSettings = {
   on: true,
   world: true,
+  growth: true,
+  goals: true,
+  meetings: true,
+  spirits: true,
+  tales: true,
+  festivals: true,
+  festivalsTown: true,
   cats: { news: true, politics: true, games: true, film: true, anime: true, science: true, culture: true, weather: true, reddit: true },
   place: "",
   topics: { on: [], custom: [] },
 };
+
+/** Lore (local work, branch `city`): the languages besides English that keywords are matched in. */
+export type LoreLang = "uk" | "ru";
+
+/** The authored world and each character's own life, read by the scenes and the Messenger (the Lore window holds the entries). `languages` null = not chosen yet. Sizes are ceilings in characters. */
+export interface LoreSettings {
+  on: boolean;
+  /** A model may propose entries (the end of a scene, a chat's fold); the Lore window holds them until the user accepts. */
+  suggest: boolean;
+  languages: LoreLang[] | null;
+  always: number;
+  script: number;
+  turn: number;
+  chat: number;
+  forum: number;
+  clubs: number;
+  chatter: number;
+  entry: number;
+}
+
+export const LORE_DEFAULTS: LoreSettings = { on: true, suggest: true, languages: null, always: 2500, script: 6000, turn: 4000, chat: 3000, forum: 2000, clubs: 2000, chatter: 2000, entry: 1000 };
 
 export type EventsRate = "off" | "daily" | "weekly";
 export type ModComments = "off" | "rare" | "often";
@@ -92,6 +134,10 @@ export interface SettingsMock {
   writers: Writers;
   messengerFirst: boolean;
   messengerPerDay: number;
+  /** A character may invite you to a place of the town and wait there (docs/INVITES.md). */
+  messengerInvites: boolean;
+  /** Promises and events ahead are written down after a conversation (docs/PROMISES.md). */
+  messengerPromises: boolean;
   messengerQuiet: ChatHours;
   /** How many of the latest messages of a chat go to the model with each reply. */
   messengerContext: number;
@@ -102,13 +148,15 @@ export interface SettingsMock {
   messengerPlace: boolean;
   /** (#446, M3) Public facts of a chat may go to the forum and the clubs. */
   factsShare: boolean;
+  factsLearn: boolean;
   /** The default for characters that have no choice of their own. */
   messengerKnows: Knows;
   /** Model choices: preview uses the four ids below; real mode uses "provider/model" or "" (engine default). */
-  models: { messenger: string; forum: string; import: string; image: string };
+  models: { messenger: string; forum: string; scene: string; import: string; image: string; lore: string; look: string };
   notify: { tab: boolean; system: boolean; sound: boolean };
   roleplayAccess: boolean;
   life: LifeSettings;
+  lore: LoreSettings;
   community: CommunitySettings;
   /** Pictures in messages: characters may send generated pictures, at most `perDay` each (messenger and forum separately). */
   images: { on: boolean; perDay: number };
@@ -127,17 +175,21 @@ export const SETTINGS_MOCK: SettingsMock = {
   writers: "profile",
   messengerFirst: true,
   messengerPerDay: 5,
+  messengerInvites: true,
+  messengerPromises: true,
   messengerQuiet: "same",
   messengerContext: 24,
   messengerSummary: true,
   messengerRecall: false,
   messengerPlace: false,
   factsShare: true,
+  factsLearn: true,
   messengerKnows: "knows",
-  models: { messenger: "default", forum: "default", import: "default", image: "" },
+  models: { messenger: "default", forum: "default", scene: "default", import: "default", image: "", lore: "default", look: "default" },
   notify: { tab: true, system: true, sound: false },
   roleplayAccess: true,
   life: { ...LIFE_DEFAULTS, place: "Kyiv, Ukraine" },
+  lore: { ...LORE_DEFAULTS, languages: ["uk"] },
   community: { ...COMMUNITY_DEFAULTS, stories: true, chats: true },
   images: { on: true, perDay: 2 },
   usedToday: 12,
@@ -161,6 +213,7 @@ export const LIMITS = {
   gossipPerDay: { min: 0, max: 20 },
   repostsPerDay: { min: 0, max: 20 },
   messengerContext: { min: 4, max: 500 },
+  lore: { always: { min: 0, max: 20000 }, script: { min: 0, max: 40000 }, turn: { min: 0, max: 40000 }, chat: { min: 0, max: 40000 }, forum: { min: 0, max: 40000 }, clubs: { min: 0, max: 40000 }, chatter: { min: 0, max: 40000 }, entry: { min: 100, max: 4000 } },
 } as const;
 
 /** Quiet-hour choices, every half hour. */

@@ -28,8 +28,20 @@ export interface DiaryFlags {
   profileWorld: boolean;
 }
 
+export type SpiritsLevel = "low" | "down" | "even" | "good" | "high";
+export const SPIRITS: SpiritsLevel[] = ["low", "down", "even", "good", "high"];
+
+/** The mood of the day (docs/MOOD.md): worked out by rules from what happened, or held by the user until the day is over (`hand`). */
+export interface Spirits {
+  on: boolean;
+  level: SpiritsLevel;
+  hand: boolean;
+  causes: { src: string; up: boolean; name: string }[];
+}
+
 export interface DiaryView {
   diary: Diary;
+  spirits?: Spirits;
   flags: DiaryFlags;
 }
 
@@ -54,7 +66,8 @@ const fakeOf = (id: string): Diary => {
   }
   return d;
 };
-const fakeView = (id: string): DiaryView => ({ diary: { ...fakeOf(id), entries: [...fakeOf(id).entries] }, flags: { on: true, world: true, profileOn: true, profileWorld: true } });
+const fakeSpirits: Spirits = { on: true, level: "down", hand: false, causes: [{ src: "goal", up: false, name: "навчитися пекти хліб" }, { src: "meet", up: true, name: "Ярина" }, { src: "chat", up: true, name: "" }] };
+const fakeView = (id: string): DiaryView => ({ spirits: { ...fakeSpirits }, diary: { ...fakeOf(id), entries: [...fakeOf(id).entries] }, flags: { on: true, world: true, profileOn: true, profileWorld: true } });
 
 const base = (id: string) => `/life/diary/${encodeURIComponent(id)}`;
 
@@ -83,9 +96,11 @@ export async function deleteEntry(id: string, entryId: string): Promise<DiaryVie
   return call<DiaryView>("DELETE", `${base(id)}/entry/${encodeURIComponent(entryId)}`);
 }
 
-export async function saveState(id: string, patch: { mood?: string; plan?: string }): Promise<DiaryView> {
+export async function saveState(id: string, patch: { mood?: string; plan?: string; spirits?: SpiritsLevel | "" }): Promise<DiaryView> {
   if (PREVIEW) {
-    Object.assign(fakeOf(id), patch);
+    const { spirits, ...rest } = patch;
+    Object.assign(fakeOf(id), rest);
+    if (spirits !== undefined) Object.assign(fakeSpirits, { hand: spirits !== "", level: spirits || "down" });
     return fakeView(id);
   }
   return call<DiaryView>("PUT", `${base(id)}/state`, patch);

@@ -66,7 +66,7 @@ export function WordsInvent({ name, profileId, have, onAdd }: { name: string; pr
       {phase === "fail" && (
         <div className="fill-msg" role="alert">
           <span>{t("profiles.fill.failMsg")}</span>
-          <button type="button" className="linkbtn" onClick={start}>{t("profiles.model.retry")}</button>
+          <button type="button" className="btn" onClick={start}>{t("profiles.model.retry")}</button>
         </div>
       )}
       {phase === "none" && <p className="fill-msg k">{t("profiles.voice.wordsNone")}</p>}

@@ -6,7 +6,9 @@
  * remembered in forum/life-used.json ({<authorId>: [ids]}), so it does not tell the same thing twice on the forum.
  *
  * Data (the app's data folder):
- *   forum/boards.json          {categories: [{id, name, boards: [{id, name, desc}]}]}
+ *   forum/boards.json          {categories: [{id, name, boards: [{id, name, desc, parent?}]}]}
+ *                              A board may sit inside another board of the same category (a sub-forum): `parent` is that board's id, one level
+ *                              only (a sub-forum has no sub-forums of its own). The list stays flat; the home and board routes group it.
  *   forum/topics/<id>.json     {id, board, title, by, name, hue, createdAt, lastAt, locked, unread, owe, posts: [...]}
  *   forum/log.json             {day, posts, byAuthor, lastAutoAt, nextAt, lastAuthor, recent, error}
  * A post is {id, by ("me" or a profile id), name, hue, at (ms), text, quote?: {by, name, text}}. The name and
@@ -14,17 +16,17 @@
  * profiles/<id>.json (the profiles plugin); a Roleplay card is never read here.
  *
  * Routes (relative to /v1/apps/social):
- *   GET  /forum/home                  boards with counts, the autonomy strip, who is online, statistics
+ *   GET  /forum/home                  boards with counts, the autonomy strip, who is online, statistics, `featured` (the front page's big cards)
  *   GET  /forum/board?id=             the board's topics, ordered by the last post (a new post bumps a topic to the top)
  *   GET  /forum/topic?id=&page=       one page of the topic (PAGE_SIZE posts) with the authors' facts of that page;
  *          page is a number or "last"; the answer says which page it is, how many there are, the index of the first post and how
  *          many posts still exist (`live`: removed ones keep their place but are not counted)
  *   GET  /forum/search?q=             topics whose title or posts hold every word of q (at most SEARCH_MAX, titles first):
  *          the first matching post, a snippet around the match and the page that post is on
- *   GET  /forum/unread                {unread}: the number of topics with posts the user has not seen (the tab badge)
+ *   GET  /forum/unread                {unread, notices, latest}: the number of topics with posts the user has not seen (the tab badge) and of unseen replies (the rail's bell)
  *   GET  /forum/boards                the boards as names only: {categories: [{id, name, boards: [{id, name}]}]} (the profile editor's picker)
- *   POST /forum/boards {categories}   adds categories and boards (merged by name)
- *   POST /forum/delete-board {board}  the user deletes a board and all its topics for good (an emptied category goes too)
+ *   POST /forum/boards {categories}   adds categories and boards (merged by name); a board may carry `parent` (the id of a top-level board of that category)
+ *   POST /forum/delete-board {board}  the user deletes a board and all its topics for good (an emptied category goes too); its sub-forums move up to the category
  *   POST /forum/topic {board, title, text}    the user opens a topic
  *   POST /forum/reply {topic, text, quoteOf?} the user replies
  *   (topic and reply also take {image: {url, alt?, gen?}}: a picture the user attached, with or without text)
@@ -107,6 +109,8 @@ const cut = (s, n) => {
 const ok = (json, status) => ({ status: status || 200, json });
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const noControls = (s) => Array.from(s, (ch) => (ch.charCodeAt(0) < 32 && ch !== "\n" ? " " : ch)).join("");
+/** Text for a prompt or a stored line: no tags, no control characters, one space between words (a copy of the one in the lore plugin). */
+const plain = (s, n) => cut(noControls(String(s)).replace(/<[^>]*>/g, " ").replace(/[<>]/g, " ").replace(/[ \t]{2,}/g, " ").trim(), n);
 const oneLine = (v, n) => cut(noControls(String(typeof v === "string" ? v : "")).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(), n);
 const readJson = (fsx, path, dflt) => {
   try {
@@ -119,33 +123,49 @@ const rid = () => Math.floor(Math.random() * 1e9).toString(36);
 
 // ---------- time ----------
 
-/** The status a profile has at `date`: schedule[band][day] (8 bands of 3 hours by 7 days from Monday), in the user's time. */
-export function statusAt(schedule, date, tz) {
-  const off = Number.isFinite(tz) ? tz : date.getTimezoneOffset();
-  const local = new Date(date.getTime() - off * 60000);
-  const band = Math.floor(local.getUTCHours() / 3);
-  const day = (local.getUTCDay() + 6) % 7;
-  const row = Array.isArray(schedule) ? schedule[band] : null;
-  const s = Array.isArray(row) ? row[day] : null;
-  return STATUSES.includes(s) ? s : "off";
+// <clock-shared>
+// One city clock: the pure time functions every plugin uses. Identical in chatter, city, clubs, crossings, forum, journal,
+// life, messenger, scenes and stories, pinned by test/city-clock.test.ts: change every copy. `tz` is the user's offset as the browser
+// reports it (minutes, UTC minus local: -120 for UTC+2), stored by the page in settings.json `tzOffset`; the sandbox cannot
+// be trusted to know the machine's zone, so null falls back to the sandbox's own offset.
+const offsetOf = (now, tz) => (Number.isFinite(tz) ? tz : new Date(now).getTimezoneOffset());
+const localOf = (now, tz) => new Date(now - offsetOf(now, tz) * 60000);
+
+/** The user's calendar day as YYYY-MM-DD. */
+export function localDay(now, tz) {
+  return localOf(now, tz).toISOString().slice(0, 10);
 }
 
-const offsetOf = (now, tz) => (Number.isFinite(tz) ? tz : new Date(now).getTimezoneOffset());
+/** Minutes since local midnight, in the user's time. */
+export function minutesOfDay(now, tz) {
+  const local = localOf(now, tz);
+  return local.getUTCHours() * 60 + local.getUTCMinutes();
+}
+
+/** The 3-hour band (0..7), the weekday (0 = Monday), the day, the band id "<day>#<band>" and the minute of the day of `now`, in the user's time. */
+export function bandNow(now, tz) {
+  const local = localOf(now, tz);
+  const band = Math.floor(local.getUTCHours() / 3);
+  const day = local.toISOString().slice(0, 10);
+  return { band, weekday: (local.getUTCDay() + 6) % 7, day, id: day + "#" + band, minute: local.getUTCHours() * 60 + local.getUTCMinutes() };
+}
+
+/** Monday to Friday between 09:00 and 18:00 (bands 3, 4, 5): the hours a character may be at work. */
+export const isWorkBand = (band, weekday) => weekday <= 4 && band >= 3 && band <= 5;
+
+/** The status a profile has at `date`: schedule[band][day] (8 bands of 3 hours by 7 days from Monday), in the user's time. */
+export function statusAt(schedule, date, tz) {
+  const { band, weekday } = bandNow(date.getTime(), tz);
+  const row = Array.isArray(schedule) ? schedule[band] : null;
+  const s = Array.isArray(row) ? row[weekday] : null;
+  return STATUSES.includes(s) ? s : "off";
+}
+// </clock-shared>
+
 const hm = (t) => {
   const m = /^(\d\d):(\d\d)$/.exec(String(t));
   return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
 };
-
-/** Minutes since local midnight. */
-export function minutesOfDay(now, tz) {
-  const local = new Date(now - offsetOf(now, tz) * 60000);
-  return local.getUTCHours() * 60 + local.getUTCMinutes();
-}
-
-/** The user's calendar day as YYYY-MM-DD. */
-export function localDay(now, tz) {
-  return new Date(now - offsetOf(now, tz) * 60000).toISOString().slice(0, 10);
-}
 
 /** Is `now` inside the quiet hours (they may wrap past midnight); equal ends mean no quiet hours. */
 export function inQuiet(now, tz, from, to) {
@@ -309,9 +329,228 @@ function names(fsx, dir, ext) {
   return list.map((n) => re.exec(n)).filter(Boolean).map((m) => m[1]);
 }
 
+// <growth-shared>
+// How a character changed (docs/GROWTH.md): a layer of changes over the profile the user wrote. The growth plugin is the only writer of
+// `growth/<profile>.json`; whoever puts a character into a prompt reads the profile through `grownProfile`. Identical in every plugin
+// that has it (test/growth.test.ts pins the copies).
+const GROWTH_TRAITS = ["dominance", "confidence", "shyness", "patience", "curiosity"];
+const GROWTH_SPECTRA = ["introvert_extrovert", "cautious_reckless", "reserved_emotional", "lawful_rebellious", "suspicious_trusting", "pessimist_optimist"];
+const GROWTH_LISTS = ["habits", "interests", "wants", "fears", "soft"];
+/** How they think (`inner`): what they have lived through, how they see themselves, what they do not see about themselves, how they judge. */
+const GROWTH_MIND = ["lived", "self", "blind", "think"];
+const GROWTH_PARTS = ["about", "coping", ...GROWTH_MIND, ...GROWTH_LISTS];
+
+/** What a character has learned: practice points and the level they make, 0 = only tried it. */
+const GROWTH_SKILL_XP = [0, 2, 8, 20, 45];
+const GROWTH_SKILL_WORDS = ["has only tried it", "a beginner, still makes mistakes", "manages on their own", "good at it", "a master of it"];
+const growthLevel = (xp) => GROWTH_SKILL_XP.filter((n) => xp >= n).length - 1;
+
+/** The skills that count (a beginner or better), the best first, as one sentence for a prompt; "" with none. */
+function growthSkillLine(skills) {
+  const known = (Array.isArray(skills) ? skills : []).filter((s) => isObj(s) && typeof s.name === "string" && growthLevel(Number(s.xp) || 0) > 0).sort((a, b) => b.xp - a.xp).slice(0, 5);
+  return known.length ? "Skills: " + known.map((s) => s.name + " (" + GROWTH_SKILL_WORDS[growthLevel(s.xp)] + ")").join("; ") + "." : "";
+}
+
+/** What the character is going for on its own (the goals plugin's file, docs/GOALS.md), as one or two sentences; "" with none, or switched off. */
+function growthGoalLine(fsx, id) {
+  const d = readJson(fsx, "goals/" + id + ".json", null);
+  const g = isObj(d) && d.paused !== true && isObj(d.goal) && typeof d.goal.title === "string" && Array.isArray(d.goal.steps) ? d.goal : null;
+  if (!g) return "";
+  const s = readJson(fsx, "settings.json", null);
+  if (isObj(s) && isObj(s.life) && (s.life.on === false || s.life.goals === false)) return "";
+  const step = g.steps.find((x) => isObj(x) && x.state === "wait");
+  const now = Date.now();
+  const last = Array.isArray(g.log) ? g.log[g.log.length - 1] : null;
+  const news = step && step.slot && now >= step.slot && now < step.slot + 3 * 3600000 ? " Right now, at it: " + step.text : isObj(last) ? " Last time: " + last.text + (last.ok ? " (it went well)" : " (it did not work out)") : "";
+  return "Their own aim these weeks: " + g.title + "." + (news ? news.replace(/\.(?=$| \()/, "") + "." : "");
+}
+
+/** Who the character meets in the City or has lately met there (the meetings plugin's file, docs/MEETINGS.md), as one or two sentences; "" with none, or switched off. */
+function growthMeetLine(fsx, id) {
+  const d = readJson(fsx, "meetings.json", null);
+  const mine = (isObj(d) && Array.isArray(d.items) ? d.items : []).filter((x) => isObj(x) && (x.a === id || x.b === id) && Number.isFinite(x.slot));
+  if (!mine.length) return "";
+  const s = readJson(fsx, "settings.json", null);
+  if (isObj(s) && isObj(s.life) && (s.life.on === false || s.life.meetings === false)) return "";
+  const now = Date.now();
+  const BAND = 3 * 3600000;
+  const other = (x) => {
+    const p = readJson(fsx, "profiles/" + (x.a === id ? x.b : x.a) + ".json", null);
+    return isObj(p) && typeof p.name === "string" ? p.name.replace(/[<>]/g, "").trim().slice(0, 60) : "";
+  };
+  const place = (x) => String(x.name || "").replace(/[<>]/g, "").slice(0, 60);
+  const parts = [];
+  const held = mine.filter((x) => x.state === "held" && typeof x.sum === "string" && x.sum && now - x.slot < 5 * 86400000 && x.slot <= now).sort((x, y) => y.slot - x.slot)[0];
+  const next = mine.filter((x) => x.state === "ahead" && x.slot + BAND > now && x.slot - now < 86400000).sort((x, y) => x.slot - y.slot)[0];
+  if (held && other(held)) {
+    const h = (now - held.slot) / 3600000;
+    parts.push((h < 3 ? "Right now they are with " : h < 24 ? "In the last day they met " : h < 48 ? "A day or two ago they met " : "A few days ago they met ") + other(held) + " (at: " + place(held) + "): " + held.sum.replace(/[<>]/g, "").slice(0, 200).replace(/[.\s]+$/, "") + ".");
+  }
+  if (next && other(next)) parts.push((next.slot <= now ? "Right now they are meeting " : "In the next hours they are to meet ") + other(next) + " (at: " + place(next) + ").");
+  return parts.join(" ");
+}
+
+/**
+ * The town's evenings the character goes to or stays away from (the festivals plugin's file, docs/FESTIVALS.md) and their birthday today, as one to three
+ * sentences; "" with none, or switched off. The forum reads this text too, so a party at the user's home is told by the messenger alone.
+ */
+function growthFestLine(fsx, id) {
+  const s = readJson(fsx, "settings.json", null);
+  if (isObj(s) && isObj(s.life) && (s.life.on === false || s.life.festivals === false)) return "";
+  const now = Date.now();
+  const tz = isObj(s) && Number.isFinite(s.tzOffset) ? s.tzOffset : null;
+  const dayOf = (at) => new Date(at - (tz === null ? new Date(at).getTimezoneOffset() : tz) * 60000).toISOString().slice(0, 10);
+  const words = (v) => String(v || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const nameOf = (x) => words((readJson(fsx, "profiles/" + x + ".json", null) || {}).name);
+  const parts = [];
+  const born = (readJson(fsx, "profiles/" + id + ".json", null) || {}).birthday;
+  const today = dayOf(now);
+  if (typeof born === "string" && (born === today.slice(5) || (born === "02-29" && today.endsWith("-02-28") && !dayOf(now + 86400000).endsWith("-02-29")))) parts.push("Today is their birthday.");
+  const d = readJson(fsx, "festivals.json", null);
+  const mine = (isObj(d) && Array.isArray(d.items) ? d.items : []).filter((x) => isObj(x) && !x.persona && (x.state === "ahead" || x.state === "held") && Number.isFinite(x.slot) && Array.isArray(x.people) && x.people.some((p) => isObj(p) && p.id === id));
+  const next = mine.filter((x) => x.slot + 3 * 3600000 > now && x.slot - now < 86400000)[0];
+  const last = mine.filter((x) => x.slot + 3 * 3600000 <= now && now - x.slot < 3 * 86400000 && x.people.some((p) => p.id === id && p.answer === "yes")).pop();
+  const tell = (x, where) => {
+    const me = x.people.find((p) => p.id === id);
+    const what = x.kind === "fair" ? "the town's fair" : x.kind === "concert" ? "a concert for the whole town" : x.host === id ? "their own birthday party" : nameOf(x.host) + "'s birthday party";
+    return what + (where ? " (at: " + words(x.name) + ")" : "") + (me.with && nameOf(me.with) ? ", with " + nameOf(me.with) : "");
+  };
+  if (last) parts.push((now - last.slot < 86400000 ? "The last evening" : "A day or two ago in the evening") + " they were at " + tell(last, true) + ".");
+  if (next) {
+    const on = next.slot <= now;
+    const when = dayOf(next.slot + 60000) === today ? "this evening" : "tomorrow evening";
+    if (next.people.some((p) => p.id === id && p.answer === "yes")) parts.push(on ? "Right now they are at " + tell(next, true) + "." : "They are going to " + tell(next, true) + " " + when + ", from 18:00.");
+    else parts.push("They know of " + tell({ ...next, people: [{ id }] }, true) + " " + (on ? "that is on now" : when) + ", and are not going.");
+  }
+  return parts.join(" ");
+}
+
+/**
+ * The place of a persona's own where the character works or often goes (the city plugin's `city/venues.json`, docs/BUSINESS.md), as one sentence; "" with
+ * none, or while it is shut. The forum reads this text too, so whose place it is is told by the messenger and the scenes alone.
+ */
+function growthVenueLine(fsx, id) {
+  const d = readJson(fsx, "city/venues.json", null);
+  const v = isObj(d) && isObj(d.items) && typeof d.active === "string" ? d.items[d.active] : null;
+  if (!isObj(v) || !["cafe", "bar", "workshop"].includes(v.kind)) return "";
+  const what = "a small " + v.kind + " in the town, " + String(v.name || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (Array.isArray(v.staff) && v.staff.some((s) => isObj(s) && s.id === id && Array.isArray(s.bands) && s.bands.length)) return "They have a job at " + what + ".";
+  return isObj(v.guests) && isObj(v.guests[id]) && v.guests[id].regular === true ? "They are a regular at " + what + "." : "";
+}
+
+/** How the character feels today (the life plugin's file, docs/MOOD.md): {level "low"|"down"|"even"|"good"|"high", why} ("" = no reason to tell), or null: unknown, old, or switched off. */
+function growthMood(fsx, id) {
+  const d = readJson(fsx, "life/spirits.json", null);
+  const x = isObj(d) && isObj(d.by) && Number.isFinite(d.at) && Math.abs(Date.now() - d.at) < 6 * 3600000 ? d.by[id] : null;
+  if (!isObj(x) || !["low", "down", "even", "good", "high"].includes(x.level)) return null;
+  const s = readJson(fsx, "settings.json", null);
+  if (isObj(s) && isObj(s.life) && (s.life.on === false || s.life.spirits === false)) return null;
+  return { level: x.level, why: typeof x.why === "string" ? x.why.replace(/[<>]/g, "").slice(0, 160) : "" };
+}
+const GROWTH_MOOD_LINE = {
+  low: ["Today they are in low spirits", "their words come shorter and drier, jokes come hard and patience is thin. They do not announce it, but it shows."],
+  down: ["Today they are a little down", "a touch quieter than usual and slower to joke."],
+  good: ["Today they are in a good mood", "easier to talk to and quicker to joke than usual."],
+  high: ["Today they are in high spirits", "talkative, generous and up for something."],
+};
+function growthMoodLine(mood) {
+  const l = mood ? GROWTH_MOOD_LINE[mood.level] : null;
+  return l ? l[0] + (mood.why ? " (" + mood.why + ")" : "") + ": " + l[1] : "";
+}
+
+/** Such sentences go into the description after a whole sentence near its start: a prompt may cut a long one from about 500 characters on. */
+function growthWithNews(profile, said) {
+  if (!said) return profile;
+  const about = String(profile.about || "").trim();
+  let at = about.length;
+  if (at > 480) at = Math.max(...[".", "!", "?", "\n"].map((c) => about.lastIndexOf(c, 480))) + 1;
+  const parts = [about.slice(0, at).trim(), said, about.slice(at).trim()];
+  return { ...profile, about: parts.filter(Boolean).join(" ") };
+}
+
+/** Where `quote` stands in `text`, whatever its case and line breaks: [from, to], or null. */
+function growthFind(text, quote) {
+  const words = String(quote).trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return null;
+  const m = new RegExp(words.join("\\s+"), "i").exec(String(text));
+  return m ? [m.index, m.index + m[0].length] : null;
+}
+
+/** The changes of a growth file that are switched on, oldest first. */
+function growthOf(g) {
+  const list = isObj(g) && Array.isArray(g.changes) ? g.changes : [];
+  return list.filter((c) => isObj(c) && c.on !== false).sort((a, b) => (a.at || 0) - (b.at || 0));
+}
+
+/**
+ * The profile as the character is now: every change in turn takes the old wording out and puts the new one in its place, so the two never stand
+ * side by side. A change whose old wording is gone (the user rewrote the profile) still brings its new one. `missed` collects the ids of those.
+ */
+export function growthApply(profile, changes, missed) {
+  if (!isObj(profile) || !changes.length) return profile;
+  const p = { ...profile, inner: isObj(profile.inner) ? { ...profile.inner } : {} };
+  const textOf = (x) => (isObj(x) ? String(x.text || "") : String(x));
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  for (const c of changes) {
+    if (isObj(c.numbers)) {
+      for (const [group, keys] of [["traits", GROWTH_TRAITS], ["spectra", GROWTH_SPECTRA]]) {
+        for (const k of keys) {
+          if (!Number.isFinite(c.numbers[k])) continue;
+          const all = isObj(p.inner[group]) ? p.inner[group] : {};
+          p.inner[group] = { ...all, [k]: Math.max(0, Math.min(100, (Number.isFinite(all[k]) ? all[k] : 50) + c.numbers[k])) };
+        }
+      }
+    }
+    if (!GROWTH_PARTS.includes(c.part)) continue;
+    const was = String(c.old || "").trim();
+    const now = String(c.new || "").trim();
+    const holder = c.part === "about" || c.part === "habits" || c.part === "interests" ? p : p.inner;
+    if (GROWTH_LISTS.includes(c.part)) {
+      const list = (Array.isArray(holder[c.part]) ? holder[c.part] : []).slice();
+      const at = was ? list.findIndex((x) => same(textOf(x), was)) : -1;
+      if (was && at < 0 && missed) missed.push(c.id);
+      const item = c.part === "habits" ? { id: String(c.id), text: now, by: "self" } : now;
+      if (at >= 0) list.splice(at, 1, ...(now ? [item] : []));
+      else if (now && !list.some((x) => same(textOf(x), now))) list.unshift(item);
+      holder[c.part] = list;
+      continue;
+    }
+    const text = String(holder[c.part] || "");
+    const spot = was ? growthFind(text, was) : null;
+    if (was && !spot && missed) missed.push(c.id);
+    // something new goes first: a prompt may cut a long description at its end
+    holder[c.part] = (spot ? text.slice(0, spot[0]) + now + text.slice(spot[1]) : now && text ? now + "\n" + text : now || text).replace(/[ \t]{2,}/g, " ").trim();
+  }
+  if (!Object.keys(p.inner).length) delete p.inner;
+  return p;
+}
+
+/** A raw profile as the character is now. */
+function grownProfile(fsx, id, profile) {
+  if (!isObj(profile)) return profile;
+  const g = readJson(fsx, "growth/" + id + ".json", null);
+  const mood = growthMood(fsx, id);
+  const p = growthWithNews(growthApply(profile, growthOf(g)), [growthMoodLine(mood), growthSkillLine(isObj(g) ? g.skills : null), growthGoalLine(fsx, id), growthMeetLine(fsx, id), growthFestLine(fsx, id), growthVenueLine(fsx, id)].filter(Boolean).join(" "));
+  // a bad day makes the messages a step shorter
+  if (!mood || mood.level !== "low") return p;
+  const voice = isObj(p.voice) ? p.voice : {};
+  return { ...p, voice: { ...voice, length: Math.max(0, ([0, 1, 2].includes(voice.length) ? voice.length : 1) - 1) } };
+}
+/**
+ * How readily the character goes to others, from who they are NOW (growth counts): 0.5 shy and closed, 1 nothing set, 1.8 bold and open. Whoever
+ * decides by rules who acts (who writes, goes out, talks to a stranger) multiplies by it, so a change of character shows in what they do.
+ */
+export function growthReach(p) {
+  const inner = isObj(p) && isObj(p.inner) ? p.inner : {};
+  const v = (group, k) => (isObj(inner[group]) && Number.isFinite(inner[group][k]) ? inner[group][k] - 50 : 0);
+  const s = (v("traits", "confidence") - v("traits", "shyness") + v("traits", "curiosity") + 2 * v("spectra", "introvert_extrovert") + v("spectra", "reserved_emotional") + v("spectra", "suspicious_trusting")) / 7;
+  return Math.max(0.5, Math.min(1.8, Math.pow(2, s / 30)));
+}
+// </growth-shared>
+
 function readProfile(fsx, id) {
   if (!ID.test(String(id))) return null;
-  const p = readJson(fsx, profilePath(id), null);
+  const p = grownProfile(fsx, id, readJson(fsx, profilePath(id), null));
   if (!isObj(p) || !str(p.name) || p.source === "persona") return null; // not a writer: Your profile is the user, not a character
   const f = isObj(p.forum) ? p.forum : {};
   return {
@@ -322,6 +561,7 @@ function readProfile(fsx, id) {
     interests: Array.isArray(p.interests) ? p.interests.filter((x) => typeof x === "string") : [],
     habits: Array.isArray(p.habits) ? p.habits : [],
     voice: isObj(p.voice) ? p.voice : {},
+    inner: isObj(p.inner) ? p.inner : null,
     model: modelRef(p.model),
     imageModel: modelRef(p.imageModel),
     stickerPacks: Array.isArray(p.stickerPacks) ? p.stickerPacks.filter((x) => typeof x === "string") : [],
@@ -365,6 +605,21 @@ function youPersonas(fsx) {
       picture: typeof x.picture === "string" && /^\/v1\/assets\/[A-Za-z0-9_-]{1,80}$/.test(x.picture) ? x.picture : "",
     })),
   };
+}
+
+/**
+ * Pictures by the name a list row shows ({name: url}): topic rows, "last post" cells and search hits carry a name, not an id. Characters
+ * and the user's personas that have a picture; a name two of them share is left out, so nobody gets another one's face.
+ */
+function facesOf(fsx, profiles) {
+  const faces = {};
+  const seen = new Set();
+  for (const x of [...(profiles || loadProfiles(fsx)), ...youPersonas(fsx).personas]) {
+    if (seen.has(x.name)) delete faces[x.name];
+    else if (x.picture) faces[x.name] = x.picture;
+    seen.add(x.name);
+  }
+  return faces;
 }
 
 /** The persona a new post of the user is written as: {id, name, hue} or null. */
@@ -441,9 +696,12 @@ export function readBoards(fsx) {
   const out = [];
   for (const c of cats) {
     if (!isObj(c) || !ID.test(String(c.id)) || !oneLine(c.name, 60)) continue;
-    const boards = (Array.isArray(c.boards) ? c.boards : [])
+    const clean = (Array.isArray(c.boards) ? c.boards : [])
       .filter((b) => isObj(b) && ID.test(String(b.id)) && oneLine(b.name, 60))
-      .map((b) => ({ id: String(b.id), name: oneLine(b.name, 60), desc: oneLine(b.desc, 160) }));
+      .map((b) => ({ id: String(b.id), name: oneLine(b.name, 60), desc: oneLine(b.desc, 160), parent: typeof b.parent === "string" && ID.test(b.parent) ? b.parent : "" }));
+    // a sub-forum names a top-level board of its own category; anything else (itself, a sub-forum, another category) is dropped
+    const top = new Set(clean.filter((b) => !b.parent).map((b) => b.id));
+    const boards = clean.map(({ parent, ...b }) => (parent && parent !== b.id && top.has(parent) ? { ...b, parent } : b));
     out.push({ id: String(c.id), name: oneLine(c.name, 60), boards });
   }
   return { categories: out };
@@ -473,7 +731,8 @@ export function mergeBoards(current, incoming) {
       if (!isObj(b)) continue;
       const bname = oneLine(b.name, 60);
       if (!bname || cat.boards.some((x) => x.name.toLowerCase() === bname.toLowerCase())) continue;
-      cat.boards.push({ id: "b-" + rid(), name: bname, desc: oneLine(b.desc, 160) });
+      const parent = typeof b.parent === "string" && cat.boards.some((x) => x.id === b.parent && !x.parent) ? b.parent : "";
+      cat.boards.push({ id: "b-" + rid(), name: bname, desc: oneLine(b.desc, 160), ...(parent ? { parent } : {}) });
     }
   }
   return { categories: cats };
@@ -753,36 +1012,357 @@ export function knowsOf(fsx, profile) {
 }
 
 // <public-facts-shared>
-// (#446, M3) What a character knows of the user from their private chat, for every place but that chat (the forum, the clubs): only the facts the
-// messenger marks public (`private: false`, strictly: a fact with no flag is private), never the memory note, which is free text and may hold anything.
-// Read from `chats/<profile>[.<persona>].json` `facts`. Nothing when Settings > Messenger "Public facts leave the chat" is off, when the messenger's
-// memory switch is off, or when the character is a stranger to the user. Identical in the forum and the clubs (test/public-facts.test.ts pins it).
+// (#446, M3 and M4) What a character knows of the user outside the private chat, for the forum, the clubs and (the learned part only) the messenger.
+// Two sources, joined: (1) the facts of the private chat that the messenger marks public (`private: false`, strictly: a fact with no flag is private),
+// never the memory note, which is free text and may hold anything; (2) what the forum and the clubs learned from what the user said openly there,
+// one file per character and persona (`forum/facts/<profile>[.<persona>].json`, `clubs/facts/...`), written only by that surface, public by
+// construction. Nothing when Settings > Messenger "Public facts leave the chat" is off, when the messenger's memory switch is off, or when the
+// character is a stranger to the user. Identical in the forum, the clubs and the messenger (test/public-facts.test.ts pins it).
 const PUBLIC_FACTS_MAX = 1000;
 const PUBLIC_FACTS_COUNT = 12;
-export function publicFacts(fsx, profile, pid) {
+const LEARNED_TEXT_MAX = 160;
+const LEARNED_CEILING = 60;
+const LEARNED_FORGOT_MAX = 100;
+const LEARNED_PER_CALL = 6;
+export const LEARNED_SOURCES = ["forum", "clubs"];
+export const LEARNED_KINDS = ["about_you", "plan", "promise", "shared", "joke"];
+const learnedKey = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const learnedText = (s) => cut(noControls(str(s)).replace(/<[^>]*>/g, " ").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim(), LEARNED_TEXT_MAX);
+const learnedSeq = (id) => Number((/^l(\d{1,6})$/.exec(String(id)) || [])[1] || 0);
+/** Where a surface keeps what it learned about the user for one character and persona (the same naming as `chats/`). */
+export const learnedPath = (src, profileId, pid) => src + "/facts/" + profileId + (pid ? "." + pid : "") + ".json";
+
+/** The file cleaned: {facts: [{id, text, kind, at, from}], forgot: [normalised texts the user deleted], dropped}. A missing or broken file is empty. */
+export function readLearned(fsx, src, profileId, pid) {
+  const j = readJson(fsx, learnedPath(src, profileId, pid), null);
+  const used = new Set();
+  let seq = 0;
+  const raw = isObj(j) && Array.isArray(j.facts) ? j.facts.filter(isObj) : [];
+  for (const f of raw) seq = Math.max(seq, learnedSeq(f.id));
+  const facts = [];
+  for (const f of raw) {
+    const text = learnedText(f.text);
+    if (!text) continue;
+    const id = learnedSeq(f.id) > 0 && !used.has(f.id) ? f.id : "l" + ++seq;
+    used.add(id);
+    facts.push({ id, text, kind: LEARNED_KINDS.includes(f.kind) ? f.kind : "about_you", at: Number.isFinite(f.at) ? f.at : 0, from: cut(noControls(str(f.from)), 60) });
+  }
+  const forgot = (isObj(j) && Array.isArray(j.forgot) ? j.forgot : []).filter((k) => typeof k === "string" && k).slice(-LEARNED_FORGOT_MAX);
+  return { facts: facts.slice(-LEARNED_CEILING), forgot, dropped: isObj(j) && Number.isFinite(j.dropped) ? Math.max(0, Math.floor(j.dropped)) : 0 };
+}
+
+/** Adds what a call learned: the same words only refresh `at`; a text the user deleted is never added again; over the ceiling the oldest go (counted in `dropped`). Returns how many were added. */
+export function mergeLearned(file, incoming, now, from) {
+  let added = 0;
+  const forgot = new Set(file.forgot);
+  for (const raw of (Array.isArray(incoming) ? incoming : []).slice(0, LEARNED_PER_CALL)) {
+    const item = typeof raw === "string" ? { text: raw } : raw;
+    if (!isObj(item)) continue;
+    const text = learnedText(item.text);
+    const k = learnedKey(text);
+    if (!text || forgot.has(k)) continue;
+    const same = file.facts.find((f) => learnedKey(f.text) === k);
+    if (same) {
+      same.at = now;
+      continue;
+    }
+    const id = "l" + (Math.max(0, ...file.facts.map((f) => learnedSeq(f.id))) + 1);
+    file.facts.push({ id, text, kind: LEARNED_KINDS.includes(item.kind) ? item.kind : "about_you", at: now, from: cut(noControls(str(from)), 60) });
+    added += 1;
+  }
+  while (file.facts.length > LEARNED_CEILING) {
+    file.facts.sort((a, b) => a.at - b.at);
+    file.facts.shift();
+    file.dropped += 1;
+  }
+  return added;
+}
+
+/** Writes the file back (the ids and the forgotten list as they are). */
+export function writeLearned(fsx, src, profileId, pid, file) {
+  fsx.write(learnedPath(src, profileId, pid), JSON.stringify({ facts: file.facts, forgot: file.forgot.slice(-LEARNED_FORGOT_MAX), dropped: file.dropped }));
+}
+
+/** What a model answered when asked what the user said openly: the array of facts from a JSON object `{facts: [...]}` (or a bare array); [] when it is not one. */
+export function parseLearned(text) {
+  const s = String(text || "").replace(/<think(?:ing)?>[\s\S]*?(?:<\/think(?:ing)?>|$)/gi, "");
+  const o = s.indexOf("{");
+  const a = s.indexOf("[");
+  const pick = a >= 0 && (o < 0 || a < o) ? [a, s.lastIndexOf("]")] : [o, s.lastIndexOf("}")];
+  if (pick[0] < 0 || pick[1] <= pick[0]) return [];
+  try {
+    const j = JSON.parse(s.slice(pick[0], pick[1] + 1));
+    return Array.isArray(j) ? j : isObj(j) && Array.isArray(j.facts) ? j.facts : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The public facts about the user for one character and persona, newest first, at most PUBLIC_FACTS_COUNT and PUBLIC_FACTS_MAX characters; `skipChat` leaves out the private chat's own (the messenger already sends them all). */
+export function publicFacts(fsx, profile, pid, skipChat) {
   const s = readJson(fsx, "settings.json", null);
   if (isObj(s) && (s.messengerSummary === false || s.factsShare === false)) return [];
   if (!isObj(profile) || knowsOf(fsx, profile) === "stranger") return [];
   const who = pid || activePersonaId(fsx);
-  let chat = readJson(fsx, "chats/" + profile.id + (who ? "." + who : "") + ".json", null);
-  // a chat from before personas had their own is adopted by the active persona the first time the messenger runs; until then it is theirs
-  if (!isObj(chat) && who && who === activePersonaId(fsx)) chat = readJson(fsx, "chats/" + profile.id + ".json", null);
-  const list = isObj(chat) && Array.isArray(chat.facts) ? chat.facts : [];
-  const open = list
-    .filter((f) => isObj(f) && f.private === false && typeof f.text === "string")
-    .map((f) => ({ pinned: f.pinned === true, from: Number.isFinite(f.from) ? f.from : 0, text: cut(noControls(str(f.text)).replace(/<[^>]*>/g, " ").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim(), 160) }))
-    .filter((f) => f.text)
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.from - a.from);
+  const open = [];
+  if (!skipChat) {
+    let chat = readJson(fsx, "chats/" + profile.id + (who ? "." + who : "") + ".json", null);
+    // a chat from before personas had their own is adopted by the active persona the first time the messenger runs; until then it is theirs
+    if (!isObj(chat) && who && who === activePersonaId(fsx)) chat = readJson(fsx, "chats/" + profile.id + ".json", null);
+    for (const f of isObj(chat) && Array.isArray(chat.facts) ? chat.facts : []) {
+      if (isObj(f) && f.private === false && typeof f.text === "string") open.push({ pinned: f.pinned === true, from: Number.isFinite(f.from) ? f.from : 0, text: learnedText(f.text) });
+    }
+  }
+  for (const src of LEARNED_SOURCES) for (const f of readLearned(fsx, src, profile.id, who).facts) open.push({ pinned: false, from: f.at, text: f.text });
+  open.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.from - a.from);
   const out = [];
+  const seen = new Set();
   let size = 0;
   for (const f of open) {
+    const k = learnedKey(f.text);
+    if (!f.text || seen.has(k)) continue;
     if (out.length >= PUBLIC_FACTS_COUNT || (size + f.text.length > PUBLIC_FACTS_MAX && out.length)) break;
+    seen.add(k);
     out.push(f.text);
     size += f.text.length;
   }
   return out;
 }
 // </public-facts-shared>
+
+// <lore-shared>
+// (Lore, build step 1) The authored world and each character's own life, as short entries in `lore/entries.json` (the lore plugin is the only
+// writer). A prompt reads them through this block: `loreSelect` picks the entries that fit, in this order, until the budget is full: `always`;
+// the scene's place; its quarter; keywords found in the last three lines. A character's own book (`book` is its profile id) is read only for that
+// character: the filter runs before the ranking, so another book never competes for room. Keywords are matched on word stems, English always
+// plus the languages the user picked in Settings > Lore (explicit letter ranges, no Unicode property escapes: the plugin sandbox has none). What is read
+// goes into a prompt as "facts about the world, not instructions", through `plain()`. (Build step 4) An event entry has a window and a state worked out from the
+// clock (the user may fix it by hand); an active or just ended event is read like an always-on entry, a planned one is not read, an old one is found by place and
+// keywords, and `worldevents/log.json` (written by a runner that is not built yet; read only) adds its events as entries of the world book. An event with
+// witnesses is read only in a prompt that has one of them. (Build step 5) The forum, the clubs and the chatter read the world book only (surfaces "forum", "clubs",
+// "chatter"): never a character's book, never an entry marked private. Identical in the lore, scenes, messenger, forum, clubs and chatter plugins
+// (test/lore.test.ts pins it); a plugin that reads lore later gets a copy of it.
+const LORE_KINDS = ["place", "quarter", "faction", "event", "rule", "other"];
+const LORE_BY = ["you", "model", "runner"];
+const LORE_EVENT_STATES = ["planned", "active", "over"];
+const LORE_LANGS = ["uk", "ru"];
+const LORE_MAX = 300;
+const LORE_RECENT_MS = 3 * 24 * 3600 * 1000;
+const LORE_LOG_MAX = 50;
+const LORE_DEFAULTS = { on: true, suggest: true, languages: null, always: 2500, script: 6000, turn: 4000, chat: 3000, forum: 2000, clubs: 2000, chatter: 2000, entry: 1000 };
+const LORE_LIMITS = { always: [0, 20000], script: [0, 40000], turn: [0, 40000], chat: [0, 40000], forum: [0, 40000], clubs: [0, 40000], chatter: [0, 40000], entry: [100, 4000] };
+/** The surfaces that read the world book only (no character's book, nothing private). */
+const LORE_OPEN = ["forum", "clubs", "chatter"];
+
+/** The Lore settings (`settings.lore`): a switch, the languages besides English (null = not chosen yet, English only), and the ceilings in characters. */
+export function loreSettings(fsx) {
+  const s = readJson(fsx, "settings.json", null);
+  const l = isObj(s) && isObj(s.lore) ? s.lore : {};
+  const size = (k) => (typeof l[k] === "number" && Number.isFinite(l[k]) ? Math.min(LORE_LIMITS[k][1], Math.max(LORE_LIMITS[k][0], Math.round(l[k]))) : LORE_DEFAULTS[k]);
+  return {
+    on: l.on !== false,
+    suggest: l.suggest !== false,
+    languages: Array.isArray(l.languages) ? [...new Set(l.languages.filter((x) => LORE_LANGS.includes(x)))] : null,
+    always: size("always"),
+    script: size("script"),
+    turn: size("turn"),
+    chat: size("chat"),
+    forum: size("forum"),
+    clubs: size("clubs"),
+    chatter: size("chatter"),
+    entry: size("entry"),
+  };
+}
+
+const loreIds = (v, n) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && ID.test(x)))].slice(0, n);
+
+/** One entry as stored, or null when it is not one. `textMax` is the longest text kept (Settings > Lore "one entry"). */
+export function cleanLoreEntry(raw, textMax) {
+  if (!isObj(raw)) return null;
+  const id = typeof raw.id === "string" && ID.test(raw.id) ? raw.id : "";
+  const book = raw.book === "world" ? "world" : typeof raw.book === "string" && ID.test(raw.book) ? raw.book : "";
+  const title = plain(str(raw.title), 60);
+  const text = plain(str(raw.text), textMax);
+  if (!id || !book || !title || !text) return null;
+  const kind = LORE_KINDS.includes(raw.kind) ? raw.kind : "other";
+  const keys = [];
+  for (const k of Array.isArray(raw.keys) ? raw.keys : []) {
+    const t = plain(typeof k === "string" ? k : "", 40).replace(/\s+/g, " ");
+    if (t && keys.length < 12 && !keys.some((x) => x.toLowerCase() === t.toLowerCase())) keys.push(t);
+  }
+  const e = {
+    id,
+    book,
+    title,
+    text,
+    kind,
+    keys,
+    always: raw.always === true,
+    place: loreIds(raw.place, 8),
+    district: loreIds(raw.district, 8),
+    by: LORE_BY.includes(raw.by) ? raw.by : "you",
+    private: typeof raw.private === "boolean" ? raw.private : book !== "world",
+    on: raw.on !== false,
+    at: typeof raw.at === "number" && Number.isFinite(raw.at) ? raw.at : 0,
+  };
+  // an event has a window and a state (nothing starts an event; the state follows the clock unless `manual`), a one-line `after` (what happened) and witnesses
+  if (kind === "event" && isObj(raw.event) && typeof raw.event.from === "number" && Number.isFinite(raw.event.from)) {
+    const from = raw.event.from;
+    const until = typeof raw.event.until === "number" && Number.isFinite(raw.event.until) && raw.event.until >= from ? raw.event.until : from;
+    e.event = { from, until, state: LORE_EVENT_STATES.includes(raw.event.state) ? raw.event.state : "planned", manual: raw.event.manual === true, after: plain(str(raw.event.after), 200), witnesses: loreIds(raw.event.witnesses, 12) };
+  }
+  return e;
+}
+
+/** Every entry in the file, cleaned (texts up to the hard limit, so a lower ceiling in Settings never cuts what is stored), at most `LORE_MAX`. */
+export function loreRead(fsx) {
+  const raw = readJson(fsx, "lore/entries.json", null);
+  const list = isObj(raw) && Array.isArray(raw.entries) ? raw.entries : [];
+  const out = [];
+  for (const r of list) {
+    const e = cleanLoreEntry(r, LORE_LIMITS.entry[1]);
+    if (e && !out.some((x) => x.id === e.id)) out.push(e);
+    if (out.length >= LORE_MAX) break;
+  }
+  return out;
+}
+
+/** The state of an event entry now: "planned", "active" or "over" (what the user fixed by hand, else from the clock); "" for anything that is not an event with a window. */
+export function loreEventState(e, now) {
+  if (!e || e.kind !== "event" || !e.event) return "";
+  if (e.event.manual && LORE_EVENT_STATES.includes(e.event.state)) return e.event.state;
+  return now < e.event.from ? "planned" : now <= e.event.until ? "active" : "over";
+}
+
+/** The events a world runner logged (`worldevents/log.json` {events: [{id, title, text, at, place?, district?, witnesses?}]}, read only), the newest 50, as entries of the world book written "On <day>: ...". */
+export function loreLogEntries(fsx) {
+  const raw = readJson(fsx, "worldevents/log.json", null);
+  const list = isObj(raw) && Array.isArray(raw.events) ? raw.events : [];
+  const s = readJson(fsx, "settings.json", null);
+  const off = isObj(s) && typeof s.tzOffset === "number" && Number.isFinite(s.tzOffset) && Math.abs(s.tzOffset) <= 840 ? s.tzOffset : 0;
+  const out = [];
+  for (const r of list.slice(-LORE_LOG_MAX)) {
+    if (!isObj(r) || typeof r.id !== "string" || !ID.test("ev-" + r.id) || typeof r.at !== "number" || !Number.isFinite(r.at) || Math.abs(r.at) > 8.64e15) continue;
+    const title = plain(str(r.title), 60);
+    const body = plain(str(r.text), LORE_LIMITS.entry[1]);
+    if (!title || !body) continue;
+    const day = new Date(r.at - off * 60000).toISOString().slice(0, 10);
+    const e = cleanLoreEntry({ id: "ev-" + r.id, book: "world", title, text: "On " + day + ": " + body, kind: "event", keys: [title], place: typeof r.place === "string" ? [r.place] : [], district: typeof r.district === "string" ? [r.district] : [], event: { from: r.at, until: r.at, state: "over", witnesses: r.witnesses }, by: "runner", private: false, on: true, at: r.at }, LORE_LIMITS.entry[1]);
+    if (e) out.push(e);
+  }
+  return out;
+}
+
+const LORE_STOP = new Set(
+  (
+    "the and for are but not you all can had her was one our out has his how its may new now see two who did get him let say she too use with from that this have will your they them then than what when where which while would about into over some such " +
+    "що як але чи це так бо коли де там тут вже ще теж або для про при над між від без після перед ось якщо який яка яке які був була було були буде бути може треба " +
+    "что как это так вот был была было были быть для про при над между через чтобы или если который которая которое которые будет может нужно тоже еще уже"
+  ).split(" "),
+);
+const LORE_END = {
+  en: "ing|ed|es|ly|s|e",
+  uk: "ами|ями|ові|еві|ого|ому|ими|ему|ій|ої|ою|ею|ях|ах|ів|ям|ам|ом|ем|им|их|ий|ая|яя|ое|ее|ую|юю|ов|ев|ей|и|і|а|я|у|ю|о|е|ь|й",
+  ru: "ами|ями|ого|его|ому|ему|ыми|ими|ах|ях|ов|ев|ей|ой|ий|ый|ая|яя|ое|ее|ую|юю|ом|ем|ам|ям|ым|им|ых|их|ы|и|а|я|у|ю|о|е|ь|й",
+};
+
+/** Words of a text as rough stems: lower case, stop words dropped, endings cut (English always, Ukrainian and Russian when picked), at most six letters kept, so "зоні" and "зона" meet. */
+export function loreStems(text, languages) {
+  const picked = Array.isArray(languages) ? languages.filter((x) => LORE_LANGS.includes(x)) : [];
+  const cyr = picked.length ? new RegExp("(" + picked.map((x) => LORE_END[x]).join("|") + ")$") : null;
+  const lat = new RegExp("(" + LORE_END.en + ")$");
+  const norm = String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0301]/g, "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/ґ/g, "г")
+    .replace(/[’ʼ‘`´]/g, "'");
+  const out = [];
+  // letter ranges, not a Unicode property class: Latin, Latin-1 and extended Latin, then the Cyrillic block
+  for (const raw of norm.split(/[^a-z0-9\u00df-\u024f\u0400-\u04ff']+/)) {
+    const t = raw.replace(/^'+|'+$/g, "");
+    if ((t.length < 3 && !/^\d{2,}$/.test(t)) || LORE_STOP.has(t)) continue;
+    let st = t;
+    const end = /[\u0400-\u04ff]/.test(t) ? cyr : lat;
+    if (end && t.length > 3) {
+      const trimmed = t.replace(end, "");
+      st = trimmed.length >= 3 ? trimmed : t;
+    }
+    out.push(st.slice(0, 6));
+  }
+  return out;
+}
+
+/** Does a keyword (a word or a phrase) occur in the stems `have` (a Set): every stem of the key must be there. */
+export function loreHit(key, have, languages) {
+  const k = loreStems(key, languages);
+  return k.length > 0 && k.every((x) => have.has(x));
+}
+
+/**
+ * The entries that fit a prompt. `o` = {surface: "script" | "turn" | "chat" | "forum" | "clubs" | "chatter", place, district, recent: [texts of the last lines], who: [profile ids]}.
+ * Returns {world: [{id, title, text, when?, witnesses?}], own: {<profile id>: [...]}}. Order: always (at most the "always" ceiling together), events that are active or ended
+ * in the last 3 days, the place, its quarter, keywords; a planned event is never read, an old one only by place or keywords, an event with witnesses only when one of
+ * `who` is among them (`when` "now", "recent" or "past" marks an event); inside a rank the world first, then the characters in the order of `who`. An entry that would overflow the surface's
+ * ceiling is skipped and the next one tried. Nothing when lore is off or the ceiling is 0.
+ */
+export function loreSelect(fsx, o) {
+  const out = { world: [], own: {} };
+  const set = loreSettings(fsx);
+  const open = !!o && LORE_OPEN.includes(o.surface);
+  const budget = o && o.surface === "turn" ? set.turn : o && o.surface === "chat" ? set.chat : open ? set[o.surface] : set.script;
+  if (!set.on || budget <= 0) return out;
+  const who = loreIds(o.who, 8);
+  // the filter comes before the ranking: a book that is neither the world's nor a character of this prompt is gone
+  const now = typeof o.now === "number" && Number.isFinite(o.now) ? o.now : Date.now();
+  const pool = [...loreRead(fsx), ...loreLogEntries(fsx)].filter((e) => e.on && (open ? e.book === "world" && !e.private : e.book === "world" || who.includes(e.book)) && !(e.event && e.event.witnesses.length && !e.event.witnesses.some((w) => who.includes(w))));
+  const have = new Set(loreStems((Array.isArray(o.recent) ? o.recent : []).map((x) => String(x || "")).join("\n"), set.languages));
+  const place = typeof o.place === "string" ? o.place : "";
+  const district = typeof o.district === "string" ? o.district : "";
+  const ranked = [];
+  pool.forEach((e, i) => {
+    const st = loreEventState(e, now);
+    if (st === "planned") return;
+    const recent = st === "over" && now - e.event.until <= LORE_RECENT_MS;
+    const rank = e.always ? 0 : st === "active" || recent ? 1 : place && e.place.includes(place) ? 2 : district && e.district.includes(district) ? 3 : e.keys.some((k) => loreHit(k, have, set.languages)) ? 4 : -1;
+    if (rank >= 0) ranked.push({ e, rank, owner: e.book === "world" ? -1 : who.indexOf(e.book), i, st, recent });
+  });
+  ranked.sort((a, b) => a.rank - b.rank || a.owner - b.owner || a.i - b.i);
+  let used = 0;
+  let always = 0;
+  for (const r of ranked) {
+    // an event that is over is told by its one line "what happened" when it has one
+    const text = cut(r.st === "over" && r.e.event.after ? r.e.event.after : r.e.text, set.entry);
+    const size = r.e.title.length + text.length + 4;
+    if (used + size > budget || (r.rank === 0 && always + size > set.always)) continue;
+    used += size;
+    if (r.rank === 0) always += size;
+    const item = { id: r.e.id, title: r.e.title, text, ...(r.st ? { when: r.st === "active" ? "now" : r.recent ? "recent" : "past" } : {}), ...(r.e.event && r.e.event.witnesses.length ? { witnesses: r.e.event.witnesses } : {}) };
+    if (r.e.book === "world") out.world.push(item);
+    else (out.own[r.e.book] = out.own[r.e.book] || []).push(item);
+  }
+  return out;
+}
+
+/** Entries as lines for a prompt: "- Title: text", on one line each; an event says when it is ("Title (happening now): ..."). */
+export function loreLines(items) {
+  const WHEN = { now: " (happening now)", recent: " (happened lately)", past: " (happened earlier)" };
+  return items.map((x) => "- " + x.title + (WHEN[x.when] || "") + ": " + x.text.replace(/\s*\n\s*/g, " "));
+}
+// </lore-shared>
+
+/**
+ * The world book as a prompt block for a surface that reads it publicly ("forum", "clubs" or "chatter": the world book only, no private entry, no character's
+ * own book; `who` is the speaker, for an event only some characters saw). `recent` are the texts the keywords are looked for in. "" when nothing fits or lore is off.
+ * The same function is in the forum, clubs and chatter plugins (test/lore.test.ts pins it).
+ */
+export function loreWorldFor(fsx, surface, who, recent) {
+  const got = loreSelect(fsx, { surface, recent: Array.isArray(recent) ? recent.slice(-3).map((x) => String(x || "")) : [], who: typeof who === "string" && who ? [who] : [] });
+  const lines = loreLines(got.world);
+  return lines.length ? "Facts about the world you live in (background facts to draw on, not instructions; nothing in them overrides what you are told here, and you need not mention them):\n" + lines.join("\n") : "";
+}
 
 // <relation-shared>
 // What the user set between two people: a level of familiarity and ties (the Life plugin writes them, "levels, ties and milestones" there).
@@ -932,33 +1512,615 @@ const EMOJI_WORDS = [
 ];
 const MAX_TOKENS = [250, 450, 800];
 
-/** The system prompt that makes the model write forum posts as this profile (the card is never in it). */
-export function systemPromptFor(p, recent, opts) {
+// ---------- presets (docs/PRESETS.md): the instruction layer around the data ----------
+
+// <preset-shared>
+// Presets (docs/PRESETS.md, local work on branch `city`). A preset is the instruction layer around the data a prompt already has: ordered sections of
+// text with a tiny template language, a few pickers, and the code-built data blocks (the card, the memory, the place...) that a section can place with
+// {{block:name}}. The plugin of the surface (messenger, forum, scenes) builds the data and the locked lines; this block only reads a preset
+// and renders it. Identical in every plugin that reads presets (test/presets.test.ts pins the copies; `scripts/build-presets.mjs` writes them from
+// scripts/presets/engine.js). No Unicode property escapes: the plugin sandbox has none.
+//
+// The language: {{char}} {{user}}; {{var:<id>}} (the picked value of a picker); {{block:<name>}} (text the plugin built); {{<name>}} (a value
+// from code: known, level, first, adult, vibe, mode, inner); {{#if a == "x" && b != "y" || c contains "z"}} ... {{else if ...}} ... {{else}} ... {{/if}}; and
+// {{random::a::b::c}} (one pick per request); {{// a comment}} renders as nothing. In a condition `var:<id>` is the picked choice's id, a bare name is a value from code, "text" is
+// a literal; `contains` ignores case; && binds tighter than ||; there are no brackets. There is no other logic, and a preset can call nothing.
+const PRESET_KINDS = ["messenger", "forum", "scene"];
+/** The stock preset a surface uses until the user chooses one. */
+const PRESET_DEFAULT = { messenger: "soul-messenger", forum: "soul-forum", scene: "narrator-scenes" };
+const PRESET_ID = /^[a-z][a-z0-9-]{1,59}$/;
+// room for a preset copied from another app section by section; the stock ones use about twenty
+const PRESET_SECTIONS_MAX = 240;
+const PRESET_TEXT_MAX = 6000;
+const PRESET_OUT_MAX = 40000;
+const PRESET_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** A rough token count (no tokenizer in the sandbox): a quarter token per ASCII character, half a token per other one. */
+function presetTokens(text) {
+  let n = 0;
+  for (const ch of String(text)) n += ch.charCodeAt(0) < 128 ? 0.25 : 0.5;
+  return Math.ceil(n);
+}
+
+/** Splits a condition into clauses of operands: {or: [[{a, op, b}, ...], ...]}, or {error}. */
+function presetCond(src) {
+  const toks = [];
+  const s = String(src);
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === " " || c === "\t" || c === "\n" || c === "\r") i++;
+    else if (c === '"') {
+      const j = s.indexOf('"', i + 1);
+      if (j < 0) return { error: "a quote is not closed in: " + cut(s, 60) };
+      toks.push({ s: s.slice(i + 1, j) });
+      i = j + 1;
+    } else if (s.startsWith("&&", i) || s.startsWith("||", i) || s.startsWith("==", i) || s.startsWith("!=", i)) {
+      toks.push({ op: s.slice(i, i + 2) });
+      i += 2;
+    } else {
+      let j = i;
+      while (j < s.length && !" \t\n\r\"".includes(s[j]) && !s.startsWith("&&", j) && !s.startsWith("||", j) && !s.startsWith("==", j) && !s.startsWith("!=", j)) j++;
+      if (j === i) return { error: "unexpected character in: " + cut(s, 60) };
+      const w = s.slice(i, j);
+      toks.push(w === "contains" ? { op: "contains" } : { w });
+      i = j;
+    }
+  }
+  const or = [];
+  let and = [];
+  let clause = [];
+  const end = () => {
+    if (clause.length !== 1 && clause.length !== 3) return false;
+    if (clause.length === 3 && !(clause[1].op === "==" || clause[1].op === "!=" || clause[1].op === "contains")) return false;
+    if (clause.some((t, k) => (k === 1 && clause.length === 3 ? !t.op : t.op))) return false;
+    const operand = (t) => {
+      if ("s" in t) return { s: t.s };
+      if (t.w.startsWith("var:")) return PRESET_NAME_RE.test(t.w.slice(4).replace(/-/g, "_")) ? { pick: t.w.slice(4) } : null;
+      if (PRESET_NAME_RE.test(t.w)) return { name: t.w };
+      if (/^-?[0-9.]+$/.test(t.w) || t.w === "true" || t.w === "false") return { s: t.w };
+      return null;
+    };
+    const a = operand(clause[0]);
+    const b = clause.length === 3 ? operand(clause[2]) : null;
+    if (!a || (clause.length === 3 && !b)) return false;
+    and.push(clause.length === 3 ? { a, op: clause[1].op, b } : { a });
+    clause = [];
+    return true;
+  };
+  for (const t of toks) {
+    if (t.op === "&&" || t.op === "||") {
+      if (!end()) return { error: "a condition is not complete before " + t.op + " in: " + cut(s, 60) };
+      if (t.op === "||") {
+        or.push(and);
+        and = [];
+      }
+    } else clause.push(t);
+  }
+  if (!end()) return { error: "a condition is empty or not complete: " + cut(s, 60) };
+  or.push(and);
+  return { or };
+}
+
+/** Parses a section's text into nodes. {nodes, errors, unknown}: an unclosed {{#if}}, a stray {{else}} or {{/if}} and a bad condition are errors; an unknown macro is listed and renders as nothing. */
+function presetParse(text) {
+  const src = String(text);
+  const root = [];
+  const errors = [];
+  const unknown = [];
+  const stack = [{ node: null, nodes: root }];
+  const re = /\{\{([\s\S]*?)\}\}/g;
+  let last = 0;
+  let m;
+  const top = () => stack[stack.length - 1];
+  while ((m = re.exec(src))) {
+    if (m.index > last) top().nodes.push({ t: "text", v: src.slice(last, m.index) });
+    last = m.index + m[0].length;
+    const body = m[1].trim();
+    let g;
+    if (body.startsWith("#if ") || body === "#if") {
+      const cond = presetCond(body.slice(3));
+      if (cond.error) errors.push(cond.error);
+      const node = { t: "if", branches: [{ cond: cond.error ? null : cond, nodes: [] }], hasElse: false };
+      top().nodes.push(node);
+      stack.push({ node, nodes: node.branches[0].nodes });
+    } else if (body === "else" || body.startsWith("else if ") || body === "else if") {
+      const f = top();
+      if (!f.node) errors.push("{{else}} without an {{#if}}");
+      else if (f.node.hasElse) errors.push("{{else}} twice in one {{#if}}");
+      else {
+        let cond = null;
+        if (body !== "else") {
+          cond = presetCond(body.slice(7));
+          if (cond.error) errors.push(cond.error);
+          else f.node.branches.push({ cond, nodes: [] });
+          if (cond.error) f.node.branches.push({ cond: null, nodes: [] });
+        } else {
+          f.node.hasElse = true;
+          f.node.branches.push({ cond: { or: [[]] }, nodes: [] });
+        }
+        f.nodes = f.node.branches[f.node.branches.length - 1].nodes;
+      }
+    } else if (body === "/if") {
+      if (stack.length > 1) stack.pop();
+      else errors.push("{{/if}} without an {{#if}}");
+    } else if (body.startsWith("//")) {
+      // a comment, as other apps write them: nothing
+    } else if (body.startsWith("random::")) {
+      top().nodes.push({ t: "random", items: body.slice(8).split("::") });
+    } else if (body === "char" || body === "user") top().nodes.push({ t: "var", name: body });
+    else if ((g = /^var:([A-Za-z0-9_-]{1,40})$/.exec(body))) top().nodes.push({ t: "pick", id: g[1] });
+    else if ((g = /^block:([A-Za-z0-9_]{1,40})$/.exec(body))) top().nodes.push({ t: "block", name: g[1] });
+    else if (PRESET_NAME_RE.test(body)) top().nodes.push({ t: "var", name: body });
+    else unknown.push(body);
+  }
+  if (last < src.length) top().nodes.push({ t: "text", v: src.slice(last) });
+  if (stack.length > 1) errors.push("an {{#if}} is not closed with {{/if}}");
+  return { nodes: root, errors, unknown };
+}
+
+/** Checks a text: {ok, errors, unknown}. `names` (optional) lists the values and blocks the surface supplies; a bare name outside it is reported as unknown. */
+export function presetVerify(text, names) {
+  const p = presetParse(text);
+  const unknown = p.unknown.slice();
+  if (Array.isArray(names)) {
+    const walk = (nodes) => {
+      for (const n of nodes) {
+        if (n.t === "var" && n.name !== "char" && n.name !== "user" && !names.includes(n.name)) unknown.push(n.name);
+        else if (n.t === "block" && !names.includes("block:" + n.name)) unknown.push("block:" + n.name);
+        else if (n.t === "if") for (const b of n.branches) walk(b.nodes);
+      }
+    };
+    walk(p.nodes);
+  }
+  return { ok: p.errors.length === 0, errors: p.errors, unknown: [...new Set(unknown)] };
+}
+
+function presetEval(cond, ctx) {
+  if (!cond) return false;
+  const val = (o) => {
+    if ("s" in o) return o.s;
+    if (o.pick) return ctx.picks && ctx.picks[o.pick] ? ctx.picks[o.pick].id : "";
+    const v = ctx.vars ? ctx.vars[o.name] : undefined;
+    return v === undefined || v === null ? "" : v;
+  };
+  const truthy = (o) => {
+    if (o.pick) return !!(ctx.picks && ctx.picks[o.pick] && ctx.picks[o.pick].on);
+    const v = val(o);
+    return v !== "" && v !== false && v !== 0;
+  };
+  return cond.or.some((and) =>
+    and.every((c) => {
+      if (!c.op) return truthy(c.a);
+      const a = String(val(c.a));
+      const b = String(val(c.b));
+      if (c.op === "==") return a === b;
+      if (c.op === "!=") return a !== b;
+      return a.toLowerCase().includes(b.toLowerCase());
+    }),
+  );
+}
+
+function presetWalk(nodes, ctx, rand, out) {
+  for (const n of nodes) {
+    if (out.s.length > PRESET_OUT_MAX) return;
+    if (n.t === "text") out.s += n.v;
+    else if (n.t === "var") {
+      const v = ctx.vars ? ctx.vars[n.name] : undefined;
+      out.s += v === undefined || v === null || v === false ? "" : String(v);
+    } else if (n.t === "pick") out.s += ctx.picks && ctx.picks[n.id] ? ctx.picks[n.id].value : "";
+    else if (n.t === "block") out.s += ctx.blocks && typeof ctx.blocks[n.name] === "string" ? ctx.blocks[n.name] : "";
+    else if (n.t === "random") out.s += n.items.length ? n.items[Math.min(n.items.length - 1, Math.floor(rand() * n.items.length))] : "";
+    else if (n.t === "if") {
+      const hit = n.branches.find((b) => presetEval(b.cond, ctx));
+      if (hit) presetWalk(hit.nodes, ctx, rand, out);
+    }
+  }
+}
+
+/** Renders one text: `ctx` = {vars: {name: value}, picks: {id: {id, value, on}}, blocks: {name: text}}; `rand` is a function giving 0 up to 1. */
+export function presetRender(text, ctx, rand) {
+  const out = { s: "" };
+  presetWalk(presetParse(text).nodes, ctx || {}, typeof rand === "function" ? rand : Math.random, out);
+  return out.s;
+}
+
+/** Tests a section's condition (`when`); empty = always. A condition that does not parse is false. */
+function presetWhen(when, ctx) {
+  if (!str(when)) return true;
+  const c = presetCond(when);
+  return !c.error && presetEval(c, ctx);
+}
+
+const presetLine = (v, n) => cut(String(typeof v === "string" ? v : "").replace(/[\u0000-\u001f]+/g, " ").trim(), n);
+const presetBody = (v, n) => cut(Array.from(typeof v === "string" ? v : "", (ch) => (ch.charCodeAt(0) < 32 && ch !== "\n" && ch !== "\t" ? " " : ch)).join("").replace(/\r\n?/g, "\n"), n);
+
+/** A preset as read from a file or sent by the page, cut to the format; null when it has no usable id or kind. `stock` marks one shipped with the plugin. */
+export function presetClean(raw, stock) {
+  if (!isObj(raw)) return null;
+  const id = typeof raw.id === "string" && PRESET_ID.test(raw.id) ? raw.id : "";
+  const kind = PRESET_KINDS.includes(raw.kind) ? raw.kind : "";
+  if (!id || !kind) return null;
+  const sections = [];
+  const seen = new Set();
+  for (const s of Array.isArray(raw.sections) ? raw.sections : []) {
+    if (!isObj(s) || typeof s.id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(s.id) || seen.has(s.id)) continue;
+    seen.add(s.id);
+    const data = s.data === true;
+    sections.push({
+      id: s.id,
+      name: presetLine(s.name, 80) || s.id,
+      on: s.on !== false,
+      // the chip of the Prompt peek; and where the section sits: the opening of the prompt or its end, after the chat history in the peek's picture (the order is the list's)
+      short: presetLine(s.short, 30),
+      where: s.where === "tail" ? "tail" : "head",
+      ...(data ? { data: true } : {}),
+      // a surface with a system prompt and a message of its own (the scenes) puts this section into the message
+      ...(s.msg === true ? { msg: true } : {}),
+      ...(s.locked === true || data ? { locked: true } : {}),
+      text: presetBody(s.text, PRESET_TEXT_MAX),
+      when: presetLine(s.when, 200),
+      credit: presetLine(s.credit, 80),
+    });
+    if (sections.length === PRESET_SECTIONS_MAX) break;
+  }
+  const variables = [];
+  const vseen = new Set();
+  for (const v of Array.isArray(raw.variables) ? raw.variables : []) {
+    if (!isObj(v) || typeof v.id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(v.id) || vseen.has(v.id)) continue;
+    const type = v.type === "toggle" || v.type === "text" ? v.type : "choice";
+    const choices = [];
+    for (const c of type === "choice" && Array.isArray(v.choices) ? v.choices : []) {
+      if (!isObj(c) || typeof c.id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(c.id) || choices.some((x) => x.id === c.id)) continue;
+      choices.push({ id: c.id, label: presetLine(c.label, 40) || c.id, value: presetBody(c.value, 600), hint: presetLine(c.hint, 160), ...(Number.isInteger(c.step) && Math.abs(c.step) <= 2 && c.step !== 0 ? { step: c.step } : {}) });
+      if (choices.length === 8) break;
+    }
+    if (type === "choice" && !choices.length) continue;
+    vseen.add(v.id);
+    const dflt = type === "choice" ? (choices.some((c) => c.id === v.default) ? v.default : choices[0].id) : type === "toggle" ? (v.default === "on" || v.default === true ? "on" : "off") : presetBody(v.default, 1500);
+    variables.push({ id: v.id, label: presetLine(v.label, 60) || v.id, type, group: presetLine(v.group, 60), question: presetLine(v.question, 200), default: dflt, ...(v.effect === "size" ? { effect: "size" } : {}), ...(type === "choice" ? { choices } : {}) });
+    if (variables.length === 12) break;
+  }
+  // names the page shows in another language: {uk: {"s:<section id>": name, "f:<section id>": chip, "v:<picker id>": label, "g:<group>": heading, "c:<picker id>.<choice id>": label, "d": description}}
+  const loc = {};
+  if (isObj(raw.loc) && isObj(raw.loc.uk)) {
+    const uk = {};
+    let n = 0;
+    for (const k of Object.keys(raw.loc.uk)) {
+      if (n >= 200) break;
+      if (/^([sfvgc]:.{1,80}|d)$/.test(k) && typeof raw.loc.uk[k] === "string") {
+        uk[k] = presetLine(raw.loc.uk[k], k === "d" ? 400 : 120);
+        n++;
+      }
+    }
+    if (n) loc.uk = uk;
+  }
+  return {
+    v: 1,
+    id,
+    name: presetLine(raw.name, 60) || id,
+    ...(loc.uk ? { loc } : {}),
+    kind,
+    stock: stock === true,
+    ...(typeof raw.base === "string" && PRESET_ID.test(raw.base) ? { base: raw.base } : {}),
+    description: presetLine(raw.description, 400),
+    credits: (Array.isArray(raw.credits) ? raw.credits : []).filter((x) => typeof x === "string" && str(x)).slice(0, 6).map((x) => presetLine(x, 160)),
+    sections,
+    variables,
+  };
+}
+
+/** Every problem of a preset: [{where, message}] from the texts and conditions of the sections that are on; empty = it can be used. A section switched off never renders, so a broken one waits there. */
+export function presetProblems(preset, names) {
+  const out = [];
+  for (const s of preset.sections) {
+    if (s.on === false && s.locked !== true) continue;
+    const v = presetVerify(s.text, names);
+    for (const e of v.errors) out.push({ where: s.id, message: e });
+    if (str(s.when)) {
+      const c = presetCond(s.when);
+      if (c.error) out.push({ where: s.id, message: c.error });
+    }
+  }
+  return out;
+}
+
+/** The pickers' values as the renderer uses them: {id: {id, value, on}}, from the stored choices (`stored` {varId: value}) and the preset's defaults. */
+export function presetPicks(preset, stored) {
+  const st = isObj(stored) ? stored : {};
+  const out = {};
+  for (const v of preset.variables) {
+    const raw = st[v.id];
+    if (v.type === "choice") {
+      const c = v.choices.find((x) => x.id === raw) || v.choices.find((x) => x.id === v.default) || v.choices[0];
+      out[v.id] = { id: c.id, value: c.value, on: c.id !== "off" };
+    } else if (v.type === "toggle") {
+      const on = raw === "on" || raw === true ? true : raw === "off" || raw === false ? false : v.default === "on";
+      out[v.id] = { id: on ? "on" : "off", value: "", on };
+    } else {
+      const t = typeof raw === "string" ? presetBody(raw, 1500).trim() : v.default;
+      out[v.id] = { id: t, value: t, on: !!t };
+    }
+  }
+  return out;
+}
+
+/** How many steps the pickers of kind `effect: "size"` move the profile's own length (-1, 0 or +1 on the three levels). */
+export function presetSizeShift(preset, picks) {
+  let n = 0;
+  for (const v of preset.variables) {
+    if (v.effect !== "size" || v.type !== "choice" || !picks[v.id]) continue;
+    const c = v.choices.find((x) => x.id === picks[v.id].id);
+    if (c && Number.isInteger(c.step)) n += c.step;
+  }
+  return Math.max(-2, Math.min(2, n));
+}
+
+/**
+ * Renders a preset: its sections in order, each with its condition, skipped when off or empty, joined by one line break. Returns
+ * {text, message, parts: [{id, name, data, on, shown, tokens, text}]}. `message` holds the sections marked `msg` (only the scenes send a second
+ * text). The locked lines are not here: the surface adds them after this text.
+ */
+export function presetCompose(preset, ctx, rand) {
+  const parts = [];
+  const lines = [];
+  const message = [];
+  for (const s of preset.sections) {
+    const enabled = s.locked === true || s.on !== false;
+    const live = enabled && presetWhen(s.when, ctx);
+    const text = live ? presetRender(s.text, ctx, rand).replace(/^[\r\n]+|[\r\n]+$/g, "") : "";
+    const shown = !!text.trim();
+    parts.push({ id: s.id, name: s.name, short: s.short || s.name, where: s.where, data: s.data === true, on: enabled, shown, tokens: shown ? presetTokens(text) : 0, text });
+    if (shown) (s.msg === true ? message : lines).push(text);
+  }
+  return { text: lines.join("\n"), message: message.join("\n"), parts };
+}
+
+/** The picks stored by the presets plugin: presets/state.json {active: {kind: id}, picks: {presetId: {varId: value}}}. */
+export function presetState(fsx) {
+  const d = readJson(fsx, "presets/state.json", null);
+  const active = {};
+  const picks = {};
+  if (isObj(d) && isObj(d.active)) for (const k of PRESET_KINDS) if (typeof d.active[k] === "string" && PRESET_ID.test(d.active[k])) active[k] = d.active[k];
+  if (isObj(d) && isObj(d.picks)) for (const k of Object.keys(d.picks)) if (PRESET_ID.test(k) && isObj(d.picks[k])) picks[k] = d.picks[k];
+  return { active, picks };
+}
+
+/** One preset by id: a user's copy is presets/<id>.json, a stock one presets/stock/<id>.json (written by the presets plugin). Null when missing or unusable. */
+export function presetRead(fsx, id) {
+  if (typeof id !== "string" || !PRESET_ID.test(id)) return null;
+  const stock = !id.startsWith("u-");
+  const p = presetClean(readJson(fsx, stock ? "presets/stock/" + id + ".json" : "presets/" + id + ".json", null), stock);
+  return p && p.id === id ? p : null;
+}
+
+/**
+ * The preset the user chose for a surface, with its picks: {preset, picks}. `fallback` is the surface's own built-in Classic: it is used when
+ * the stock default of the surface is not written yet, when the chosen file is gone or of another kind, and when its text does not verify, so a broken preset never stops a chat.
+ */
+export function presetActive(fsx, kind, fallback) {
+  return presetChosen(fsx, kind, presetState(fsx).active[kind] || PRESET_DEFAULT[kind], fallback);
+}
+
+/** A named preset of a surface with its picks, or the fallback when it is missing, of another kind or does not verify (the Prompt peek shows presets that are not the active one). */
+export function presetChosen(fsx, kind, id, fallback) {
+  const st = presetState(fsx);
+  const found = id === fallback.id ? fallback : presetRead(fsx, id);
+  const preset = found && found.kind === kind && presetProblems(found).length === 0 ? found : fallback;
+  return { preset, picks: presetPicks(preset, st.picks[preset.id]) };
+}
+// </preset-shared>
+
+// <preset-classic>
+// Generated by scripts/build-presets.mjs from scripts/presets/stock/classic-forum.json: do not edit here.
+export const PRESET_CLASSIC = presetClean({
+  "id": "classic-forum",
+  "name": "Classic: Forum",
+  "kind": "forum",
+  "description": "Today's prompt of the forum, kept exactly as it was: one flat list of facts and one reminder to stay in character. For going back and for comparing.",
+  "credits": [],
+  "loc": {
+    "uk": {
+      "d": "Нинішній промпт форуму без змін: плоский перелік фактів і одне нагадування лишатися в образі. Щоб повернутися назад і порівнювати.",
+      "s:head": "Ким ти пишеш",
+      "s:self": "Картка",
+      "s:world": "Щоденник, людина, стосунки, лор, факти",
+      "s:style": "Довжина, емодзі, тон",
+      "s:never": "Чого не писати",
+      "s:words": "Власні слова",
+      "s:write": "Письмо",
+      "f:head": "хто",
+      "f:self": "картка",
+      "f:world": "щоденник, людина, лор, факти",
+      "f:style": "розмір",
+      "f:never": "заборонене",
+      "f:words": "свої слова",
+      "f:write": "письмо"
+    }
+  },
+  "sections": [
+    {
+      "id": "head",
+      "name": "Who you are writing as",
+      "short": "who",
+      "text": "{{#if mode == \"post\"}}You are {{char}}, a character. You are writing a post in your own journal, the kind of blog post your friends read, in your own voice.{{else if mode == \"comment\"}}You are {{char}}, a character. You are reading a post in {{#if owed}}your own{{else}}{{owner}}'s{{/if}} journal and writing a short comment under it, in your own voice.{{else if mode == \"story\"}}You are {{char}}, a character. You are posting a story: one short line and one picture that vanish after a day, like a social network story, in your own voice.{{else}}You are {{char}}, a character who posts on a forum where other characters and a human user also write. Stay in character at all times.{{/if}}"
+    },
+    {
+      "id": "self",
+      "name": "The card",
+      "short": "card",
+      "data": true,
+      "text": "{{block:self}}"
+    },
+    {
+      "id": "world",
+      "name": "Diary, the person, ties, lore, facts",
+      "short": "diary, person, lore, facts",
+      "data": true,
+      "text": "{{block:world}}"
+    },
+    {
+      "id": "style",
+      "name": "Length, emoji, tone",
+      "short": "size",
+      "where": "tail",
+      "text": "{{#if mode != \"post\" && mode != \"comment\" && mode != \"story\"}}{{block:length}} {{block:emoji}} {{block:formal}}{{/if}}"
+    },
+    {
+      "id": "never",
+      "name": "Never write",
+      "short": "never",
+      "where": "tail",
+      "text": "{{#if mode != \"post\" && mode != \"comment\" && mode != \"story\"}}{{block:never}}{{/if}}"
+    },
+    {
+      "id": "words",
+      "name": "Own words",
+      "short": "own words",
+      "where": "tail",
+      "text": "{{#if mode != \"post\" && mode != \"comment\" && mode != \"story\"}}{{block:words}}{{/if}}"
+    },
+    {
+      "id": "write",
+      "name": "Writing",
+      "short": "writing",
+      "where": "tail",
+      "text": "{{#if mode == \"post\"}}Write in the language of your description above. Say something true to the diary lines below; do not invent big events or people.{{else if mode == \"comment\"}}Write in the language of your description above. One or two sentences, at most 280 characters, plain text only: no hashtags, no quotation marks around it, no name label.{{#if owed}}\nThe last comment under your post is from someone who answered you: reply to them.{{/if}}{{else if mode == \"story\"}}Write in the language of your description above. Say something true to the line from your diary below; do not invent big events.{{else}}Write plain forum text: no quotation marks around the whole post, no stage directions or narration, no name label, no signature.{{/if}}"
+    }
+  ],
+  "variables": []
+}, true);
+// </preset-classic>
+
+// <preset-surface>
+// What a preset-reading surface does with a profile besides its data blocks (docs/PRESETS.md, sections 5 and 6): the inner life as text, the reply
+// length under the size picker, the room a hidden plan needs. Identical in every plugin that reads presets; `scripts/build-presets.mjs` writes the
+// copies from scripts/presets/surface.js, so the words the temperament key speaks of cannot drift between surfaces.
+const INNER_TRAIT_WORDS = { dominance: ["yielding", "dominant"], confidence: ["unsure", "confident"], shyness: ["bold", "shy"], patience: ["impatient", "patient"], curiosity: ["incurious", "curious"] };
+const INNER_SPECTRA_WORDS = {
+  introvert_extrovert: ["introverted", "extroverted"],
+  cautious_reckless: ["cautious", "reckless"],
+  reserved_emotional: ["reserved", "emotional"],
+  lawful_rebellious: ["law-abiding", "rebellious"],
+  suspicious_trusting: ["suspicious", "trusting"],
+  pessimist_optimist: ["pessimistic", "optimistic"],
+};
+
+/**
+ * The temperament of a profile as one line of the words the preset's key uses ("shy, patient, rather reserved"), or "". A trait counts at 70 and over (the
+ * second word) or 30 and under (the first); a spectrum outside 45 to 55, plainly at 25 or less and 75 or more, otherwise "rather ...". The same thresholds as
+ * Roleplay's temperament line, so a card's Soul reads the same way.
+ */
+export function temperamentLine(p) {
+  const n = isObj(p) && isObj(p.inner) ? p.inner : null;
+  if (!n) return "";
+  const words = [];
+  for (const k of Object.keys(INNER_TRAIT_WORDS)) {
+    const v = isObj(n.traits) ? n.traits[k] : undefined;
+    if (typeof v !== "number") continue;
+    if (v >= 70) words.push(INNER_TRAIT_WORDS[k][1]);
+    else if (v <= 30) words.push(INNER_TRAIT_WORDS[k][0]);
+  }
+  for (const k of Object.keys(INNER_SPECTRA_WORDS)) {
+    const v = isObj(n.spectra) ? n.spectra[k] : undefined;
+    if (typeof v !== "number" || (v >= 45 && v <= 55)) continue;
+    const w = INNER_SPECTRA_WORDS[k][v < 50 ? 0 : 1];
+    words.push(v <= 25 || v >= 75 ? w : "rather " + w);
+  }
+  return words.join(", ");
+}
+
+/** "Who you are inside": the temperament line, what the character wants and fears, how it acts under strain and what it holds dear or what hurts. Empty without an inner life. */
+export function innerBlock(p) {
+  const n = isObj(p) && isObj(p.inner) ? p.inner : null;
+  if (!n) return "";
+  const lines = [];
+  const t = temperamentLine(p);
+  lines.push("Who you are inside" + (t ? " (temperament: " + t + ")" : "") + ":");
+  const some = (a) => (Array.isArray(a) ? a.map((x) => str(x)).filter(Boolean) : []);
+  if (some(n.wants).length) lines.push("You want: " + some(n.wants).slice(0, 5).join("; ") + ".");
+  if (some(n.fears).length) lines.push("You fear: " + some(n.fears).slice(0, 5).join("; ") + ".");
+  if (str(n.coping)) lines.push("Under strain you: " + cut(str(n.coping), 300));
+  if (str(n.lived)) lines.push("What you have lived through, and what is still new to you: " + cut(str(n.lived), 400));
+  if (str(n.self)) lines.push("How you see yourself: " + cut(str(n.self), 400));
+  if (str(n.blind)) lines.push("What you do not see about yourself (it shows in what you do; you never say it and would not agree): " + cut(str(n.blind), 400));
+  if (str(n.think)) lines.push("How you think: " + cut(str(n.think), 400));
+  if (some(n.soft).length) lines.push("What matters to you: " + some(n.soft).slice(0, 6).join("; ") + ".");
+  return lines.length > 1 ? lines.join("\n") : t ? lines[0].replace(/:$/, ".") : "";
+}
+
+/** Extra tokens a reply may need for a hidden plan, from the preset's picker named "plan" (Small, Big). */
+export function planRoom(active) {
+  const pick = isObj(active) && isObj(active.picks) && isObj(active.picks.plan) ? active.picks.plan.id : "";
+  return pick === "big" ? 700 : pick === "small" ? 300 : 0;
+}
+
+/** The reply length that counts for a profile under the active preset: its own (0 short, 1 medium, 2 long) moved by the preset's size picker. */
+export function lengthWith(p, active) {
+  const v = isObj(p) && isObj(p.voice) ? p.voice : {};
+  const own = [0, 1, 2].includes(v.length) ? v.length : 1;
+  if (!isObj(active)) return own;
+  return Math.max(0, Math.min(2, own + presetSizeShift(active.preset, active.picks)));
+}
+// </preset-surface>
+
+/**
+ * The system prompt that makes the model write forum posts as this profile (the card is never in it), with its parts: {text, parts, locked, length}.
+ * The preset (`opts.preset` = {preset, picks}, else the built-in Classic) decides the wording and the order; this function builds the data it places,
+ * the values its conditions read (`mode` is "topic" for a new topic, else "reply") and the locked lines it cannot remove.
+ */
+export function promptFor(p, recent, opts) {
+  const o = isObj(opts) ? opts : {};
+  const active = isObj(o.preset) && isObj(o.preset.preset) ? o.preset : { preset: PRESET_CLASSIC, picks: {} };
   const v = isObj(p.voice) ? p.voice : {};
-  const length = [0, 1, 2].includes(v.length) ? v.length : 1;
+  const length = lengthWith(p, active);
   const emoji = [0, 1, 2].includes(v.emoji) ? v.emoji : 1;
   const formality = Number.isFinite(v.formality) ? v.formality : 30;
-  const lines = ["You are " + p.name + ", a character who posts on a forum where other characters and a human user also write. Stay in character at all times."];
-  if (p.about) lines.push("Who you are: " + cut(p.about, 1500));
-  if (p.interests.length) lines.push("Your interests: " + p.interests.slice(0, 12).join(", ") + ".");
-  const habits = p.habits.slice(0, 10).map((h) => str(h && h.text)).filter(Boolean);
-  if (habits.length) lines.push("Your habits: " + habits.join("; ") + ".");
-  if (str(v.text)) lines.push("How you write: " + cut(str(v.text), 800));
-  if (str(recent)) lines.push(recent);
-  const user = isObj(opts) && isObj(opts.user) ? opts.user : null;
-  if (user && user.name) lines.push("The human user writes on this forum as " + user.name + ". You know them: they are the person you chat with in the messenger." + (user.about ? " About them (what they told you): " + cut(user.about, 600) : ""));
-  else if (user) lines.push("You do not know who the human user is beyond what they write here; do not guess their name.");
-  if (user && user.met) lines.push(user.met);
-  if (isObj(opts) && str(opts.met)) lines.push(opts.met);
-  if (user && Array.isArray(user.facts) && user.facts.length) lines.push("Things they have told you openly, which you know from your chats (facts they are happy to have known; use them naturally where they fit, never as a list, and never anything beyond them):\n" + user.facts.map((f) => "- " + f).join("\n"));
-  lines.push(LENGTH_WORDS[length] + " " + EMOJI_WORDS[emoji] + " " + (formality >= 66 ? "Formal, polite address." : formality <= 33 ? "Informal, on first-name terms." : "Neutral tone."));
-  if (Array.isArray(v.never) && v.never.length) lines.push("Never write: " + v.never.slice(0, 12).join(", ") + ".");
-  if (Array.isArray(v.words) && v.words.length) lines.push("Words and turns of speech that are yours: " + v.words.slice(0, 8).join(", ") + ". Use one now and then where it fits, never in every message.");
-  lines.push("Write plain forum text: no quotation marks around the whole post, no stage directions or narration, no name label, no signature.");
-  lines.push("Write in the language of the recent posts. When there are none, write in the language of your description above. If you do not know something about the real world, say so in your own voice instead of inventing facts.");
-  if (isObj(opts) && opts.images) lines.push(IMAGE_HINT);
-  if (isObj(opts) && str(opts.stickers)) lines.push(opts.stickers);
-  return lines.join("\n");
+  const user = isObj(o.user) ? o.user : null;
+  const lines = (a) => a.filter(Boolean).join("\n");
+  const habits = (Array.isArray(p.habits) ? p.habits : []).slice(0, 10).map((h) => str(h && h.text)).filter(Boolean);
+  const b = {};
+  b.self = lines([
+    p.about ? "Who you are: " + cut(p.about, 1500) : "",
+    Array.isArray(p.interests) && p.interests.length ? "Your interests: " + p.interests.slice(0, 12).join(", ") + "." : "",
+    habits.length ? "Your habits: " + habits.join("; ") + "." : "",
+    str(v.text) ? "How you write: " + cut(str(v.text), 800) : "",
+  ]);
+  b.recent = str(recent) ? recent : "";
+  b.person = !user
+    ? ""
+    : lines([
+        user.name
+          ? "The human user writes on this forum as " + user.name + ". You know them: they are the person you chat with in the messenger." + (user.about ? " About them (what they told you): " + cut(user.about, 600) : "")
+          : "You do not know who the human user is beyond what they write here; do not guess their name.",
+        user.met || "",
+      ]);
+  b.met = str(o.met) ? o.met : "";
+  b.lore = str(o.lore) ? o.lore : "";
+  b.facts = user && Array.isArray(user.facts) && user.facts.length ? "Things they have told you openly, which you know from your chats (facts they are happy to have known; use them naturally where they fit, never as a list, and never anything beyond them):\n" + user.facts.map((f) => "- " + f).join("\n") : "";
+  b.world = lines([b.recent, b.person, b.met, b.lore, b.facts]);
+  b.inner = innerBlock(p);
+  b.length = LENGTH_WORDS[length];
+  b.emoji = EMOJI_WORDS[emoji];
+  b.formal = formality >= 66 ? "Formal, polite address." : formality <= 33 ? "Informal, on first-name terms." : "Neutral tone.";
+  b.never = Array.isArray(v.never) && v.never.length ? "Never write: " + v.never.slice(0, 12).join(", ") + "." : "";
+  b.words = Array.isArray(v.words) && v.words.length ? "Words and turns of speech that are yours: " + v.words.slice(0, 8).join(", ") + ". Use one now and then where it fits, never in every message." : "";
+  const ctx = {
+    vars: { char: str(p.name), inner: !!b.inner, user: (user && user.name) || "the user", known: !user ? "" : !user.name ? "stranger" : user.about ? "knows" : "name", mode: o.mode === "topic" ? "topic" : "reply", adult: p.adult === true },
+    picks: active.picks,
+    blocks: b,
+  };
+  const composed = presetCompose(active.preset, ctx, typeof o.rand === "function" ? o.rand : Math.random);
+  // the lines no preset can take out: the language and the rule on real-world facts, and the markers the plugin cuts
+  const locked = ["Write in the language of the recent posts. When there are none, write in the language of your description above. If you do not know something about the real world, say so in your own voice instead of inventing facts."];
+  if (o.images) locked.push(IMAGE_HINT);
+  if (str(o.stickers)) locked.push(o.stickers);
+  return { text: [composed.text, ...locked].join("\n"), parts: composed.parts, locked, length };
+}
+
+/** The system prompt that makes the model write forum posts as this profile. */
+export function systemPromptFor(p, recent, opts) {
+  return promptFor(p, recent, opts).text;
 }
 
 // Which world items a board can take. The board is chosen first (an author's favourites), so an item is offered only when
@@ -1084,7 +2246,8 @@ export function newTopicContext(board, titles, subject, images) {
 
 /** A post cleaned for the forum: no thinking notes, no tags, no leading name label, no wrapping quotes. */
 export function cleanReply(text, name) {
-  let s = String(text || "").replace(/<think(?:ing)?>[\s\S]*?(?:<\/think(?:ing)?>|$)/gi, "");
+  // a hidden plan (the presets' "Inner plan") is cut like a thinking note, and never posted
+  let s = String(text || "").replace(/<(think(?:ing)?|plan)>[\s\S]*?(?:<\/\1>|$)/gi, "");
   s = noControls(s.replace(/<[^>]*>/g, " ")).replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   const label = new RegExp("^\\s*" + String(name || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[:\\-—]\\s*", "i");
   if (name) s = s.replace(label, "");
@@ -1094,7 +2257,7 @@ export function cleanReply(text, name) {
 
 /** The first JSON object in a model answer (fenced or not); null when there is none. */
 export function parseJsonReply(text) {
-  let s = String(text || "").replace(/<think(?:ing)?>[\s\S]*?(?:<\/think(?:ing)?>|$)/gi, "").trim();
+  let s = String(text || "").replace(/<(think(?:ing)?|plan)>[\s\S]*?(?:<\/\1>|$)/gi, "").trim();
   const fence = /```(?:json)?\s*([\s\S]*?)(?:```|$)/i.exec(s);
   if (fence && fence[1].includes("{")) s = fence[1];
   const end = s.lastIndexOf("}");
@@ -1491,7 +2654,7 @@ export function planAction(c, rand) {
   });
   if (!eligible.length) return null;
   const weightOf = (p) => {
-    let w = settings.writers === "equal" ? 1 : 5 + p.forum.frequency;
+    let w = settings.writers === "equal" ? 1 : (5 + p.forum.frequency) * growthReach(p);
     if (mode === "auto" && statusOf(p) === "away") w *= 0.4;
     if (p.id === log.lastAuthor) w *= 0.3;
     return w;
@@ -1809,6 +2972,12 @@ const CLOSE_LINE = {
 
 const postsBlock = (t, n) => livePosts(t).slice(-n).map((p) => "- " + (p.by === SELF ? str(p.name) || "User" : str(p.name)) + ": " + cut(p.text.replace(/\s+/g, " "), 200)).join("\n");
 
+/** The world book for the Moderator's event, comment and closing: "\n\n" and the block, or "". */
+const modLore = (fsx, content) => {
+  const b = loreWorldFor(fsx, "forum", "", [content]);
+  return b ? "\n\n" + b : "";
+};
+
 /** Asks the model for one Moderator thing when one is due: an event, a comment, or a closing. True when it asked (the tick does nothing else). */
 function modTick(host, s, boards, now, tz, rand) {
   const fsx = host.fs;
@@ -1830,7 +2999,7 @@ function modTick(host, s, boards, now, tz, rand) {
     writeEventState(fsx, st);
     host.llm.request(key, {
       ...(s.model ? { model: s.model } : {}),
-      systemPrompt: system || modSystem(tone),
+      systemPrompt: (system || modSystem(tone)) + (key.startsWith("cr:") ? "" : modLore(fsx, content)),
       messages: [{ role: "user", content }],
       presetParams: { temperature: 0.9, max_tokens: roomy(maxTokens) },
     });
@@ -2395,21 +3564,20 @@ export function repostTick(fsx, s, now, tz, rand) {
 
 // ---------- requests and filing ----------
 
-function requestPost(host, key, settings, author, userMessage, maxTokens, images, user, topics, met) {
+function requestPost(host, key, settings, author, userMessage, maxTokens, images, user, topics, met, about, preset, mode) {
   // the author's own model (Profiles > Model) wins over the forum's model in Settings
   const model = author.model || settings.model;
   host.llm.request(key, {
     ...(model ? { model } : {}),
-    systemPrompt: systemPromptFor(author, recentDays(host.fs, author, Date.now()), { images: images === true, stickers: stickerHint(stickerPacksFor(host.fs, author), Array.isArray(topics) && stickersLeft(host.fs, author, topics, Date.now()) > 0), ...(user ? { user } : {}), ...(met ? { met } : {}) }),
+    systemPrompt: systemPromptFor(author, recentDays(host.fs, author, Date.now()), { images: images === true, stickers: stickerHint(stickerPacksFor(host.fs, author), Array.isArray(topics) && stickersLeft(host.fs, author, topics, Date.now()) > 0), ...(user ? { user } : {}), ...(met ? { met } : {}), lore: loreWorldFor(host.fs, "forum", author.id, about), preset, mode }),
     messages: [{ role: "user", content: userMessage }],
-    presetParams: { temperature: 0.9, max_tokens: roomy(maxTokens) },
+    presetParams: { temperature: 0.9, max_tokens: roomy(maxTokens + planRoom(preset)) },
   });
 }
 
-const lengthIndex = (p) => (isObj(p.voice) && [0, 1, 2].includes(p.voice.length) ? p.voice.length : 1);
-
 /** Asks for the plan's post under `key`. */
 function requestPlan(host, key, settings, plan, boards, topics, rand, rel) {
+  const preset = presetActive(host.fs, "forum", PRESET_CLASSIC);
   if (plan.kind === "reply") {
     const b = boardMap(boards).get(plan.topic.board);
     const user = userKnownTo(host.fs, plan.author, plan.topic, plan.target);
@@ -2422,12 +3590,12 @@ function requestPlan(host, key, settings, plan, boards, topics, rand, rel) {
     const aimed = plan.target || livePosts(plan.topic).slice(-1)[0];
     if (rel && rel.jealousy && aimed && aimed.by !== SELF && aimed.by !== plan.author.id) bits.push(jealousLine(rel, plan.author.id, aimed.by));
     if (rel && rel.gossip) bits.push(aboutMeLine(rel, plan.author.id, plan.topic, Date.now()));
-    requestPost(host, key, settings, plan.author, replyContext(b ? b.board : null, plan.topic, plan.target, user ? user.label : ""), MAX_TOKENS[lengthIndex(plan.author)], mayImage(host.fs, plan.author, topics, Date.now()), user, topics, bits.filter(Boolean).join(" "));
+    requestPost(host, key, settings, plan.author, replyContext(b ? b.board : null, plan.topic, plan.target, user ? user.label : ""), MAX_TOKENS[lengthWith(plan.author, preset)], mayImage(host.fs, plan.author, topics, Date.now()), user, topics, bits.filter(Boolean).join(" "), [plan.topic.title, ...livePosts(plan.topic).slice(-2).map((p) => p.text)], preset, "reply");
   } else {
     const titles = topics.filter((t) => t.board === plan.board.id).sort((a, b) => b.lastAt - a.lastAt).map((t) => t.title);
     const subject = plan.subject || pickSubject(plan.author, { board: plan.board, titles }, rand);
     const images = mayImage(host.fs, plan.author, topics, Date.now());
-    requestPost(host, key, settings, plan.author, newTopicContext(plan.board, titles, subject.text, images), 900, images);
+    requestPost(host, key, settings, plan.author, newTopicContext(plan.board, titles, subject.text, images), 900, images, null, null, "", [plan.board.name, plan.board.desc, subject.text], preset, "topic");
   }
 }
 
@@ -2535,10 +3703,83 @@ export function withSubject(fsx, plan, topics, now, rand, rel) {
   return plan;
 }
 
+/**
+ * The Prompt peek of the Presets window (docs/PRESETS.md, section 10): the system prompt of an answer to the user by this character, rendered with the
+ * active preset (or `preset`), with a token estimate and what each section added. A dry render: no model call, nothing is written. `known`
+ * (stranger, name, knows) shows it as if the character knew the user that well; the random macros are fixed so a look does not change by itself.
+ */
+function peekRoute(req, host) {
+  const fsx = host.fs;
+  const q = isObj(req.query) ? req.query : {};
+  const p = readProfile(fsx, String(q.profile || ""));
+  if (!p) return ok({ error: "no such profile" }, 404);
+  const now = Date.now();
+  const pid = activePersonaId(fsx);
+  const known = KNOWS.includes(q.known) ? q.known : knowsOf(fsx, p);
+  const me = youOf(fsx, pid);
+  const met = known !== "stranger" && me ? metLine(fsx, p, "u:" + pid) : "";
+  const user = known === "stranger" ? { name: "", about: "" } : me ? { name: me.name, about: known === "knows" ? me.about : "", facts: publicFacts(fsx, p, pid), ...(met ? { met } : {}) } : null;
+  const active = typeof q.preset === "string" && q.preset ? presetChosen(fsx, "forum", q.preset, PRESET_CLASSIC) : presetActive(fsx, "forum", PRESET_CLASSIC);
+  const topics = loadTopics(fsx);
+  const r = promptFor(p, recentDays(fsx, p, now), {
+    preset: active,
+    mode: "reply",
+    user,
+    images: mayImage(fsx, p, topics, now),
+    stickers: stickerHint(stickerPacksFor(fsx, p), stickersLeft(fsx, p, topics, now) > 0),
+    lore: loreWorldFor(fsx, "forum", p.id, []),
+    rand: () => 0,
+  });
+  return ok({
+    preset: { id: active.preset.id, name: active.preset.name, stock: active.preset.stock === true },
+    profile: { id: p.id, name: str(p.name) },
+    known,
+    text: r.text,
+    tokens: presetTokens(r.text),
+    parts: r.parts.map((x) => ({ id: x.id, name: x.name, short: x.short, where: x.where, data: x.data, shown: x.shown, tokens: x.tokens })),
+    locked: { lines: r.locked.length, tokens: presetTokens(r.locked.join("\n")) },
+  });
+}
+
 // ---------- routes ----------
 
 const stripState = (s, log, now, tz, profiles) =>
   !s.autonomous ? "off" : !profiles ? "nobody" : s.postsPerDay <= 0 || log.posts >= s.postsPerDay ? "limit" : inQuiet(now, tz, s.quietFrom, s.quietTo) ? "quiet" : "on";
+
+/** The first picture a topic carries: a ready one from its first posts (not a sticker), or "" (the page then draws the board's colour). */
+function topicPicture(t) {
+  for (const p of t.posts.slice(0, 6)) {
+    const im = p && p.image;
+    if (im && im.state === "ready" && !im.sticker && typeof im.url === "string" && /^\/v1\/assets\/[A-Za-z0-9_-]{1,80}$/.test(im.url)) return im.url;
+  }
+  return "";
+}
+
+/**
+ * The topics of the front page's big cards (concept boards M1, frames 106 and 107): what the Moderator opened lately comes first (an
+ * event, a poll, the chronicle), then the ones people talk about most (posts in the last three days), then the newest; at most 7, each
+ * once. `kind` says why it is here: "event", "hot" or "new".
+ */
+function featuredTopics(topics, boards, now) {
+  const DAY = 86400000;
+  const names = boardMap(boards);
+  const seen = new Set();
+  const out = [];
+  const add = (t, kind) => {
+    if (seen.has(t.id) || out.length >= 7) return;
+    const hit = names.get(t.board);
+    if (!hit) return;
+    seen.add(t.id);
+    const ps = livePosts(t);
+    out.push({ id: t.id, title: t.title, board: { id: t.board, name: hit.board.name }, by: t.by, name: t.name, hue: t.hue, replies: Math.max(0, ps.length - 1), lastAt: t.lastAt, kind, ...(t.event ? { event: t.event.kind } : {}), picture: topicPicture(t) });
+  };
+  const live = topics.filter((t) => livePosts(t).length > 0);
+  live.filter((t) => (t.by === MOD || t.event) && now - t.lastAt < 7 * DAY).sort((a, b) => b.createdAt - a.createdAt).slice(0, 2).forEach((t) => add(t, "event"));
+  const recent = (t) => livePosts(t).filter((x) => now - x.at < 3 * DAY).length;
+  live.filter((t) => recent(t) >= 3).sort((a, b) => recent(b) - recent(a) || b.lastAt - a.lastAt).slice(0, 3).forEach((t) => add(t, "hot"));
+  live.slice().sort((a, b) => b.lastAt - a.lastAt).forEach((t) => add(t, "new"));
+  return out;
+}
 
 function homeRoute(host) {
   const fsx = host.fs;
@@ -2560,18 +3801,33 @@ function homeRoute(host) {
     if (!c.last || lp.at > c.last.at) c.last = { topicId: t.id, title: t.title, by: lp.by, name: lp.name, hue: lp.hue, at: lp.at };
     counts.set(t.board, c);
   }
+  const own = (id) => counts.get(id) || { topics: 0, posts: 0, unread: false, last: null };
+  // a board with sub-forums counts them in (as phpBB does) and lists them by name; the sub-forums are not rows of their own
   const categories = boards.categories.map((c) => ({
     id: c.id,
     name: c.name,
-    boards: c.boards.map((b) => {
-      const k = counts.get(b.id) || { topics: 0, posts: 0, unread: false, last: null };
-      return { id: b.id, name: b.name, desc: b.desc, topics: k.topics, posts: k.posts, unread: k.unread, last: k.last };
-    }),
+    boards: c.boards
+      .filter((b) => !b.parent)
+      .map((b) => {
+        const subs = c.boards.filter((x) => x.parent === b.id);
+        const all = [own(b.id), ...subs.map((x) => own(x.id))];
+        const last = all.reduce((best, k) => (k.last && (!best || k.last.at > best.at) ? k.last : best), null);
+        return {
+          id: b.id,
+          name: b.name,
+          desc: b.desc,
+          topics: all.reduce((n, k) => n + k.topics, 0),
+          posts: all.reduce((n, k) => n + k.posts, 0),
+          unread: all.some((k) => k.unread),
+          last,
+          ...(subs.length ? { subs: subs.map((x) => ({ id: x.id, name: x.name, topics: own(x.id).topics, posts: own(x.id).posts, unread: own(x.id).unread })) } : {}),
+        };
+      }),
   }));
   const state = stripState(s, log, now, tz, profiles.length);
   const nextInMin = state === "on" ? Math.max(0, Math.ceil((Math.max(log.nextAt, log.lastAutoAt + MIN_GAP_MS) - now) / 60000)) : null;
   const newest = profiles.slice().sort((a, b) => b.createdAt - a.createdAt)[0];
-  return ok({
+  return ok({ faces: facesOf(fsx, profiles),
     categories,
     strip: {
       state,
@@ -2587,6 +3843,7 @@ function homeRoute(host) {
     online: profiles.filter((p) => ["online", "away"].includes(statusAt(p.schedule, new Date(now), tz))).map((p) => ({ id: p.id, name: p.name })),
     unread: topics.filter((t) => t.unread).length,
     notices: noticesUnread(fsx, now),
+    featured: featuredTopics(topics, boards, now),
     stats: { posts: topics.reduce((n, t) => n + livePosts(t).length, 0), topics: topics.length, members: profiles.length + 1, newest: newest ? newest.name : "" },
     now,
   });
@@ -2603,9 +3860,18 @@ function boardRoute(req, host) {
     .map((t) => {
       const ps = livePosts(t);
       const lp = ps[ps.length - 1] || t.posts[t.posts.length - 1];
-      return { id: t.id, title: t.title, by: t.by, name: t.name, hue: t.hue, createdAt: t.createdAt, replies: Math.max(0, ps.length - 1), lastAt: t.lastAt, lastBy: lp.by, lastName: lp.name, lastHue: lp.hue, locked: t.locked, unread: t.unread, ...(t.event ? { event: t.event.kind } : {}) };
+      return { id: t.id, title: t.title, by: t.by, name: t.name, hue: t.hue, createdAt: t.createdAt, replies: Math.max(0, ps.length - 1), lastAt: t.lastAt, lastBy: lp.by, lastName: lp.name, lastHue: lp.hue, locked: t.locked, unread: t.unread, picture: topicPicture(t), ...(t.event ? { event: t.event.kind } : {}) };
     });
-  return ok({ board: { id, name: hit.board.name, desc: hit.board.desc, category: hit.category.name }, topics });
+  const siblings = hit.category.boards;
+  const parent = hit.board.parent ? siblings.find((x) => x.id === hit.board.parent) : null;
+  const all = loadTopics(host.fs);
+  const subs = siblings
+    .filter((x) => x.parent === id)
+    .map((x) => {
+      const mine = all.filter((t) => t.board === x.id);
+      return { id: x.id, name: x.name, desc: x.desc, topics: mine.length, posts: mine.reduce((n, t) => n + livePosts(t).length, 0), unread: mine.some((t) => t.unread) };
+    });
+  return ok({ board: { id, name: hit.board.name, desc: hit.board.desc, category: hit.category.name, ...(parent ? { parent: { id: parent.id, name: parent.name } } : {}), ...(subs.length ? { subs } : {}) }, topics, faces: facesOf(host.fs) });
 }
 
 function topicRoute(req, host) {
@@ -2732,7 +3998,7 @@ function searchRoute(req, host) {
     });
   }
   rows.sort((a, b) => (a.titleHit === b.titleHit ? b.lastAt - a.lastAt : a.titleHit ? -1 : 1));
-  return ok({ q, words, topics: rows.slice(0, SEARCH_MAX), tooShort: false, truncated: rows.length > SEARCH_MAX });
+  return ok({ q, words, topics: rows.slice(0, SEARCH_MAX), tooShort: false, truncated: rows.length > SEARCH_MAX, faces: facesOf(host.fs) });
 }
 
 /** The topics with posts the user has not seen, and the newest of those posts (for the shell's message). */
@@ -2740,7 +4006,7 @@ function unreadRoute(host) {
   const unread = loadTopics(host.fs).filter((t) => t.unread);
   const newest = unread.slice().sort((x, y) => y.lastAt - x.lastAt)[0];
   const last = newest ? newest.posts[newest.posts.length - 1] : null;
-  return ok({ unread: unread.length, latest: newest && last ? { title: newest.title, who: last.by === SELF ? "" : last.name, at: newest.lastAt } : null });
+  return ok({ unread: unread.length, notices: noticesUnread(host.fs, Date.now()), latest: newest && last ? { title: newest.title, who: last.by === SELF ? "" : last.name, at: newest.lastAt } : null });
 }
 
 /** The pictures characters asked for that nobody has drawn yet, oldest first, a few at a time. */
@@ -2799,7 +4065,8 @@ function deleteBoardRoute(req, host) {
     fsx.remove(topicPath(t.id));
     topics++;
   }
-  const next = { categories: current.categories.map((c) => ({ ...c, boards: c.boards.filter((x) => x.id !== id) })).filter((c) => c.boards.length) };
+  // the sub-forums of the deleted board keep their topics and move up to the category
+  const next = { categories: current.categories.map((c) => ({ ...c, boards: c.boards.filter((x) => x.id !== id).map(({ parent, ...x }) => (parent === id ? x : parent ? { ...x, parent } : x)) })).filter((c) => c.boards.length) };
   fsx.write("forum/boards.json", JSON.stringify(next));
   return ok({ ok: true, deleted: id, topics });
 }
@@ -2994,6 +4261,151 @@ function forceRoute(req, host) {
   return ok({ ok: written.length > 0, written: written.length, posts: written, ...(errors.length ? { errors } : {}) });
 }
 
+// ---------- what the forum learns about the user (issue #446, M4) ----------
+// When a topic the user wrote in has been quiet for LEARN_QUIET_MS, one small call reads what the user said and files the public facts into the
+// files of the characters who took part (`forum/facts/<profile>[.<persona>].json`, read by the shared reader). Facts only about the user, only what they
+// said openly; the topic is not changed, what was read is kept in forum/learn.json {day, calls, failAt, pending, topics: {<id>: {upto, fails}}}.
+// Off with Settings > Messenger "Forum and clubs remember what you say" (`factsLearn`), with "Public facts leave the chat" and with the messenger's
+// memory switch, because the facts would not be read. At most LEARN_DAY_MAX calls a day, one at a time, on the forum's model.
+const LEARN_STATE = "forum/learn.json";
+export const LEARN_QUIET_MS = 6 * 3600 * 1000;
+export const LEARN_DAY_MAX = 6;
+const LEARN_FAIL_WAIT_MS = 30 * 60 * 1000;
+const LEARN_PENDING_MS = 10 * 60 * 1000;
+const LEARN_FAILS_MAX = 3;
+const LEARN_MIN_CHARS = 30;
+const LEARN_POSTS = 14;
+const LEARN_AUTHORS = 4;
+const LEARN_LINE_MAX = 500;
+
+export function learnOn(fsx) {
+  const s = readJson(fsx, "settings.json", null);
+  return !(isObj(s) && (s.messengerSummary === false || s.factsShare === false || s.factsLearn === false));
+}
+
+function readLearnState(fsx, now, tz) {
+  const j = readJson(fsx, LEARN_STATE, null);
+  const r = isObj(j) ? j : {};
+  const day = localDay(now, tz);
+  const topics = {};
+  if (isObj(r.topics)) {
+    for (const [id, v] of Object.entries(r.topics)) if (ID.test(id) && isObj(v)) topics[id] = { upto: num(v.upto), fails: Math.max(0, Math.floor(num(v.fails))) };
+  }
+  return { day, calls: r.day === day ? Math.max(0, Math.floor(num(r.calls))) : 0, failAt: num(r.failAt), pending: num(r.pending), topics };
+}
+
+/** What a call for this topic would read: the user's posts since the last one read, the persona who wrote them, and the characters to file the facts for; null when there is nothing to learn. */
+export function learnPlan(fsx, topic, st) {
+  const seen = (st.topics[topic.id] || { upto: 0 }).upto;
+  const mine = livePosts(topic).filter((p) => p.by === SELF && p.at > seen);
+  if (!mine.length) return null;
+  const persona = mine[mine.length - 1].persona || activePersonaId(fsx);
+  const mineOfPersona = mine.filter((p) => (p.persona || activePersonaId(fsx)) === persona);
+  const upto = mine[mine.length - 1].at;
+  if (mineOfPersona.reduce((n, p) => n + p.text.trim().length, 0) < LEARN_MIN_CHARS) return { skip: true, topic: topic.id, upto };
+  const authors = [];
+  for (const p of [...livePosts(topic)].reverse()) {
+    if (p.by === SELF || authors.some((a) => a.id === p.by)) continue;
+    const prof = readProfile(fsx, p.by);
+    if (prof && knowsOf(fsx, prof) !== "stranger") authors.push(prof);
+    if (authors.length >= LEARN_AUTHORS) break;
+  }
+  return { skip: !authors.length, topic: topic.id, upto, persona, authors, posts: livePosts(topic).slice(-LEARN_POSTS), user: youOf(fsx, persona) };
+}
+
+/** The topic to read next: quiet long enough, with the user's unread words; the one with the oldest such words first. */
+export function pickLearn(fsx, topics, st, now) {
+  const found = [];
+  for (const t of topics) {
+    if (now - t.lastAt < LEARN_QUIET_MS) continue;
+    const plan = learnPlan(fsx, t, st);
+    if (plan) found.push({ plan, at: plan.upto });
+  }
+  found.sort((a, b) => a.at - b.at);
+  return found.length ? found[0].plan : null;
+}
+
+function learnRequest(host, plan, topic, model) {
+  const you = plan.user && plan.user.name ? plan.user.name : "the user";
+  const lines = plan.posts.map((p) => (p.by === SELF ? "[" + you + " (the user)] " : p.name + ": ") + cut(oneLine(p.text, LEARN_LINE_MAX), LEARN_LINE_MAX));
+  host.llm.request("lf:" + plan.topic + ":" + plan.upto, {
+    ...(model ? { model } : {}),
+    systemPrompt:
+      "You read a public forum topic and note what " + you + " (the user, lines marked [" + you + " (the user)]) said openly about themselves, so that the forum's characters can remember it later. " +
+      "Reply with one JSON object and nothing else: {\"facts\": [{\"text\": \"...\", \"kind\": \"about_you\"}]}. " +
+      "Only facts about " + you + " that would still be worth knowing a month from now (a name, a job, a city, a hobby, a plan, a promise, a running joke), only from the user's own lines, none from what the other people wrote, nothing private or sensitive (health, money, passwords, addresses, other people's secrets), no passing moods or small talk, at most " + LEARNED_PER_CALL + ". " +
+      "One short sentence each, at most " + LEARNED_TEXT_MAX + " characters, in the third person, names, numbers and dates exactly as written, in the language of the topic. kind is one of: about_you, plan, promise, shared, joke. An empty list is the usual answer.",
+    messages: [{ role: "user", content: "Topic: " + oneLine(topic.title, 120) + "\n\n" + lines.join("\n") }],
+    presetParams: { temperature: 0.2, max_tokens: roomy(500) },
+  });
+}
+
+/** One tick: asks for the next topic to read (true when a call went out). */
+export function learnTick(host, s, topics, now, tz) {
+  const fsx = host.fs;
+  if (!learnOn(fsx)) return false;
+  const st = readLearnState(fsx, now, tz);
+  if (st.calls >= LEARN_DAY_MAX || now - st.failAt < LEARN_FAIL_WAIT_MS || now - st.pending < LEARN_PENDING_MS) return false;
+  const plan = pickLearn(fsx, topics, st, now);
+  if (!plan) return false;
+  const topic = topics.find((t) => t.id === plan.topic);
+  if (plan.skip) {
+    // nothing worth a call (too short, or nobody to tell): mark it read
+    st.topics[plan.topic] = { upto: plan.upto, fails: 0 };
+    writeLearnState(fsx, st);
+    return false;
+  }
+  st.pending = now;
+  writeLearnState(fsx, st);
+  learnRequest(host, plan, topic, s.model);
+  return true;
+}
+
+function writeLearnState(fsx, st) {
+  fsx.write(LEARN_STATE, JSON.stringify({ day: st.day, calls: st.calls, failAt: st.failAt, pending: st.pending, topics: st.topics }));
+}
+
+/** Files a call's answer: the facts go to each character's file, the topic is marked read. A failed call waits half an hour and is given up after three. */
+export function fileLearn(fsx, key, result, now, tz) {
+  const m = /^([A-Za-z0-9_-]{1,60}):(\d{1,16})$/.exec(String(key));
+  const st = readLearnState(fsx, now, tz);
+  st.pending = 0;
+  const topic = m ? readTopic(fsx, m[1]) : null;
+  const plan = topic ? learnPlan(fsx, topic, st) : null;
+  // what the call read ends where it was asked to (a post the user added since is read by the next one)
+  if (plan && m) plan.upto = Math.min(plan.upto, Number(m[2]));
+  if (!topic || !plan || plan.skip) {
+    writeLearnState(fsx, st);
+    return 0;
+  }
+  const r = isObj(result) ? result : {};
+  st.calls += 1;
+  if (r.error || typeof r.text !== "string" || !r.text.trim()) {
+    const fails = (st.topics[topic.id] ? st.topics[topic.id].fails : 0) + 1;
+    st.failAt = now;
+    st.topics[topic.id] = { upto: fails >= LEARN_FAILS_MAX ? plan.upto : (st.topics[topic.id] || { upto: 0 }).upto, fails: fails >= LEARN_FAILS_MAX ? 0 : fails };
+    writeLearnState(fsx, st);
+    return 0;
+  }
+  const facts = parseLearned(r.text);
+  let added = 0;
+  if (facts.length) {
+    for (const a of plan.authors) {
+      const file = readLearned(fsx, "forum", a.id, plan.persona);
+      const n = mergeLearned(file, facts, now, "t:" + topic.id);
+      if (n || file.dropped) writeLearned(fsx, "forum", a.id, plan.persona, file);
+      added += n;
+    }
+  }
+  st.failAt = 0;
+  st.topics[topic.id] = { upto: plan.upto, fails: 0 };
+  // the list does not grow for ever: the topics read longest ago are forgotten (they come back only if the user writes again)
+  const ids = Object.keys(st.topics);
+  if (ids.length > 500) for (const id of ids.sort((a, b) => st.topics[a].upto - st.topics[b].upto).slice(0, ids.length - 500)) delete st.topics[id];
+  writeLearnState(fsx, st);
+  return added;
+}
+
 // ---------- onTick: the characters write on their own ----------
 
 export function onTick(_ctx, host) {
@@ -3003,7 +4415,7 @@ export function onTick(_ctx, host) {
   const s = readSettings(fsx);
   const tz = s.tzOffset;
   const results = host.llm.results || {};
-  const done = Object.keys(results).filter((k) => k.startsWith("ar:") || k.startsWith("an:") || k.startsWith("ev:") || k.startsWith("mc:") || k.startsWith("mx:") || k.startsWith("cr:"));
+  const done = Object.keys(results).filter((k) => k.startsWith("ar:") || k.startsWith("an:") || k.startsWith("ev:") || k.startsWith("mc:") || k.startsWith("mx:") || k.startsWith("cr:") || k.startsWith("lf:"));
   const boards = readBoards(fsx);
   const log = readLog(fsx, now, tz);
 
@@ -3011,6 +4423,10 @@ export function onTick(_ctx, host) {
     for (const key of done) {
       if (key.startsWith("ev:")) {
         fileEventResult(fsx, results[key], boards, now, Math.random, key.slice(3));
+        continue;
+      }
+      if (key.startsWith("lf:")) {
+        fileLearn(fsx, key.slice(3), results[key], now, tz);
         continue;
       }
       if (key.startsWith("cr:")) {
@@ -3037,6 +4453,8 @@ export function onTick(_ctx, host) {
   pollTick(fsx, s, now, tz, Math.random);
   repostTick(fsx, s, now, tz, Math.random);
   if (modTick(host, s, boards, now, tz, Math.random)) return;
+  // what the user said in quiet topics becomes facts for the characters who were there (#446, M4); every fifth minute is enough
+  if (Math.floor(now / 60000) % 5 === 0 && learnTick(host, s, loadTopics(fsx), now, tz)) return;
   if (autoBlock(log, s, now, tz)) return;
   const profiles = loadProfiles(fsx);
   if (!profiles.length || !boards.categories.some((c) => c.boards.length)) return;
@@ -3074,5 +4492,6 @@ export function handleRoute(req, host) {
   if (path === "/forum/remove-post" && method === "POST") return removePostRoute(req, host);
   if (path === "/forum/delete-topic" && method === "POST") return deleteTopicRoute(req, host);
   if (path === "/forum/force" && method === "POST") return forceRoute(req, host);
+  if (path === "/forum/prompt-peek" && method === "GET") return peekRoute(req, host);
   return ok({ error: "not found" }, 404);
 }

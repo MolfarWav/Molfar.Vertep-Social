@@ -1,0 +1,101 @@
+{
+  "id": "classic-scenes",
+  "name": "Classic: Scenes",
+  "kind": "scene",
+  "description": "Today's two prompts of the scenes (the set-up and the turn), kept exactly as they were: a director who answers in JSON. For going back and for comparing.",
+  "credits": [],
+  "loc": {
+    "uk": {
+      "d": "Нинішні два промпти сцен без змін (зав’язка й хід): режисер, який відповідає в JSON. Щоб повернутися назад і порівнювати.",
+      "s:rules_open": "Форма відповіді",
+      "s:rules_close": "Імена, кінець, настрій, мова",
+      "s:place": "Місце, лор світу",
+      "s:history": "Уже зіграні тут сцени",
+      "s:hint": "Дрібниця, що може статися",
+      "s:plot": "Зав'язка і повороти",
+      "s:cast": "Персонажі",
+      "s:log": "Нотатка і сцена досі",
+      "s:head": "Режисер",
+      "f:head": "режисер",
+      "f:rules_open": "форма",
+      "f:rules_close": "правила",
+      "f:place": "місце, лор світу",
+      "f:history": "минулі сцени",
+      "f:hint": "дрібна подія",
+      "f:plot": "зав’язка",
+      "f:cast": "учасники",
+      "f:log": "нотатка й сцена досі"
+    }
+  },
+  "sections": [
+    {
+      "id": "rules_open",
+      "name": "The form of the answer",
+      "short": "form",
+      "data": true,
+      "text": "{{block:rules_open}}"
+    },
+    {
+      "id": "head",
+      "name": "The director",
+      "short": "director",
+      "text": "{{#if mode == \"script\"}}You are the director of a short interactive roleplay scene in a small town. The scene is played by {{user}}, a real person, and the characters listed below. You write its set-up. Answer with one JSON object and nothing else.\nUse only what you are given about the people; do not invent a past that contradicts it. If they are strangers, the scene is a first meeting. If they already know each other, the scene follows from what they remember (the earlier scenes, their chats, how they feel). Keep it human-sized and plausible for the place and the time of day: a conversation, a small event, a meeting. No violence, no emergencies, nothing the characters would not do.{{else}}One to three lines in all. A character may stay silent. React to what {{user}} just said or did, stay in character, let the people want something, and move the scene on: use the possible turns below when it stalls. Talk like people do: short, natural, no speeches, no meta talk, no labels.{{/if}}"
+    },
+    {
+      "id": "rules_close",
+      "name": "Names, the end, the mood, the language",
+      "short": "rules",
+      "data": true,
+      "text": "{{block:rules_close}}"
+    },
+    {
+      "id": "place",
+      "name": "Place, world lore",
+      "short": "place, world lore",
+      "data": true,
+      "msg": true,
+      "text": "{{block:place}}"
+    },
+    {
+      "id": "history",
+      "name": "Scenes already played here",
+      "short": "past scenes",
+      "data": true,
+      "msg": true,
+      "text": "{{block:history}}"
+    },
+    {
+      "id": "hint",
+      "name": "A small thing that may happen",
+      "short": "small thing",
+      "data": true,
+      "msg": true,
+      "text": "{{block:hint}}"
+    },
+    {
+      "id": "plot",
+      "name": "The premise and the beats",
+      "short": "premise",
+      "data": true,
+      "msg": true,
+      "text": "{{block:plot}}"
+    },
+    {
+      "id": "cast",
+      "name": "The characters",
+      "short": "characters",
+      "data": true,
+      "msg": true,
+      "text": "{{block:cast}}"
+    },
+    {
+      "id": "log",
+      "name": "The note and the scene so far",
+      "short": "note, the scene so far",
+      "data": true,
+      "msg": true,
+      "text": "{{block:log}}"
+    }
+  ],
+  "variables": []
+}

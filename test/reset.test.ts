@@ -42,6 +42,10 @@ const world = () => ({
   "chatter/a--b.json": "{}",
   "clubs/cl-1.json": "{}",
   "clubs/state.json": "{}",
+  "scenes/sc-1.json": "{}",
+  "lore/entries.json": JSON.stringify({ entries: [{ id: "w1", book: "world", title: "Gate", text: "x" }, { id: "a1", book: "rp-a", title: "Hers", text: "x" }] }),
+  "worldevents/rules.json": "{}",
+  "worldevents/log.json": "{}",
   "firstlog.json": "{}",
   "life/diary/rp-a.json": "{}",
   "life/people/rp-a.json": "{}",
@@ -52,6 +56,9 @@ const world = () => ({
   "profiles/rp-a.json": JSON.stringify({ id: "rp-a", name: "Alla" }),
   "profiles/rp-b.json": JSON.stringify({ id: "rp-b", name: "Bohdan" }),
   "settings.json": "{}",
+  "presets/state.json": "{}",
+  "presets/stock/classic-messenger.json": "{}",
+  "presets/u-abc12.json": "{}",
   "stickers/packs.json": '{"packs":[]}',
   ".cache/life/world.json": "{}",
   ".cache/recall/meta/rp-a.json": "{}",
@@ -64,7 +71,7 @@ const POST = (host: any, parts: unknown) => profiles.handleRoute({ method: "POST
 test("counts say what each part holds", () => {
   const { host } = makeHost(world());
   const r = profiles.handleRoute({ method: "GET", path: "/settings/reset" }, host);
-  expect(r.json.counts).toEqual({ forum: 2, chats: 2, diaries: 1, journal: 0, personas: 1, profiles: 2, settings: null });
+  expect(r.json.counts).toEqual({ forum: 2, chats: 2, diaries: 1, journal: 0, lore: 2, personas: 1, profiles: 2, settings: null });
 });
 
 test("clearing the forum leaves everything else, with no boards", () => {
@@ -80,7 +87,7 @@ test("clearing the forum leaves everything else, with no boards", () => {
 test("chats take the characters' talks, the clubs and the first-message log, not the diaries", () => {
   const { host, files } = makeHost(world());
   POST(host, ["chats"]);
-  expect(files.has("chats/rp-a.json") || files.has("chatter/a--b.json") || files.has("clubs/cl-1.json") || files.has("clubs/state.json") || files.has("firstlog.json")).toBe(false);
+  expect(files.has("chats/rp-a.json") || files.has("chatter/a--b.json") || files.has("clubs/cl-1.json") || files.has("clubs/state.json") || files.has("scenes/sc-1.json") || files.has("firstlog.json")).toBe(false);
   expect(files.has("life/diary/rp-a.json")).toBe(true);
   // the recall vectors are made from the chats: they go with them
   expect(left(files).filter((k) => k.startsWith(".cache/recall"))).toEqual([]);
@@ -98,15 +105,19 @@ test("clearing the characters takes their chats and diaries too", () => {
   const { host, files } = makeHost(world());
   const r = POST(host, ["profiles"]);
   expect(r.json.cleared).toEqual(["chats", "diaries", "journal", "profiles"]);
-  expect(left(files).filter((k) => /^(profiles|chats|chatter|clubs|life\/diary|life\/people|stories)/.test(k))).toEqual([]);
+  expect(left(files).filter((k) => /^(profiles|chats|chatter|clubs|scenes|life\/diary|life\/people|stories)/.test(k))).toEqual([]);
   expect(files.has("forum/topics/t1.json")).toBe(true);
   expect(files.has("you.json")).toBe(true);
 });
 
 test("personas and settings go on their own; stickers and the news feed never", () => {
   const { host, files } = makeHost(world());
+  files.set("city/venues.json", JSON.stringify({ v: 1, active: "p1", items: { p1: {} } }));
   POST(host, ["personas", "settings"]);
+  expect(files.has("city/venues.json")).toBe(false);
   expect(files.has("you.json") || files.has("settings.json") || files.has("life/place.json")).toBe(false);
+  // the presets (the user's own, the choices, the shipped copies) are settings
+  expect(left(files).filter((k) => k.startsWith("presets"))).toEqual([]);
   expect(files.has("profiles/rp-a.json")).toBe(true);
   const all = makeHost(world());
   POST(all.host, [...RESET_PARTS]);
@@ -138,4 +149,29 @@ test("journals go on their own, with the copy of the stories, and count the jour
   expect(POST(host, ["journal"]).json).toEqual({ ok: true, cleared: ["journal"] });
   expect(left(files).filter((k) => k.startsWith("journal/"))).toEqual([]);
   expect(files.has("stories/items.json")).toBe(true);
+});
+
+test("lore goes on its own; clearing the characters takes their books and keeps the world book", () => {
+  const own = makeHost(world());
+  expect(POST(own.host, ["lore"]).json.cleared).toEqual(["lore"]);
+  expect([...own.files.keys()].some((k) => k.startsWith("lore") || k.startsWith("worldevents"))).toBe(false);
+  expect(own.files.has("profiles/rp-a.json")).toBe(true);
+
+  const chars = makeHost(world());
+  POST(chars.host, ["profiles"]);
+  const left = JSON.parse(chars.files.get("lore/entries.json")!).entries.map((e: { id: string }) => e.id);
+  expect(left).toEqual(["w1"]);
+
+  // asked together, the whole folder goes
+  const both = makeHost(world());
+  POST(both.host, ["profiles", "lore"]);
+  expect(both.files.has("lore/entries.json")).toBe(false);
+});
+
+test("deleting one character takes that character's book only", () => {
+  const { host, files } = makeHost(world());
+  files.set("lore/entries.json", JSON.stringify({ entries: [{ id: "w1", book: "world", title: "Gate", text: "x" }, { id: "a1", book: "rp-a", title: "Hers", text: "x" }, { id: "b1", book: "rp-b", title: "His", text: "x" }] }));
+  const r = profiles.handleRoute({ method: "DELETE", path: "/profiles/rp-a" }, host);
+  expect(r.status).toBe(200);
+  expect(JSON.parse(files.get("lore/entries.json")!).entries.map((e: { id: string }) => e.id)).toEqual(["w1", "b1"]);
 });

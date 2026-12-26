@@ -67,7 +67,7 @@ test("the shared reader is identical in every plugin that has it", () => {
   };
   const first = block("life");
   expect(first).toContain("function cityNow");
-  for (const n of ["chatter", "clubs", "stories", "journal", "messenger"]) expect(block(n), n).toBe(first);
+  for (const n of ["chatter", "clubs", "stories", "journal", "messenger", "meetings"]) expect(block(n), n).toBe(first);
 });
 
 test("cityNow: a place, who else is there, sanitized; null at home, in another band, without a city or for a bad place", () => {

@@ -1,15 +1,24 @@
+import { useState, type ReactNode } from "react";
 import { useT } from "@/i18n/index";
+import { Dialog } from "@/screens/profiles/dialog";
 import { LIMITS, type SettingsMock } from "@/mock/settings";
 import type { ModelChoice } from "@/lib/api";
 import { Row, Segmented, Slider, Stepper, Switch, TimeRange, type Opt } from "./controls";
 import { CommunityRows, MembersRows } from "./community";
 import { LifeMain, LifeWorld } from "./life";
+import { LoreRows } from "./lore";
 import { PicturesRows } from "./pictures";
 import { ResetRows } from "./reset";
-import { AccessControl, Card, LanguageRows, ModelRows, Notice, NotifyRows, Patch, Summary } from "./parts";
+import { AccessControl, LanguageRows, ModelRows, Notice, NotifyRows, Patch, Summary } from "./parts";
+import { foldSummary, type FoldGroup } from "./fold-summary";
+import { BlockIcon, LOOK, TONE_HUE, type Glyph } from "./tone";
+import { PresetsBlock, presetsChip, previewParam, usePresetsStore } from "./presets";
 import type { SettingsError } from "./state";
 
-/** Desktop layout: two columns of cards, the same order and placement as the approved board. */
+/**
+ * Desktop layout: a grid of tiles, one per block (icon, title, what it is set to). A tile opens its block in a window of its own, like the
+ * settings of the Roleplay app, so a long block does not push the others out of sight. The blocks keep the order of the old two columns.
+ */
 export function DesktopSettings({ s, set, choices, error }: { s: SettingsMock; set: Patch; choices: ModelChoice[]; error: SettingsError | null }) {
   const t = useT();
   const activity: Opt<SettingsMock["activity"]>[] = [
@@ -32,12 +41,10 @@ export function DesktopSettings({ s, set, choices, error }: { s: SettingsMock; s
     { value: "own", label: t("settings.messenger.quiet.own") },
   ];
 
-  return (
-    <div className="s-settings">
-      <Notice error={error} />
-      {/* two columns of their own, not grid rows: a tall card in a shared grid leaves a hole under its neighbour */}
-      <div className="col">
-        <Card title={t("settings.section.forum")} glyph="forum">
+  const presets = usePresetsStore();
+  const blocks: Record<Exclude<Glyph, "other">, ReactNode> = {
+    forum: (
+      <>
           <Row title={t("settings.autonomous")} hint={t(s.autonomous ? "settings.autonomous.hintOn" : "settings.autonomous.hint")}>
             {(id) => <Switch labelledBy={id} checked={s.autonomous} onChange={(v) => set({ autonomous: v })} />}
           </Row>
@@ -91,9 +98,10 @@ export function DesktopSettings({ s, set, choices, error }: { s: SettingsMock; s
           </Row>
 
           <Summary s={s} phone={false} />
-        </Card>
-
-        <Card title={t("settings.section.messenger")} glyph="messenger">
+      </>
+    ),
+    messenger: (
+      <>
           <Row title={t("settings.messenger.first")} hint={t("settings.messenger.first.hint")}>
             {(id) => <Switch labelledBy={id} checked={s.messengerFirst} onChange={(v) => set({ messengerFirst: v })} />}
           </Row>
@@ -101,6 +109,12 @@ export function DesktopSettings({ s, set, choices, error }: { s: SettingsMock; s
             {() => (
               <Stepper name={t("settings.messenger.limit")} value={s.messengerPerDay} min={LIMITS.messengerPerDay.min} max={LIMITS.messengerPerDay.max} onChange={(v) => set({ messengerPerDay: v })} />
             )}
+          </Row>
+          <Row title={t("settings.messenger.invites")} hint={t("settings.messenger.invites.hint")}>
+            {(id) => <Switch labelledBy={id} checked={s.messengerInvites} onChange={(v) => set({ messengerInvites: v })} />}
+          </Row>
+          <Row title={t("settings.messenger.promises")} hint={t("settings.messenger.promises.hint")}>
+            {(id) => <Switch labelledBy={id} checked={s.messengerPromises} onChange={(v) => set({ messengerPromises: v })} />}
           </Row>
           <Row title={t("settings.messenger.context")} hint={t("settings.messenger.context.hint")}>
             {() => (
@@ -119,53 +133,99 @@ export function DesktopSettings({ s, set, choices, error }: { s: SettingsMock; s
           <Row title={t("settings.messenger.share")} hint={t("settings.messenger.share.hint")}>
             {(id) => <Switch labelledBy={id} checked={s.factsShare} onChange={(v) => set({ factsShare: v })} />}
           </Row>
+          <Row title={t("settings.messenger.learn")} hint={t("settings.messenger.learn.hint")}>
+            {(id) => <Switch labelledBy={id} checked={s.factsLearn} onChange={(v) => set({ factsLearn: v })} />}
+          </Row>
           <Row className="stack" title={t("settings.messenger.knows")} hint={t("settings.messenger.knows.hint")}>
             {(id) => <Segmented labelledBy={id} options={knows} value={s.messengerKnows} onChange={(v) => set({ messengerKnows: v })} />}
           </Row>
           <Row className="stack" title={t("settings.quiet")} hint={t("settings.messenger.quiet.hint")}>
             {(id) => <Segmented labelledBy={id} options={chat} value={s.messengerQuiet} onChange={(v) => set({ messengerQuiet: v })} />}
           </Row>
-        </Card>
-
-        <Card title={t("settings.section.pictures")} glyph="pictures">
+      </>
+    ),
+    pictures: (
+      <>
           <PicturesRows s={s} set={set} />
-        </Card>
-
-        <Card title={t("settings.section.models")} glyph="models">
+      </>
+    ),
+    models: (
+      <>
           <ModelRows s={s} set={set} choices={choices} />
           <div className="k hint">{t("settings.models.hint")}</div>
-        </Card>
-
-        <Card title={t("settings.section.language")} glyph="language">
+      </>
+    ),
+    language: (
+      <>
           <LanguageRows />
-        </Card>
-
-        <Card title={t("settings.section.notify")} glyph="notify">
+      </>
+    ),
+    notify: (
+      <>
           <NotifyRows s={s} set={set} />
-        </Card>
-
-        <Card title={t("settings.section.access")} glyph="access">
+      </>
+    ),
+    access: (
+      <>
           <AccessControl granted={s.roleplayAccess} onToggle={() => set({ roleplayAccess: !s.roleplayAccess })} />
-        </Card>
-      </div>
-      <div className="col">
-        <Card title={t("settings.section.life")} glyph="life">
+      </>
+    ),
+    life: (
+      <>
           <LifeMain s={s} set={set} />
           <LifeWorld s={s} set={set} />
-        </Card>
-
-        <Card title={t("settings.section.community")} glyph="community">
+      </>
+    ),
+    lore: (
+      <>
+          <LoreRows s={s} set={set} />
+      </>
+    ),
+    community: (
+      <>
           <CommunityRows s={s} set={set} />
-        </Card>
-
-        <Card title={t("settings.section.members")} glyph="members">
+      </>
+    ),
+    members: (
+      <>
           <MembersRows s={s} set={set} />
-        </Card>
-
-        <Card title={t("settings.section.reset")} glyph="reset">
+      </>
+    ),
+    reset: (
+      <>
           <ResetRows />
-        </Card>
+      </>
+    ),
+    presets: null,
+  };
+
+  const order: Exclude<Glyph, "other">[] = ["forum", "messenger", "pictures", "life", "lore", "community", "members", "models", "language", "notify", "access", "reset", "presets"];
+  const state = (g: Glyph): string | null => g === "presets" ? presetsChip(t, presets.view) : (["forum", "messenger", "life", "lore", "community", "members", "pictures"].includes(g) ? foldSummary(t as never, s, g as FoldGroup) : null);
+  const [open, setOpen] = useState<Exclude<Glyph, "other"> | null>(() => (previewParam("open") as Exclude<Glyph, "other">) || null);
+
+  return (
+    <div className="s-settings st-tiles">
+      <Notice error={error} />
+      <div className="st-grid">
+        {order.map((g) => (
+          <button key={g} type="button" className="st-tile" data-tone={LOOK[g]} onClick={() => setOpen(g)}>
+            <BlockIcon glyph={g} size={22} />
+            <span className="st-t">
+              <b>{t(`settings.section.${g}` as never).split(":")[0]}</b>
+              <span className="k">{t(`settings.tile.${g}` as never)}</span>
+            </span>
+            {state(g) && <span className="st-state">{state(g)}</span>}
+            <span className="go" aria-hidden="true">›</span>
+          </button>
+        ))}
       </div>
+      {open && (
+        <Dialog title={t(`settings.section.${open}` as never)} width={640} hue={TONE_HUE[LOOK[open]]} onClose={() => setOpen(null)}>
+          <div className="s-settings sd" data-tone={LOOK[open]}>
+            {open === "presets" ? <PresetsBlock store={presets} /> : <div className="sb">{blocks[open]}</div>}
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

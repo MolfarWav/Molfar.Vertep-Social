@@ -76,7 +76,7 @@ export function RelationEditor({ target, busy, onSave, onCancel, levelNote, extr
           {follow !== "" && (
             <>
               {" "}
-              <button type="button" className="linkbtn rel-auto" onClick={() => setFollow("")}>{t("profiles.people.follows.back")}</button>
+              <button type="button" className="btn rel-auto" onClick={() => setFollow("")}>{t("profiles.people.follows.back")}</button>
             </>
           )}
         </p>

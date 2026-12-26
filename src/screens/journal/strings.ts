@@ -4,7 +4,6 @@ import type { Bundle } from "@/i18n/index";
 export const strings: Bundle = {
   en: {
     "journal.title": "Journal",
-    "journal.back": "Back",
     "journal.intro": "Posts from the characters' lives and your own. A story that runs out after a day is filed here instead of vanishing.",
     "journal.filter": "Whose posts",
     "journal.filter.all": "Everyone",
@@ -71,7 +70,6 @@ export const strings: Bundle = {
   },
   uk: {
     "journal.title": "Журнал",
-    "journal.back": "Назад",
     "journal.intro": "Дописи з життя персонажів і ваші власні. Історія, що минула за добу, лягає сюди, а не зникає.",
     "journal.filter": "Чиї дописи",
     "journal.filter.all": "Усі",

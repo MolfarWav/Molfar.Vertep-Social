@@ -5,7 +5,7 @@
 // test/import-api.test.ts.
 import { call } from "@/lib/api";
 import { avatarFor } from "@/lib/roleplay-avatar";
-import type { MockProfile, ProfileForm } from "@/mock/profiles";
+import type { InnerForm, MockProfile, ProfileForm } from "@/mock/profiles";
 import type { ImportEntry, ImportKind, ImportRef } from "@/mock/profiles-import";
 import { stripStamps } from "./persist";
 
@@ -114,6 +114,8 @@ export interface Digest {
   about: string;
   interests: string[];
   voiceText: string;
+  /** The card's Soul read again (traits, spectra, coping, what matters), when it has one. */
+  inner?: InnerForm;
 }
 
 export async function refreshOne(profileId: string, model = ""): Promise<Refreshed> {
@@ -121,7 +123,7 @@ export async function refreshOne(profileId: string, model = ""): Promise<Refresh
   if (!res.ok) throw new ImportError(res.error, res.code);
   const p = res.proposal;
   return {
-    digest: { about: typeof p.about === "string" ? p.about : "", interests: Array.isArray(p.interests) ? p.interests.filter((x): x is string => typeof x === "string") : [], voiceText: typeof p.voiceText === "string" ? p.voiceText : "" },
+    digest: { about: typeof p.about === "string" ? p.about : "", interests: Array.isArray(p.interests) ? p.interests.filter((x): x is string => typeof x === "string") : [], voiceText: typeof p.voiceText === "string" ? p.voiceText : "", ...(p.inner && typeof p.inner === "object" ? { inner: p.inner } : {}) },
     cardDate: typeof res.cardDate === "string" ? res.cardDate : "",
     cardHash: typeof res.cardHash === "string" ? res.cardHash : "",
   };
@@ -299,7 +301,7 @@ export class ImportRunner {
 // ---------- update from Roleplay ----------
 
 export interface DiffRow {
-  field: "about" | "voice" | "interests";
+  field: "about" | "voice" | "interests" | "inner";
   removed: string[];
   added: string[];
 }
@@ -311,6 +313,13 @@ export interface UpdateDiff {
 }
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/** An inner life as short plain lines for the diff: the numbers, then wants, fears, coping, what matters and how they think. */
+export function innerLines(n: InnerForm | undefined): string[] {
+  if (!n) return [];
+  const nums = (o: Record<string, number | undefined>) => Object.entries(o).filter(([, v]) => typeof v === "number").map(([k, v]) => `${k.replace("_", "/")} ${v}`).join(", ");
+  return [nums(n.traits), nums(n.spectra), n.wants.join("; "), n.fears.join("; "), n.coping, n.soft.join("; "), n.lived ?? "", n.self ?? "", n.blind ?? "", n.think ?? ""].filter(Boolean);
+}
 
 /**
  * What the new reading changes: the About text and the voice description when they differ (the old line struck, the
@@ -336,6 +345,14 @@ export function makeDiff(form: ProfileForm, d: Digest): UpdateDiff | null {
     rows.push({ field: "interests", removed: [], added: fresh });
     patch.interests = [...form.interests, ...fresh].slice(0, 12);
   }
+  if (d.inner) {
+    const was = innerLines(form.inner);
+    const now = innerLines(d.inner);
+    if (now.length && JSON.stringify(was) !== JSON.stringify(now)) {
+      rows.push({ field: "inner", removed: was, added: now });
+      patch.inner = d.inner;
+    }
+  }
   return rows.length ? { rows, patch } : null;
 }
 
@@ -346,7 +363,7 @@ export function cardDateLabel(value: string | undefined, lang: string): string {
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   if (Number.isNaN(d.getTime())) return value ?? "";
   try {
-    return new Intl.DateTimeFormat(lang === "uk" ? "uk-UA" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
+    return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", timeZone: "UTC" }).format(d);
   } catch {
     return value ?? "";
   }

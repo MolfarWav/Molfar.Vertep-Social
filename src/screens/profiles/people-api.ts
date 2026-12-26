@@ -60,7 +60,7 @@ export interface Person {
   /** (#368) Does the character follow them now (the result of the setting and the rule). */
   fol?: boolean;
   /** What counts now, and what it came from: `auto` is what the meetings reached, `talks` and `seen` are the numbers behind it. */
-  level?: { id: Level; auto: Level; manual: Level | ""; pinned: boolean; seen: number; talks: number };
+  level?: { id: Level; auto: Level; manual: Level | ""; pinned: boolean; seen: number; talks: number; days?: number };
   ties?: Tie[];
   marks?: Mark[];
   /** May a romantic tie be offered for this person (both are adults, or this is the user's persona and the character is an adult). */

@@ -137,7 +137,14 @@ export function fitSize(w: number, h: number, max = PICTURE_MAX_SIDE): { w: numb
   return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
 }
 
-/** Scales a still image down to PICTURE_MAX_SIDE (WebP where the browser can, else it stays). GIFs, animated WebP and APNG, and small images stay as they are. */
+/** WebP quality of a stored picture: about a quarter of a PNG's size, transparency kept exactly, no difference seen by eye. */
+export const WEBP_QUALITY = 0.95;
+
+/**
+ * Scales a still image down to `side` and stores it as WebP (where the browser can, else it stays). A still PNG becomes WebP even when it
+ * needs no scaling: a character's art is dozens of cut-out PNGs of about a megabyte each. GIFs, animated WebP and APNG, small images of
+ * the other types, and a PNG that WebP would not make smaller stay as they are.
+ */
 async function shrink(file: File, side = PICTURE_MAX_SIDE, keepUnder = 1024 * 1024): Promise<{ blob: Blob; mime: string }> {
   const same = { blob: file as Blob, mime: file.type };
   if (file.type === "image/gif") return same;
@@ -152,12 +159,14 @@ async function shrink(file: File, side = PICTURE_MAX_SIDE, keepUnder = 1024 * 10
   try {
     const bmp = await createImageBitmap(file);
     const { w, h } = fitSize(bmp.width, bmp.height, side);
-    if (w === bmp.width && h === bmp.height && file.size <= keepUnder) return same;
+    const whole = w === bmp.width && h === bmp.height;
+    if (whole && file.type !== "image/png" && file.size <= keepUnder) return same;
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
     canvas.getContext("2d")?.drawImage(bmp, 0, 0, w, h);
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.9));
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", WEBP_QUALITY));
+    if (whole && blob && blob.size >= file.size && file.size <= keepUnder) return same;
     return blob && PICTURE_TYPES.includes(blob.type) ? { blob, mime: blob.type } : same;
   } catch {
     return same;

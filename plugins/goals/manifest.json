@@ -1,0 +1,9 @@
+{
+  "name": "Social goals",
+  "version": "0.1.0",
+  "description": "Characters go for things on their own: one model call per aim (about every two or three weeks per character) words a small aim and its steps from what the character wants; code decides when a step happens, sends the character to the place in the City and draws how it goes. The diary, the growth review and the prompts of the other plugins read it. The user reads it, sets an aim, decides a step or puts it aside in the profile editor. Files live in the app's data folder (goals/).",
+  "origin": "local",
+  "permissions": ["routes", "fs", "llm", "schedule"],
+  "schedule": { "intervalMs": 60000 },
+  "priority": 48
+}

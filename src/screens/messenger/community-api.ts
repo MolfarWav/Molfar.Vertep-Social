@@ -1,6 +1,7 @@
 // Stories and characters talking to each other (issue #358): the calls to the `stories` and `chatter` plugins. In the design preview
 // (`?screen=`) the same calls answer from a small fake, so the screen can be drawn and checked.
 import { PREVIEW, call } from "@/lib/api";
+import { castPicture } from "@/mock/cast-art";
 import type { MsgImage } from "@/pictures/MsgPicture";
 
 export interface Story {
@@ -46,13 +47,13 @@ const H = 3600e3;
 let fakeStories: Story[] | null = null;
 const stories = (): Story[] =>
   (fakeStories ??= [
-    { id: "s1", by: "mavka", name: "Мавка", hue: 150, picture: "", at: NOW - 2 * H, until: NOW + 22 * H, text: "Озеро сьогодні таке спокійне, що небо в ньому видно краще, ніж над головою.", seen: false },
-    { id: "s2", by: "mavka", name: "Мавка", hue: 150, picture: "", at: NOW - 5 * H, until: NOW + 19 * H, text: "Латала сітку біля очерету.", seen: false },
-    { id: "s3", by: "pereles", name: "Перелесник", hue: 30, picture: "", at: NOW - 9 * H, until: NOW + 15 * H, text: "Вітер змінився. Буде гроза.", seen: true },
-    { id: "s4", by: "horpyna", name: "Горпина", hue: 280, picture: "", at: NOW - 12 * H, until: NOW + 12 * H, text: "Зварила таке, що аж сусіди прийшли питати рецепт.", seen: false },
+    { id: "s1", by: "mavka", name: "Мавка", hue: 150, picture: castPicture("mavka"), at: NOW - 2 * H, until: NOW + 22 * H, text: "Озеро сьогодні таке спокійне, що небо в ньому видно краще, ніж над головою.", seen: false },
+    { id: "s2", by: "mavka", name: "Мавка", hue: 150, picture: castPicture("mavka"), at: NOW - 5 * H, until: NOW + 19 * H, text: "Латала сітку біля очерету.", seen: false },
+    { id: "s3", by: "pereles", name: "Перелесник", hue: 30, picture: castPicture("pereles"), at: NOW - 9 * H, until: NOW + 15 * H, text: "Вітер змінився. Буде гроза.", seen: true },
+    { id: "s4", by: "horpyna", name: "Горпина", hue: 280, picture: castPicture("horpyna"), at: NOW - 12 * H, until: NOW + 12 * H, text: "Зварила таке, що аж сусіди прийшли питати рецепт.", seen: false },
   ]);
 let fakePairs: Pair[] | null = null;
-const P = (id: string, name: string, hue: number): PairPerson => ({ id, name, hue, picture: "" });
+const P = (id: string, name: string, hue: number): PairPerson => ({ id, name, hue, picture: castPicture(id) });
 const pairs = (): Pair[] =>
   (fakePairs ??= [
     { key: "horpyna__mavka", a: P("horpyna", "Горпина", 280), b: P("mavka", "Мавка", 150), on: true, count: 6, last: { by: "mavka", at: NOW - 3 * H, text: "Горпино, приходь до озера, покажу, де водяник сховав весло." } },

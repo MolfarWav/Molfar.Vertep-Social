@@ -91,16 +91,28 @@ test("a district's background: new and edited districts and Homes keep it; a dam
   expect(stored(w).districts.some((d: any) => d.background)).toBe(false);
 });
 
-test("a room carries the picture of its place, and a character's chat carries it only with the place line switched on", () => {
+test("a room carries the picture of its place, and a character's chat carries it whether or not the place line is on", () => {
   const w = world({ a: {}, b: {} });
   cityPost(w, "/city/place", { id: "cafe", background: "/v1/assets/cafe1" });
   w.files.set("city/now.json", JSON.stringify({ id: "2026-11-11#4", at: noon, where: { a: "cafe", b: "cafe" } }));
   w.files.set("settings.json", JSON.stringify({ tzOffset: 0, community: { clubs: true } }));
   const room = run(() => clubs.handleRoute({ method: "POST", path: "/clubs/room", body: { place: "cafe", name: "Cafe" }, query: {} } as any, w.host)).json;
   expect(room.club.room.picture).toBe("/v1/assets/cafe1");
-  expect(run(() => messenger.placeOf(w.host.fs, { id: "a" }))).toBeNull();
+  // the backdrop is only a picture for the user: it does not wait for the switch that tells the model where the character is
+  expect(run(() => messenger.placeOf(w.host.fs, { id: "a" }))).toEqual({ id: "cafe", name: "The cafe by the park", picture: "/v1/assets/cafe1" });
   w.files.set("settings.json", JSON.stringify({ tzOffset: 0, messengerPlace: true }));
   expect(run(() => messenger.placeOf(w.host.fs, { id: "a" }))).toEqual({ id: "cafe", name: "The cafe by the park", picture: "/v1/assets/cafe1" });
+  // the evening picture shows in the evening, and a place with no picture of its own falls back to its quarter's, then the map's
+  cityPost(w, "/city/place", { id: "cafe", backgroundEvening: "/v1/assets/cafe2" });
+  w.files.set("city/now.json", JSON.stringify({ id: "2026-11-11#6", at: noon, where: { a: "cafe" } }));
+  const evening = Date.UTC(2026, 10, 11, 18, 30);
+  expect(run(() => messenger.placeOf(w.host.fs, { id: "a" }), evening)?.picture).toBe("/v1/assets/cafe2");
+  cityPost(w, "/city/place", { id: "cafe", background: "", backgroundEvening: "" });
+  const town = stored(w);
+  town.map = { ...(town.map ?? {}), background: "/v1/assets/town1" };
+  w.files.set("city/places.json", JSON.stringify(town));
+  expect(run(() => messenger.placeOf(w.host.fs, { id: "a" }), evening)?.picture).toBe("/v1/assets/town1");
+  w.files.set("city/now.json", JSON.stringify({ id: "2026-11-11#4", at: noon, where: { a: "cafe", b: "cafe" } }));
   // at home: nothing
   w.files.set("city/now.json", JSON.stringify({ id: "2026-11-11#4", at: noon, where: { a: "home" } }));
   expect(run(() => messenger.placeOf(w.host.fs, { id: "a" }))).toBeNull();

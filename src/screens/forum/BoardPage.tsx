@@ -1,19 +1,25 @@
 // A board's page: its topics, latest activity first (a new topic and a topic with a new reply rise to the top,
 // like on phpBB). A table on desktop, cards on phone.
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useT } from "@/i18n/index";
 import { hueOf } from "@/mock/forum";
 import { Ava, bgOf, initial, MY_BG } from "./Ava";
-import { BackIcon, LockIcon, PlusIcon, SearchIcon } from "./Icons";
+import { BackIcon, ChatIcon, LockIcon, PlusIcon, SearchIcon } from "./Icons";
 import { countLabel } from "./labels";
 import type { TopicRow, WriteNotice } from "./model";
 import { NoticeLine, WriteNowButton } from "./Strip";
+import { boardHue } from "./ForumTree";
+import { WinActions, useInWindow } from "@/shell/in-window";
 
 export interface BoardInfo {
   id: string;
   name: string;
   desc: string;
   category: string;
+  /** A sub-forum: the board it sits in. */
+  parent?: { id: string; name: string };
+  /** The board's own sub-forums. */
+  subs?: { id: string; name: string; desc: string; topics: number; posts: number; unread: boolean }[];
 }
 
 export interface BoardPageProps {
@@ -33,6 +39,8 @@ export interface BoardPageProps {
   /** Opens the forum search (real forum only). */
   onSearch?: () => void;
   onRetry: () => void;
+  /** Opens another board (a sub-forum or the parent). */
+  onBoard?: (id: string) => void;
   /** Deletes the board with its topics (real forum only); resolves to an error text, or null when it worked (the screen then leaves). */
   onDelete?: () => Promise<string | null>;
 }
@@ -70,7 +78,7 @@ function DeleteBoard({ name, topics, onDelete }: { name: string; topics: number;
 }
 
 function Who({ who, hue, size }: { who: string; hue?: number; size: number }) {
-  return <Ava text={initial(who)} bg={hue === undefined && who === "" ? MY_BG : bgOf(hue ?? hueOf(who))} size={size} font={Math.round(size * 0.46)} />;
+  return <Ava who={who} text={initial(who)} bg={hue === undefined && who === "" ? MY_BG : bgOf(hue ?? hueOf(who))} size={size} font={Math.round(size * 0.46)} />;
 }
 
 function Name({ r }: { r: TopicRow }) {
@@ -85,8 +93,30 @@ function Name({ r }: { r: TopicRow }) {
   );
 }
 
+/** The board's sub-forums as tiles above its topics (nothing when it has none). */
+function SubTiles({ board, onBoard }: { board: BoardInfo; onBoard?: (id: string) => void }) {
+  const t = useT();
+  if (!board.subs || board.subs.length === 0 || !onBoard) return null;
+  return (
+    <div className="subtiles" role="group" aria-label={t("forum.subs")}>
+      {board.subs.map((s) => (
+        <button key={s.id} type="button" className={`subtile${s.unread ? " is-new" : ""}`} style={{ "--h": boardHue(s.name) } as CSSProperties} title={s.desc || undefined} onClick={() => onBoard(s.id)}>
+          <i aria-hidden="true">
+            <ChatIcon color="currentColor" size={16} />
+          </i>
+          <span className="st-t">
+            <b>{s.name}</b>
+            <small>{countLabel(t, "topics", s.topics)}</small>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function BoardPage(p: BoardPageProps) {
   const t = useT();
+  const inWin = useInWindow();
   const rows = p.rows;
   const tools = (
     <>
@@ -131,20 +161,28 @@ export function BoardPage(p: BoardPageProps) {
         <div key="board" className="fscroll pg">
           <div className="tools">{tools}</div>
           <NoticeLine notice={p.notice} onClose={p.onCloseNotice} />
+          <SubTiles board={p.board} onBoard={p.onBoard} />
           {state}
           {rows && rows.length > 0 && (
-            <div className="pcat">
+            <div className="ptps">
               {rows.map((r) => (
-                <div className="pcard" key={r.id}>
-                  <button type="button" className="linkbtn ft trow-name" onClick={() => p.onTopic(r.id, r.unread)}>
-                    <Name r={r} />
-                  </button>
-                  <div className="pcnt">
-                    {t("forum.board.by", { who: r.who })} · {countLabel(t, "replies", r.replies)}
-                  </div>
-                  <div className="plast">
-                    <Who who={r.last.who} hue={r.last.hue} size={24} />
-                    <span className="plast-text">{t("forum.byPhone", { who: r.last.who, when: r.last.whenShort })}</span>
+                <div className={`ptp${r.unread ? " is-new" : ""}`} key={r.id} style={{ "--h": boardHue(p.board.name) } as CSSProperties}>
+                  <i className={`ptp-pic${r.picture ? " has-pic" : ""}`} aria-hidden="true" style={r.picture ? ({ backgroundImage: `url("${r.picture}")` } as CSSProperties) : undefined}>
+                    {!r.picture && <ChatIcon color="currentColor" size={26} />}
+                  </i>
+                  <div className="ptp-bd">
+                    <button type="button" className="linkbtn ft trow-name" onClick={() => p.onTopic(r.id, r.unread)}>
+                      <Name r={r} />
+                    </button>
+                    <div className="ptp-meta">
+                      <Who who={r.who} hue={r.hue} size={26} />
+                      <span className="ptp-who">{r.who}</span>
+                      <span className="ptp-n" aria-label={countLabel(t, "replies", r.replies)}>
+                        <ChatIcon color="currentColor" size={15} />
+                        {r.replies}
+                      </span>
+                    </div>
+                    <div className="ptp-last">{t("forum.byPhone", { who: r.last.who, when: r.last.whenShort })}</div>
                   </div>
                 </div>
               ))}
@@ -165,39 +203,45 @@ export function BoardPage(p: BoardPageProps) {
             <span aria-hidden="true">›</span>
             <span>{p.board.category}</span>
             <span aria-hidden="true">›</span>
+            {p.board.parent && p.onBoard && (
+              <>
+                <button type="button" className="linkbtn" onClick={() => p.onBoard?.(p.board.parent!.id)}>{p.board.parent.name}</button>
+                <span aria-hidden="true">›</span>
+              </>
+            )}
             <span className="here">{p.board.name}</span>
           </nav>
-          <div className="ttl">
-            <div className="ttl-title">
-              {p.board.name}
-              {p.board.desc && <div className="ttl-sub">{p.board.desc}</div>}
-            </div>
-            {tools}
-          </div>
+          {inWin ? (
+            <WinActions scope="s-forum">{tools}</WinActions>
+          ) : (
+            <div className="btools">{tools}</div>
+          )}
+          {p.board.desc && <div className="bdesc">{p.board.desc}</div>}
           <NoticeLine notice={p.notice} onClose={p.onCloseNotice} />
+          <SubTiles board={p.board} onBoard={p.onBoard} />
           {state}
           {rows && rows.length > 0 && (
-            <div className="cat">
-              <div className="catbar trowbar">
-                <span>{t("forum.board.col.topic")}</span>
-                <span className="c">{t("forum.board.col.replies")}</span>
-                <span>{t("forum.cat.last")}</span>
-              </div>
+            <div className="tps">
               {rows.map((r) => (
-                <div className="frow trow" key={r.id}>
-                  <div style={{ minWidth: 0 }}>
+                <div className={`tp${r.unread ? " is-new" : ""}`} key={r.id} style={{ "--h": boardHue(p.board.name) } as CSSProperties}>
+                  <i className={`tp-th${r.picture ? " has-pic" : ""}`} aria-hidden="true" style={r.picture ? ({ backgroundImage: `url("${r.picture}")` } as CSSProperties) : undefined}>
+                    {!r.picture && <ChatIcon color="currentColor" size={22} />}
+                  </i>
+                  <div className="tp-body">
                     <button type="button" className="linkbtn ft trow-name" onClick={() => p.onTopic(r.id, r.unread)}>
                       <Name r={r} />
                     </button>
-                    <div className="fd">{t("forum.board.by", { who: r.who })}</div>
-                  </div>
-                  <div className="num">{r.replies}</div>
-                  <div className="last">
-                    <Who who={r.last.who} hue={r.last.hue} size={28} />
-                    <div className="t">
-                      <span className="lt">{r.last.who}</span>
-                      <span className="lw">{r.last.when}</span>
+                    <div className="tp-sub">
+                      <Who who={r.who} hue={r.hue} size={22} />
+                      <span>{r.who}</span>
                     </div>
+                  </div>
+                  <div className="tp-rt">
+                    <b>
+                      <ChatIcon color="currentColor" size={15} />
+                      {r.replies}
+                    </b>
+                    <span title={t("forum.byPhone", { who: r.last.who, when: r.last.when })}>{r.last.when}</span>
                   </div>
                 </div>
               ))}

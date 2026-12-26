@@ -4,6 +4,7 @@
 // languages: they are the character's voice, not interface copy.
 import { PROFILES, type MockProfile } from "@/mock/characters";
 import type { MsgImage } from "@/pictures/MsgPicture";
+import type { Agreement, Invite } from "@/screens/messenger/real";
 
 export interface Contact extends MockProfile {
   /** One line under the name in the contact list. */
@@ -19,11 +20,14 @@ export interface Contact extends MockProfile {
   schedule: string;
   reply: string;
   first: string;
+  /** The user ignores this contact (it writes nothing and cannot be written to), or removed it from the list. */
+  ignored?: boolean;
+  removed?: boolean;
 }
 
 /** A log line: a message, or a dashed system line that names the contact. */
 export type LogItem =
-  | { kind: "msg"; who: string; time: string; text: string; image?: MsgImage; /** (#446) the engine's message id, whether the user pinned it, and what the reply remembered */ mid?: string; pinned?: boolean; used?: { f?: string[]; r?: string[]; p?: string[]; n?: 1 } }
+  | { kind: "msg"; who: string; time: string; text: string; /** the face the character chose for this line (one of `ART_EXPRS`) */ mood?: string; image?: MsgImage; /** (#446) the engine's message id, whether the user pinned it, and what the reply remembered */ mid?: string; pinned?: boolean; used?: { f?: string[]; r?: string[]; p?: string[]; n?: 1 }; /** an invitation made with this message */ invite?: Invite; /** what was agreed on in the conversation this message closed */ agreed?: Agreement[] }
   | { kind: "sys"; key: string }
   /** A "new conversation" divider (real mode only): the time it was made, ms. */
   | { kind: "break"; at: number };

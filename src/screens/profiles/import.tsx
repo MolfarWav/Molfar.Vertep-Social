@@ -3,13 +3,14 @@
 // The list comes from the plugin in the app and from the mock in the design preview; the run is an ImportRunner
 // (import-api.ts) that lives outside the dialog, so closing the window does not stop it.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useT, currentLang } from "@/i18n/index";
+import { useT, currentLang, pluralForm } from "@/i18n/index";
 import { Avatar } from "@/components/Avatar";
 import type { ModelChoice } from "@/lib/api";
 import { canOpenHome, openHome } from "@/lib/shell-home";
 import type { ImportEntry } from "@/mock/profiles-import";
 import { Dialog } from "./dialog";
 import type { HiddenCounts, ImportRunner, RunStatus } from "./import-api";
+import { shownImports } from "./search";
 
 /** A checkbox that can show the "some of them" state. */
 function Check({ checked, indeterminate = false, disabled = false, onChange, label }: { checked: boolean; indeterminate?: boolean; disabled?: boolean; onChange: (on: boolean) => void; label: string }) {
@@ -20,17 +21,9 @@ function Check({ checked, indeterminate = false, disabled = false, onChange, lab
   return <input ref={ref} type="checkbox" className="cb" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} aria-label={label} />;
 }
 
-/** "Create 9 profiles" with the right Ukrainian plural form. */
+/** "Create 9 profiles" with the right plural form. */
 export function createLabel(t: (k: string, v?: Record<string, number>) => string, n: number): string {
-  let form = "other";
-  if (currentLang() === "uk") {
-    const d10 = n % 10;
-    const d100 = n % 100;
-    form = d10 === 1 && d100 !== 11 ? "one" : d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14) ? "few" : "many";
-  } else {
-    form = n === 1 ? "one" : "other";
-  }
-  return t(`profiles.import.create.${form}`, { n });
+  return t(`profiles.import.create.${pluralForm(n, currentLang())}`, { n });
 }
 
 /** What the dialog shows: the list is being read, Roleplay is out of reach, the read failed, or the list itself. */
@@ -121,6 +114,9 @@ function PickDialog({ source, taken, models, preview, onClose, onCreate }: PickP
   const free = profiles.filter((e) => !taken.has(e.id));
   const [sel, setSel] = useState<Set<string>>(() => new Set(free.map((e) => e.id)));
   const [model, setModel] = useState("");
+  const [query, setQuery] = useState("");
+  // the search only hides rows: what was ticked stays ticked, and a group's box works on what is shown
+  const shown = shownImports(entries, query);
 
   const setMany = (ids: string[], on: boolean) =>
     setSel((s) => {
@@ -129,7 +125,7 @@ function PickDialog({ source, taken, models, preview, onClose, onCreate }: PickP
       else n.delete(id);
       return n;
     });
-  const membersOf = (pid: string) => entries.filter((x) => x.parent === pid).map((x) => x.id);
+  const membersOf = (pid: string) => shown.filter((x) => x.parent === pid).map((x) => x.id);
   const stateOf = (ids: string[]) => {
     const pickable = ids.filter((id) => !taken.has(id));
     const n = pickable.filter((id) => sel.has(id)).length;
@@ -137,7 +133,7 @@ function PickDialog({ source, taken, models, preview, onClose, onCreate }: PickP
   };
 
   const chosen = profiles.filter((e) => sel.has(e.id));
-  const chars = profiles.map((e) => e.id);
+  const chars = shown.filter((e) => e.kind !== "narrator").map((e) => e.id);
 
   const rowOf = (e: ImportEntry) => {
     if (e.kind === "narrator") {
@@ -149,7 +145,7 @@ function PickDialog({ source, taken, models, preview, onClose, onCreate }: PickP
           {avatar(e, 32)}
           <div className="t">
             <span className="nm">{e.name}</span>
-            <span className="s">{t("profiles.import.narratorNote", { n: ms.length })}</span>
+            <span className="s">{t("profiles.import.narratorNote", { n: entries.filter((x) => x.parent === e.id).length })}</span>
           </div>
         </div>
       );
@@ -188,7 +184,7 @@ function PickDialog({ source, taken, models, preview, onClose, onCreate }: PickP
   const nothing = profiles.length === 0;
   return (
     <Dialog title={t("profiles.import.title")} width={760} onClose={onClose}>
-      <div className="pf-body">
+      <div className="pf-body pf-fix">
         <p>{t("profiles.import.intro")}</p>
         <div className="access">
           <span className="chip"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--ok)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>{t("profiles.import.access")}</span>
@@ -198,15 +194,20 @@ function PickDialog({ source, taken, models, preview, onClose, onCreate }: PickP
       {nothing ? (
         <div className="pf-body"><p className="k">{t("profiles.import.empty")}</p></div>
       ) : (
-        <div className="pf-list">
-          {chars.length > 0 && group(t("profiles.import.groupChars", { n: chars.length }), chars, entries)}
-        </div>
+        <>
+          <div className="pf-find pf-fix">
+            <input className="inp" type="search" aria-label={t("profiles.import.search")} placeholder={t("profiles.import.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          <div className="pf-list">
+            {chars.length > 0 ? group(t("profiles.import.groupChars", { n: chars.length }), chars, shown) : <p className="pf-note">{t("profiles.import.noneFound")}</p>}
+          </div>
+        </>
       )}
-      {!nothing && free.length === 0 && <p className="pf-note">{t("profiles.import.allTaken")}</p>}
-      <p className="pf-note">{t(preview ? "profiles.import.hidden" : "profiles.import.noteReal")}</p>
-      {source.hidden.unreadable > 0 && <p className="pf-note">{t("profiles.import.unreadable", { n: source.hidden.unreadable })}</p>}
-      {source.truncated && <p className="pf-note">{t("profiles.import.truncated")}</p>}
-      <div className="pf-foot">
+      {!nothing && free.length === 0 && <p className="pf-note pf-fix">{t("profiles.import.allTaken")}</p>}
+      <p className="pf-note pf-fix">{t(preview ? "profiles.import.hidden" : "profiles.import.noteReal")}</p>
+      {source.hidden.unreadable > 0 && <p className="pf-note pf-fix">{t("profiles.import.unreadable", { n: source.hidden.unreadable })}</p>}
+      {source.truncated && <p className="pf-note pf-fix">{t("profiles.import.truncated")}</p>}
+      <div className="pf-foot pf-fix">
         <span className="strong">{t("profiles.import.selected", { n: chosen.length, m: free.length })}</span>
         <span className="k">{t("profiles.import.model")}</span>
         <label className="sel">

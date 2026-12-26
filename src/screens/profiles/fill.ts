@@ -1,10 +1,12 @@
 // "Fill empty": which profile fields a model may fill, and how proposals are
 // applied. A field that already has text (or items) is never touched; the
 // check runs again when the user applies, in case the field changed meanwhile.
-import type { Habit, ProfileForm } from "@/mock/profiles";
+import type { Habit, InnerForm, ProfileForm } from "@/mock/profiles";
 import type { FieldKey } from "./model-api";
 
 export type FillKey = FieldKey;
+
+const blankInner = (): InnerForm => ({ traits: {}, spectra: {}, wants: [], fears: [], coping: "", soft: [] });
 
 /** One proposal as the review lists it. */
 export interface FillItem {
@@ -27,7 +29,7 @@ export function itemsOf(proposal: Partial<Record<FillKey, string | string[]>>): 
   });
 }
 
-export const FILL_KEYS: FillKey[] = ["about", "interests", "habits", "voiceText", "rank", "signature"];
+export const FILL_KEYS: FillKey[] = ["about", "interests", "habits", "voiceText", "rank", "signature", "wants", "fears", "coping", "soft", "lived", "self", "blind", "think"];
 
 /** Whether one field of the form is still empty. */
 export function isEmptyField(form: ProfileForm, key: FillKey): boolean {
@@ -44,6 +46,19 @@ export function isEmptyField(form: ProfileForm, key: FillKey): boolean {
       return form.forum.rank.trim() === "";
     case "signature":
       return form.forum.signature.trim() === "";
+    case "wants":
+      return !form.inner || form.inner.wants.length === 0;
+    case "fears":
+      return !form.inner || form.inner.fears.length === 0;
+    case "coping":
+      return !form.inner || form.inner.coping.trim() === "";
+    case "soft":
+      return !form.inner || form.inner.soft.length === 0;
+    case "lived":
+    case "self":
+    case "blind":
+    case "think":
+      return !form.inner?.[key]?.trim();
   }
 }
 
@@ -83,6 +98,18 @@ export function applyProposals(form: ProfileForm, proposal: Partial<Record<FillK
         break;
       case "signature":
         patch.forum = { ...(patch.forum ?? form.forum), signature: String(value) };
+        break;
+      case "wants":
+      case "fears":
+      case "soft":
+        patch.inner = { ...(patch.inner ?? form.inner ?? blankInner()), [key]: [...(Array.isArray(value) ? value : [value])] };
+        break;
+      case "coping":
+      case "lived":
+      case "self":
+      case "blind":
+      case "think":
+        patch.inner = { ...(patch.inner ?? form.inner ?? blankInner()), [key]: String(value) };
         break;
     }
   });

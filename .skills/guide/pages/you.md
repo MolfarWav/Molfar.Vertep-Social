@@ -11,6 +11,10 @@ You can keep a few personas, for example one for each way you like to be address
 - The picture button draws a portrait with an image model, as for a profile (see [[profiles]]).
 - "Delete persona" removes it from Social together with its chats and what the characters remember of it. A persona in Roleplay is never touched. If the active one is deleted, the next one takes its place.
 
+## Your town side
+
+For the active persona, Your profile also shows its life in the town (see [[city]]): the **Skills** button beside the picture, the card of its apartment (press it to open the apartment), and its coins with the latest lines of the day. On a wide window these stand to the right of the persona. A persona that is not active shows none of them.
+
 ## How you look from outside
 
 Under a saved persona, "How you look from outside" shows what the characters think of it: how many of them have met it, who is warm or friendly, who is cool, and a one-line verdict (well liked, cool reception, mixed, or not known yet). It is read from how each character feels about the persona (the people list on each profile's Life tab), by rules, with no model call, and only you see it. It changes as you talk and post.

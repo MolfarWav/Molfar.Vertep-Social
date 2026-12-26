@@ -1,6 +1,6 @@
 // One post: author column with the avatar and facts on desktop, a header row
 // on phone. The quote, text and signature are the same on both.
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { themColor } from "@/components/Avatar";
 import { Flower } from "@/components/Flower";
 import { useT } from "@/i18n/index";
@@ -136,7 +136,7 @@ export function PostCard({
 
   if (phone) {
     return (
-      <article className={`post post-phone${post.repost ? " is-repost" : ""}`} data-n={post.n}>
+      <article className={`post post-phone${post.repost ? " is-repost" : ""}`} data-n={post.n} style={{ "--sp": color } as CSSProperties}>
         <div className="post-a">
           <Ava text={initial(name)} bg={bg} size={40} font={17} picture={post.picture} />
           <div>

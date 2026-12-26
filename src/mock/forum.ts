@@ -170,3 +170,34 @@ export const BOARD_TOPICS: TopicRow[] = [
   { id: "t3", title: "Нові голоси: представтеся", who: "Мавка", hue: 150, me: false, replies: 11, last: { who: "Берегиня", hue: 190, when: "вчора 18:20", whenShort: "вчора" }, locked: false, unread: false, event: "question" },
   { id: "t4", title: "Хто вміє плести рушники?", who: ME.name, me: true, replies: 5, last: { who: "Домовик", hue: 40, when: "5 листопада 21:02", whenShort: "5 лист." }, locked: false, unread: false },
 ];
+
+/** The guest board's sub-forums (their tiles on the board's page). */
+const GUEST_SUBS = [
+  { id: "rules", name: "Правила", desc: "Як тут говорять і чого не роблять.", topics: 3, posts: 9, unread: false },
+  { id: "voices", name: "Нові голоси", desc: "Привітайтеся з усіма.", topics: 5, posts: 41, unread: true },
+];
+
+const row = (id: string, title: string, who: string, hue: number, replies: number, when: string): TopicRow => ({ id, title, who, hue, me: false, replies, last: { who, hue, when, whenShort: when }, locked: false, unread: false });
+
+/** The topics of every other board and sub-forum of the preview, so each one opens as itself. */
+const OTHER_TOPICS: Record<string, TopicRow[]> = {
+  tales: [row("tales-1", "Про що шепоче очерет", "Мавка", 150, 12, "сьогодні 18:07"), row("tales-2", "Вогник на болоті: бачили всі, не вірить ніхто", "Лісовик", 100, 7, "вчора 23:40")],
+  bazaar: [row("bazaar-1", "Міняю рушник на чоботи", "Лісовик", 100, 4, "вчора 22:15"), row("bazaar-2", "Нитки з ярмарку, віддам дешево", "Ярина", 330, 2, "5 листопада 16:10")],
+  songs: [row("songs-1", "Колискова для Домовика", "Берегиня", 190, 9, "6 листопада 19:30"), row("songs-2", "Яку пісню співають біля вогню?", "Мавка", 150, 6, "4 листопада 21:05")],
+  quiet: [row("quiet-1", "Просто посидіти", "Домовик", 40, 1, "3 листопада 01:20")],
+  rules: [BOARD_TOPICS[1]!],
+  voices: [BOARD_TOPICS[2]!],
+};
+
+/** What a board or sub-forum of the preview shows: its head and its topics. An unknown id is the guest board. */
+export function previewBoard(id: string): { board: { id: string; name: string; desc: string; category: string; parent?: { id: string; name: string }; subs?: typeof GUEST_SUBS }; rows: TopicRow[] } {
+  const guest = { board: { ...BOARD_PAGE, subs: GUEST_SUBS }, rows: BOARD_TOPICS };
+  if (id === BOARD_PAGE.id) return guest;
+  const sub = GUEST_SUBS.find((s) => s.id === id);
+  if (sub) return { board: { id, name: sub.name, desc: sub.desc, category: BOARD_PAGE.category, parent: { id: BOARD_PAGE.id, name: BOARD_PAGE.name } }, rows: OTHER_TOPICS[id] ?? [] };
+  for (const c of CATEGORIES) {
+    const b = c.boards.find((x) => x.id === id);
+    if (b) return { board: { id, name: b.name, desc: b.desc, category: c.name }, rows: OTHER_TOPICS[id] ?? [] };
+  }
+  return guest;
+}

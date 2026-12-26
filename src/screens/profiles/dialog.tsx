@@ -4,19 +4,34 @@
 // layer scoped to .s-profiles) so it covers the whole app, shell bar included.
 // Focus moves in on open and goes back to the opener on close; Escape closes;
 // Tab stays inside the dialog.
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useT } from "@/i18n/index";
+import { attachPopupWindow, type PopupWindow } from "@/lib/popup-window";
 
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
-export function Dialog({ title, width = 620, sheet = false, onClose, children }: { title: ReactNode; width?: number; sheet?: boolean; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, width = 620, sheet = false, memo, cross, hue, onClose, children }: { title: ReactNode; width?: number; sheet?: boolean; /** The colour of the title strip (a CSS colour); default the theme accent. */ hue?: string; /** The name its place and size are remembered by, when the title changes (default: the title). */ memo?: string; /** A close cross at the end of the title. Default: shown when the dialog is a window (desktop); pass false when the title brings its own. */ cross?: boolean; onClose: () => void; children: ReactNode }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
   }, [onClose]);
+
+  // on a desktop the dialog is a window: its title drags it, its edges resize it, a side or the top of the screen snaps it
+  const t = useT();
+  const [frame, setFrame] = useState<{ max: boolean } | null>(null);
+  const win = useRef<PopupWindow | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const name = memo ?? (el.querySelector(".pf-head")?.textContent ?? "").trim().slice(0, 60);
+    const w = attachPopupWindow(el, name, setFrame);
+    win.current = w;
+    return w.detach;
+  }, []);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -53,12 +68,31 @@ export function Dialog({ title, width = 620, sheet = false, onClose, children }:
         aria-modal="true"
         aria-labelledby={id}
         className={`pf-dlg${sheet ? " sheet" : ""}`}
-        style={{ width: sheet ? "100%" : `min(${width}px, 100%)` }}
+        style={{ width: sheet ? "100%" : `min(${width}px, 100%)`, ...(hue ? ({ "--hc": hue } as CSSProperties) : {}) }}
         ref={box}
         onKeyDown={onKey}
         tabIndex={-1}
       >
-        <div className="pf-head" id={id}>{title}</div>
+        <div className="pf-head" id={id}>
+          {title}
+          {frame && (
+            <span className="pf-tools" data-popup-tools="">
+              <button type="button" className="pf-tool" aria-label={t("shell.popup.reset")} title={t("shell.popup.reset")} onClick={() => win.current?.reset()}>
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+              <button type="button" className="pf-tool" aria-pressed={frame.max} aria-label={t(frame.max ? "shell.popup.restore" : "shell.popup.max")} title={t(frame.max ? "shell.popup.restore" : "shell.popup.max")} onClick={() => win.current?.toggleMax()}>
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  {frame.max ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
+                </svg>
+              </button>
+            </span>
+          )}
+          {(cross ?? !!frame) && (
+            <button type="button" className="pf-x" aria-label={t("city.stage.close")} title={t("city.stage.close")} onClick={onClose}>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            </button>
+          )}
+        </div>
         {children}
       </div>
     </div>,

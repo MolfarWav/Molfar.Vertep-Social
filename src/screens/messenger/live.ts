@@ -10,6 +10,7 @@ import { useNav } from "@/shell/nav";
 import { ensureYou, useYou } from "@/screens/you/store";
 import {
   EMPTY_CHAT,
+  type AgreementAct,
   chatView,
   clock,
   contactFromEngine,
@@ -34,10 +35,20 @@ export interface LiveMessenger {
   saveNote: (id: string, text: string) => Promise<string>;
   /** A new conversation; `keepNote` folds what is not in the note yet into it first (a model call). `warn` = the note could not be updated. */
   startNew: (id: string, keepNote: boolean) => Promise<{ error: string; warn: boolean }>;
+  /** The mood of the chat ("" = none): one prompt line for the character. */
+  setVibe: (id: string, vibe: string) => Promise<string>;
+  /** The answer to an invitation of the character: "" when it was taken, else "failed" (it is over). */
+  /** The user's hand on an agreement: done, called off, deleted. */
+  setAgreement: (id: string, promise: string, act: AgreementAct) => Promise<string>;
+  answerInvite: (id: string, invite: string, answer: "yes" | "no") => Promise<string>;
   clearChat: (id: string) => Promise<string>;
   /** (#446) Pins or unpins a message: "" when it worked, "limit" at 20 pinned, else "failed". */
   pin: (id: string, messageId: string, pinned: boolean) => Promise<string>;
+  /** Ignores or removes a contact, or undoes it: "" when it worked, else "failed". Removing deletes the chats. */
+  setContact: (id: string, act: ContactAct) => Promise<string>;
 }
+
+export type ContactAct = "ignore" | "unignore" | "remove" | "restore";
 
 /**
  * `sel` is the selected contact (the first one when none is selected); `open` is whether its chat is shown
@@ -205,6 +216,9 @@ export function useLiveMessenger(sel: string, open: boolean): LiveMessenger {
     },
     [chatCall],
   );
+  const setVibe = useCallback(async (id: string, vibe: string) => ((await chatCall(id, "/messenger/vibe", { vibe })).ok ? "" : "failed"), [chatCall]);
+  const answerInvite = useCallback(async (id: string, invite: string, answer: "yes" | "no") => ((await chatCall(id, "/messenger/invite", { invite, answer })).ok ? "" : "failed"), [chatCall]);
+  const setAgreement = useCallback(async (id: string, promise: string, act: AgreementAct) => ((await chatCall(id, "/messenger/promise", { promise, act })).ok ? "" : "failed"), [chatCall]);
   const clearChat = useCallback(async (id: string) => ((await chatCall(id, "/messenger/clear", {})).ok ? "" : "failed"), [chatCall]);
   const pin = useCallback(
     async (id: string, messageId: string, pinned: boolean) => {
@@ -212,6 +226,24 @@ export function useLiveMessenger(sel: string, open: boolean): LiveMessenger {
       return ans.ok ? "" : /too many/.test(ans.error ?? "") ? "limit" : "failed";
     },
     [chatCall],
+  );
+
+  const setContact = useCallback(
+    async (id: string, act: ContactAct) => {
+      try {
+        await call("POST", "/messenger/contact", { id, act });
+        // a removed contact's chat is gone: the screen forgets what it loaded
+        if (act === "remove" && alive.current) setChats((c) => {
+          const { [id]: _gone, ...rest } = c;
+          return rest;
+        });
+        await loadContacts();
+        return "";
+      } catch {
+        return "failed";
+      }
+    },
+    [loadContacts],
   );
 
   const lang = currentLang();
@@ -225,7 +257,11 @@ export function useLiveMessenger(sel: string, open: boolean): LiveMessenger {
     retry,
     saveNote,
     startNew,
+    setVibe,
+    answerInvite,
+    setAgreement,
     clearChat,
     pin,
+    setContact,
   };
 }

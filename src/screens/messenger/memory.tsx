@@ -5,6 +5,8 @@ import { useState } from "react";
 import { useT } from "@/i18n/index";
 import { Dialog } from "@/screens/profiles/dialog";
 import { FactsPage } from "./facts";
+import { AgreementList } from "./agreements";
+import type { Agreement, AgreementAct } from "./real";
 
 const NOTE_MAX = 1500;
 type Step = "main" | "facts" | "new" | "clear";
@@ -18,6 +20,9 @@ export interface MemoryDialogProps {
   /** (#446) The messages the user pinned, newest first in the log order, and how to unpin one ("" when it worked). */
   pinned: { id: string; text: string; time: string }[];
   onUnpin: (messageId: string) => Promise<string>;
+  /** What the two agreed on, and the user's hand on one ("" when it worked). */
+  agreements: Agreement[];
+  onAgreement: (id: string, act: AgreementAct) => Promise<string>;
   /** How many facts the character remembers, and how many of them are pinned. */
   factCount: number;
   factPinned: number;
@@ -94,10 +99,11 @@ export function MemoryDialog(p: MemoryDialogProps) {
               </div>
               <button type="button" className="btn" disabled={!!busy} onClick={() => setStep("facts")}>{t("messenger.facts.open")}</button>
             </div>
+            <AgreementList items={p.agreements} name={p.name} onAct={p.onAgreement} />
             <div className="mem-pins">
               <div className="lb">{t("messenger.pinned.title")}</div>
               {p.pinned.length === 0 ? (
-                <div className="k">{t("messenger.pinned.none")}</div>
+                <div className="k">{t("messenger.pinned.none", { name: p.name })}</div>
               ) : (
                 <ul className="pins">
                   {p.pinned.map((x) => (

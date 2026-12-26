@@ -9,7 +9,7 @@ import "./emoji/font.css";
 import "./emoji/emoji.css";
 import { AppShell } from "@/shell/app-shell";
 import { applyTheme, followShell, initialTheme } from "@/lib/theme";
-import { currentLang, followShellLanguage } from "@/i18n/index";
+import { currentLang, followShellLanguage, loadStrings } from "@/i18n/index";
 import { reportTimeZone } from "@/lib/tz";
 
 applyTheme(initialTheme());
@@ -17,4 +17,5 @@ followShell();
 document.documentElement.lang = currentLang();
 followShellLanguage();
 reportTimeZone();
-createRoot(document.getElementById("app")!).render(<AppShell />);
+// a language in a file of its own arrives first, so the page does not start in English and change
+void loadStrings().then(() => createRoot(document.getElementById("app")!).render(<AppShell />));

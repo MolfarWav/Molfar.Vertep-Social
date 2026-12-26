@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { useT, currentLang, setLangPref, useLangPref, type LangPref } from "@/i18n/index";
+import { useT, currentLang, LANGS, LANGUAGES, pluralForm, setLangPref, useLangPref, type Lang, type LangPref } from "@/i18n/index";
 import { PREVIEW, type ModelChoice } from "@/lib/api";
 import { canOpenHome, openHome } from "@/lib/shell-home";
 import { MODEL_IDS, type SettingsMock } from "@/mock/settings";
@@ -8,7 +8,7 @@ import { ModelPick } from "./model-pick";
 import { modelOptions } from "./real";
 import { roleplayState } from "@/screens/profiles/import-api";
 import { BlockIcon, LOOK, type Glyph } from "./tone";
-import { reqForm, requestsPerDay, type SettingsError } from "./state";
+import { requestsPerDay, type SettingsError } from "./state";
 
 export type Patch = (p: Partial<SettingsMock>) => void;
 
@@ -32,7 +32,7 @@ const openGroups = new Set<string>();
 /** Phone: a group that opens and closes. The header holds the icon, the title and what the group is set to, in the
  *  tone of the block; closed by default, so the page is a short list of seven lines. */
 export function GroupFold({ id, title, glyph, summary, children }: { id: string; title: string; glyph: Glyph; summary?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(() => openGroups.has(id));
+  const [open, setOpen] = useState(() => openGroups.has(id) || (PREVIEW && new URLSearchParams(window.location.search).get("group") === id));
   const panel = useId();
   const toggle = () => {
     const next = !open;
@@ -65,7 +65,7 @@ export function GroupFold({ id, title, glyph, summary, children }: { id: string;
 export function Summary({ s, phone }: { s: SettingsMock; phone: boolean }) {
   const t = useT();
   const n = requestsPerDay(s);
-  const count = t("settings.summary.count", { n, req: t(`settings.req.${reqForm(n, currentLang())}`) });
+  const count = t("settings.summary.count", { n, req: t(`settings.req.${pluralForm(n, currentLang())}`) });
   if (phone) return <div className="k sum-line">{t("settings.summary.phone", { count, used: s.usedToday })}</div>;
   return (
     <div className="sum">
@@ -87,7 +87,7 @@ export function Notice({ error }: { error: SettingsError | null }) {
 }
 
 /**
- * The three model pickers. Each row is a title and a select; the phone stacks them.
+ * The five model pickers. Each row is a title and a select; the phone stacks them.
  * Preview lists the four mock ids; real mode lists the engine default and the models the user switched on.
  */
 export function ModelRows({ s, set, choices }: { s: SettingsMock; set: Patch; choices: ModelChoice[] }) {
@@ -96,7 +96,10 @@ export function ModelRows({ s, set, choices }: { s: SettingsMock; set: Patch; ch
   const rows = [
     { key: "messenger", title: t("settings.models.messenger") },
     { key: "forum", title: t("settings.models.forum") },
+    { key: "scene", title: t("settings.models.scene") },
     { key: "import", title: t("settings.models.import") },
+    { key: "lore", title: t("settings.models.lore") },
+    { key: "look", title: t("settings.models.look") },
   ] as const;
   return (
     <>
@@ -150,23 +153,22 @@ export function LanguageRows() {
   const { pref, lang } = useLangPref();
   const options: Opt<LangPref>[] = [
     { value: "auto", label: t("settings.language.auto") },
-    { value: "en", label: t("settings.language.en") },
-    { value: "uk", label: t("settings.language.uk") },
+    ...LANGS.map((l) => ({ value: l, label: LANGUAGES[l] })),
   ];
   return (
     <div className="blk">
       <div className="lbl lang-lbl" id="settings-language">
         {t("settings.section.language")}
       </div>
-      <Segmented labelledBy="settings-language" options={options} value={pref} onChange={setLangPref} />
-      <div className="k hint">{pref === "auto" ? t("settings.language.hint.auto", { lang: t(`settings.language.${lang}`) }) : t("settings.language.hint.fixed")}</div>
+      <Pick labelledBy="settings-language" options={options} value={pref} onChange={setLangPref} />
+      <div className="k hint">{pref === "auto" ? t("settings.language.hint.auto", { lang: LANGUAGES[lang] }) : t("settings.language.hint.fixed")}</div>
     </div>
   );
 }
 
 /** One line for the phone row that opens the language block. */
-export function languageHint(t: ReturnType<typeof useT>, pref: LangPref, lang: "en" | "uk"): string {
-  return pref === "auto" ? t("settings.language.phone.hint.auto", { lang: t(`settings.language.${lang}`) }) : t(`settings.language.${pref}`);
+export function languageHint(t: ReturnType<typeof useT>, pref: LangPref, lang: Lang): string {
+  return pref === "auto" ? t("settings.language.phone.hint.auto", { lang: LANGUAGES[lang] }) : LANGUAGES[pref];
 }
 
 /**

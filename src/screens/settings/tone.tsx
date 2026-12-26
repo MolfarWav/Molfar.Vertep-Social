@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 // The colour never names a block alone: the title and the icon always do. The CSS for the tones is in settings.css.
 
 export type Tone = "cyan" | "rose" | "emerald" | "amber" | "violet" | "teal" | "sky" | "orange";
-export type Glyph = "forum" | "messenger" | "life" | "community" | "members" | "pictures" | "models" | "notify" | "language" | "access" | "reset" | "other";
+export type Glyph = "forum" | "messenger" | "life" | "lore" | "community" | "members" | "pictures" | "models" | "notify" | "language" | "access" | "reset" | "presets" | "other";
 
 /** What each block looks like: its tone and icon, by the name the screens use. */
 export const LOOK: Record<Glyph, Tone> = {
   forum: "cyan",
   messenger: "rose",
   life: "emerald",
+  lore: "violet",
   community: "sky",
   members: "rose",
   pictures: "amber",
@@ -19,8 +20,12 @@ export const LOOK: Record<Glyph, Tone> = {
   language: "sky",
   access: "orange",
   reset: "rose",
+  presets: "amber",
   other: "violet",
 };
+
+/** The colour of a tone for the title strip of a dialog (the shared `Dialog` takes a CSS colour): the same hue as `[data-tone]` in settings.css. */
+export const TONE_HUE: Record<Tone, string> = { cyan: "#06b6d4", rose: "#f43f5e", emerald: "#10b981", amber: "#f59e0b", violet: "#8b5cf6", teal: "#14b8a6", sky: "#0ea5e9", orange: "#f97316" };
 
 const PATHS: Record<Glyph, ReactNode> = {
   // two overlapping speech bubbles
@@ -43,6 +48,13 @@ const PATHS: Record<Glyph, ReactNode> = {
       <path d="M12 21v-9" />
       <path d="M12 12c0-4-2.5-6.5-7-6.5 0 4 2.5 6.5 7 6.5z" />
       <path d="M12 14c0-3.5 2.2-6 7-6 0 3.8-2.6 6-7 6z" />
+    </>
+  ),
+  // an open book with a star
+  lore: (
+    <>
+      <path d="M5 5.5A1.5 1.5 0 016.5 4H19v13H6.5A1.5 1.5 0 005 18.5zM5 18.5A1.5 1.5 0 006.5 20H19v-3" />
+      <path d="M12.5 7.5l.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9.5 9.7l2.1-.3z" />
     </>
   ),
   // two people
@@ -101,6 +113,12 @@ const PATHS: Record<Glyph, ReactNode> = {
     <>
       <path d="M4 12a8 8 0 108-8 8 8 0 00-6 2.7" />
       <path d="M4 4v4h4" />
+    </>
+  ),
+  // a pen writing a line
+  presets: (
+    <>
+      <path d="M4 20l4-1 10-10-3-3L5 16zM14 6l3 3" />
     </>
   ),
   // sliders

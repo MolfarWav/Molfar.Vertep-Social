@@ -1,7 +1,7 @@
 // Clubs (issue #368): the calls to the `clubs` plugin. In the design preview (`?screen=`) the same calls answer from a small fake
 // (`src/mock/clubs.ts`), so the screen can be drawn and checked: `state=noclubs` has no clubs, `state=clubsoff` has the global switch off.
 import { PREVIEW, call } from "@/lib/api";
-import { MOCK_CLUBS, MOCK_CLUB_LOG } from "@/mock/clubs";
+import { MOCK_CLUBS, MOCK_CLUB_LOG, MOCK_ROOM_LOG } from "@/mock/clubs";
 import type { Club, ClubChat, ClubList, ClubPerson, Pickable } from "./clubs-model";
 
 const previewState = (): string => {
@@ -31,7 +31,7 @@ export async function loadClubChat(id: string): Promise<ClubChat | null> {
   if (PREVIEW) {
     const club = clubs().find((c) => c.id === id);
     if (!club) return null;
-    return { club, messages: id === "cl-1" ? MOCK_CLUB_LOG : [], multi: id === "cl-1", limited: previewState() === "limited", answersMax: 20, pending: false, failed: false };
+    return { club, messages: id === "cl-1" ? MOCK_CLUB_LOG : id === "cl-2" ? MOCK_ROOM_LOG : [], multi: id === "cl-1", limited: previewState() === "limited", answersMax: 20, pending: false, failed: false };
   }
   try {
     return await call<ClubChat>("GET", `/clubs/chat?id=${encodeURIComponent(id)}`);

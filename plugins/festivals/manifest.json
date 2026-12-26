@@ -1,0 +1,15 @@
+{
+  "name": "Social festivals and calendar",
+  "version": "0.1.0",
+  "description": "Now and then the town has an evening for everybody (docs/FESTIVALS.md): a fair, a concert, a birthday, or a party at the user's flat. Code picks the day and the place, decides who goes and with whom, and the city puts them there. The calendar shows what is ahead: these evenings, birthdays, the user's invitations and the meetings of the characters. No model call. Files live in the app's data folder (festivals.json).",
+  "origin": "local",
+  "permissions": [
+    "routes",
+    "fs",
+    "schedule"
+  ],
+  "schedule": {
+    "intervalMs": 60000
+  },
+  "priority": 49
+}

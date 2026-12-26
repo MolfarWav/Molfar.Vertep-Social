@@ -18,6 +18,29 @@ export function LifeMain({ s, set, phone = false }: { s: SettingsMock; set: Patc
       <Row title={t("settings.life.on")} hint={t(phone ? "settings.life.on.phone.hint" : "settings.life.on.hint")}>
         {(id) => <Switch labelledBy={id} checked={life.on} onChange={(on) => set({ life: { ...life, on } })} />}
       </Row>
+      <Row title={t("settings.life.growth")} hint={t("settings.life.growth.hint")}>
+        {(id) => <Switch labelledBy={id} checked={life.growth} onChange={(growth) => set({ life: { ...life, growth } })} />}
+      </Row>
+      <Row title={t("settings.life.goals")} hint={t("settings.life.goals.hint")}>
+        {(id) => <Switch labelledBy={id} checked={life.goals} onChange={(goals) => set({ life: { ...life, goals } })} />}
+      </Row>
+      <Row title={t("settings.life.meetings")} hint={t("settings.life.meetings.hint")}>
+        {(id) => <Switch labelledBy={id} checked={life.meetings} onChange={(meetings) => set({ life: { ...life, meetings } })} />}
+      </Row>
+      <Row title={t("settings.life.spirits")} hint={t("settings.life.spirits.hint")}>
+        {(id) => <Switch labelledBy={id} checked={life.spirits} onChange={(spirits) => set({ life: { ...life, spirits } })} />}
+      </Row>
+      <Row title={t("settings.life.tales")} hint={t("settings.life.tales.hint")}>
+        {(id) => <Switch labelledBy={id} checked={life.tales} onChange={(tales) => set({ life: { ...life, tales } })} />}
+      </Row>
+      <Row title={t("settings.life.festivals")} hint={t("settings.life.festivals.hint")}>
+        {(id) => <Switch labelledBy={id} checked={life.festivals} onChange={(festivals) => set({ life: { ...life, festivals } })} />}
+      </Row>
+      {life.festivals && (
+        <Row title={t("settings.life.festivalsTown")} hint={t("settings.life.festivalsTown.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.festivalsTown} onChange={(festivalsTown) => set({ life: { ...life, festivalsTown } })} />}
+        </Row>
+      )}
       <Row title={t("settings.life.world")} hint={phone ? undefined : t("settings.life.world.hint")}>
         {(id) => <Switch labelledBy={id} checked={life.world} onChange={(world) => set({ life: { ...life, world } })} />}
       </Row>

@@ -1,0 +1,9 @@
+{
+  "name": "Social presets",
+  "version": "0.1.0",
+  "description": "Character presets: the instruction layer around a prompt (who the model is, how to read what it knows, how to write in this place). Stock presets ship with the plugin; the user's own copies, the choice of the active preset per surface and the pickers' values live in the app's data folder (presets/). No model call: the surface plugins (the Messenger, the Forum and the Scenes) read the active preset and render it. A one-minute tick writes the stock files, so a surface finds them before anyone opens Settings.",
+  "origin": "local",
+  "permissions": ["routes", "fs", "schedule"],
+  "schedule": { "intervalMs": 60000 },
+  "priority": 28
+}

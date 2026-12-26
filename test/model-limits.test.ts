@@ -16,7 +16,7 @@ const BLOCK = /\/\/ The least output any model call asks for[\s\S]*?const roomy 
 
 describe("the output limit of Social's model calls", () => {
   it("finds the plugins that call a model", () => {
-    expect(plugins.map((p) => p.name).sort()).toEqual(["chatter", "clubs", "forum", "journal", "life", "messenger", "profiles", "stories"]);
+    expect(plugins.map((p) => p.name).sort()).toEqual(["chatter", "clubs", "forum", "goals", "growth", "journal", "life", "lore", "meetings", "messenger", "profiles", "scenes", "stories"]);
   });
   it("gives every call the floor", () => {
     for (const p of plugins) {
