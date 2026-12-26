@@ -1,6 +1,7 @@
 // "Sticker packs": add a pack by choosing several picture files, rename it, switch its kind, add or remove pictures, delete it.
 // One dialog (a bottom sheet on a phone). Everything is saved as it happens: there is no Save button to forget.
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Ask } from "@/components/Ask";
 import { useT } from "@/i18n/index";
 import { Dialog } from "@/screens/profiles/dialog";
 import { addItems, FILE_TYPES, itemNameOf, MAX_ITEMS, MAX_PACKS, newPack, withoutItem, withoutPack, withPack, type PackKind, type StickerPack } from "./model";
@@ -96,16 +97,12 @@ function PackCard({ pack, onChange, busy, run }: { pack: StickerPack; onChange: 
         {!ask && (
           <>
             <button type="button" className="btn" disabled={busy || pack.items.length >= MAX_ITEMS} onClick={() => file.current?.click()}>{t("stk.addMore")}</button>
-            <button type="button" className="btn" disabled={busy} onClick={() => setAsk(true)}>{t("stk.delete")}</button>
+            <button type="button" data-ask="" className="btn danger" disabled={busy} onClick={() => setAsk(true)}>{t("stk.delete")}</button>
           </>
         )}
       </div>
       {ask && (
-        <div className="stm-row" role="alert">
-          <span style={{ flex: 1 }}>{t("stk.deleteAsk", { name: pack.name, n: pack.items.length })}</span>
-          <button type="button" className="btn cta" disabled={busy} onClick={() => onChange(null)}>{t("stk.deleteYes")}</button>
-          <button type="button" className="btn" onClick={() => setAsk(false)}>{t("stk.deleteNo")}</button>
-        </div>
+        <Ask text={t("stk.deleteAsk", { name: pack.name, n: pack.items.length })} yes={t("stk.deleteYes")} busy={busy} onYes={() => onChange(null)} onNo={() => setAsk(false)} />
       )}
     </div>
   );

@@ -334,6 +334,8 @@ function PersonDetail({ target, person, busy, editNote, name, onEditNote, onSave
   feel: string;
 }) {
   const t = useT();
+  // the person the question is about: another one picked meanwhile starts without it
+  const [ask, setAsk] = useState("");
   if (!target) {
     return (
       <div className="rel-none">
@@ -408,7 +410,11 @@ function PersonDetail({ target, person, busy, editNote, name, onEditNote, onSave
             )}
           </>
         }
-        side={person ? <button type="button" className="btn danger" disabled={busy} aria-label={t("profiles.people.forgetOne", { name: target.name })} onClick={onForget}>{t("profiles.people.forget")}</button> : null}
+        side={!person ? null : ask === target.key ? (
+          <Ask text={t("profiles.people.forgetOneAsk", { name: target.name })} yes={t("profiles.people.forget")} busy={busy} onYes={onForget} onNo={() => setAsk("")} />
+        ) : (
+          <button type="button" data-ask="" className="btn danger" disabled={busy} aria-label={t("profiles.people.forgetOne", { name: target.name })} onClick={() => setAsk(target.key)}>{t("profiles.people.forget")}</button>
+        )}
       />
     </div>
   );

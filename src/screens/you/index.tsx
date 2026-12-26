@@ -10,6 +10,7 @@ import "../city/city.css";
 import "./you.css";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { Ask } from "@/components/Ask";
 import { useT } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
 import { useIsPhone } from "@/lib/use-phone";
@@ -244,7 +245,11 @@ export function You() {
             {error && <p className="you-err" role="alert">{t("you.failed", { message: error })}</p>}
             {saved && (
               <div>
-                <button type="button" className="btn you-del" disabled={busy} onClick={() => setDlg("delete")}>{t("you.delete")}</button>
+                {dlg === "delete" ? (
+                  <Ask text={`${t("you.delete.title", { name: saved.name })} ${t("you.delete.text")}`} yes={t("you.delete.confirm")} busy={busy} onYes={() => void remove()} onNo={() => setDlg(null)} />
+                ) : (
+                  <button type="button" data-ask="" className="btn you-del" disabled={busy} onClick={() => setDlg("delete")}>{t("you.delete")}</button>
+                )}
               </div>
             )}
           </section>
@@ -294,18 +299,6 @@ export function You() {
         />
       )}
       {dlg === "skills" && town && <SkillsDialog view={town} phone={phone} onClose={() => setDlg(null)} />}
-      {dlg === "delete" && saved && (
-        <Dialog title={t("you.delete.title", { name: saved.name })} width={520} sheet={phone} onClose={() => setDlg(null)}>
-          <div className="pf-body">
-            <p>{t("you.delete.text")}</p>
-          </div>
-          <div className="pf-foot">
-            <span className="grow" />
-            <button type="button" className="btn" onClick={() => setDlg(null)}>{t("profiles.delete.cancel")}</button>
-            <button type="button" className="btn cta" disabled={busy} onClick={remove}>{t("you.delete.confirm")}</button>
-          </div>
-        </Dialog>
-      )}
     </div>
   );
 }
