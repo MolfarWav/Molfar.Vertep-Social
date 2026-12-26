@@ -34,6 +34,13 @@ test("a button that deletes is never the loud one of its place", () => {
   expect(bad).toEqual([]);
 });
 
+test("a comment, an agreement and a logged event ask before they are gone", () => {
+  for (const f of ["src/screens/journal/index.tsx", "src/screens/messenger/agreements.tsx", "src/screens/lore/rules-dialog.tsx"]) {
+    expect(read(f)).not.toMatch(/onClick=\{[^\n]*(remove\(c\)|"delete"\)|removeHappened\()/);
+    expect(read(f)).toMatch(/<Ask [^\n]*(remove\(c\)|"delete"\)|removeHappened\()/);
+  }
+});
+
 test("the Ukrainian text says «ти»; «ви» is only for two people together", () => {
   const uk = dictionary.uk as Record<string, string>;
   const formal = Object.keys(uk).filter((k) => /(?<![\p{L}’'])(ви|вас|вам|вами|ваш\p{L}*)(?![\p{L}’'])/iu.test(uk[k]));

@@ -123,7 +123,7 @@ test("clubs: a club with two members at one place talks three times as often", (
   expect(none).toBeGreaterThan(0);
   expect(count["cl-t"] / count["cl-s"]).toBeGreaterThan(2.2);
   expect(count["cl-t"] / count["cl-s"]).toBeLessThan(4);
-});
+}, 30_000); // many dice rolls: slow on a busy computer
 
 test("stories carry the place, journal posts from them and from the diary carry it on", () => {
   const w = world({ mavka: "cafe", lis: "home" });

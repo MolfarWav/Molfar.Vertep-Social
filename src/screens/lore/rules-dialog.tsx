@@ -20,6 +20,8 @@ export function RulesDialog({ spots, characters, phone, onClose, onChanged }: { 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ask, setAsk] = useState(false);
+  /** The happened event the question is about. */
+  const [gone, setGone] = useState("");
   const [note, setNote] = useState("");
 
   const load = () =>
@@ -101,9 +103,13 @@ export function RulesDialog({ spots, characters, phone, onClose, onChanged }: { 
                           <b className="lo-name">{e.title}</b>
                           <span className="k">{when(e.at)}{e.manual ? " · " + t("lore.rules.manual") : ""}</span>
                         </span>
-                        <span className="lo-btns">
-                          <button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await removeHappened(e.id); await load(); onChanged(); })}>{t("lore.rules.recent.remove")}</button>
-                        </span>
+                        {gone === e.id ? (
+                          <Ask text={t("lore.rules.recent.removeAsk")} yes={t("lore.rules.recent.remove")} busy={busy} onYes={() => void run(async () => { await removeHappened(e.id); setGone(""); await load(); onChanged(); })} onNo={() => setGone("")} />
+                        ) : (
+                          <span className="lo-btns">
+                            <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setGone(e.id)}>{t("lore.rules.recent.remove")}</button>
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>

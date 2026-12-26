@@ -1,6 +1,7 @@
 // What the two promised, agreed on, or that is ahead in the user's life (docs/PROMISES.md): a quiet note under the message that closed the
 // conversation, and the list in the Memory dialog, where the user marks one done, calls it off or deletes it.
 import { useState } from "react";
+import { Ask } from "@/components/Ask";
 import { currentLang, useT } from "@/i18n/index";
 import { agreementWhen, type Agreement, type AgreementAct } from "./real";
 
@@ -41,6 +42,7 @@ export function AgreementList({ items, name, onAct }: { items: Agreement[]; name
   const words = useWords(name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [asking, setAsking] = useState("");
   const run = async (id: string, act: AgreementAct) => {
     setBusy(true);
     setError(!!(await onAct(id, act)));
@@ -64,8 +66,9 @@ export function AgreementList({ items, name, onAct }: { items: Agreement[]; name
                 <span className="agr-btns">
                   {x.state === "open" && <button type="button" className="btn" disabled={busy} onClick={() => void run(x.id, "kept")}>{t("messenger.agree.done")}</button>}
                   {x.state === "open" && <button type="button" className="btn" disabled={busy} onClick={() => void run(x.id, "off")}>{t("messenger.agree.off")}</button>}
-                  {x.state !== "open" && <button type="button" className="btn" disabled={busy} onClick={() => void run(x.id, "delete")}>{t("messenger.facts.delete")}</button>}
+                  {x.state !== "open" && asking !== x.id && <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsking(x.id)}>{t("messenger.facts.delete")}</button>}
                 </span>
+                {asking === x.id && <Ask text={t("messenger.agree.deleteAsk")} yes={t("messenger.facts.delete")} busy={busy} onYes={() => void run(x.id, "delete").then(() => setAsking(""))} onNo={() => setAsking("")} />}
               </li>
             );
           })}

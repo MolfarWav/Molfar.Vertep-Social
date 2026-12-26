@@ -203,7 +203,7 @@
 .s-settings .own-form { display: flex; flex-wrap: wrap; gap: 6px; }
 .s-settings .own-form .txt { flex: 1 1 150px; }
 .s-settings.is-phone .gf { min-height: 52px; }
-.s-settings.is-phone .own-x { min-width: 32px; min-height: 32px; }
+.s-settings.is-phone .own-x { min-width: 44px; min-height: 44px; }
 .s-settings.is-phone .ln.col > .k { padding: 0 12px 12px; }
 
 /* Start over (#366) */
