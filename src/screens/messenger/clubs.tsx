@@ -6,6 +6,7 @@
 //   ClubDialog    "New club" and "Edit club": a name, an interest and the member picker (a search box and ticks, never a native select).
 // Nothing here talks to the engine except through clubs-api.ts (which answers from a fake in the design preview).
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Ask } from "@/components/Ask";
 import { Avatar, themColor } from "@/components/Avatar";
 import { Flower } from "@/components/Flower";
 import { currentLang, useT } from "@/i18n/index";
@@ -548,13 +549,9 @@ export function ClubDialog({
         {error && <div className="k chatter-err" role="alert">{error}</div>}
       </div>
       <div className="pf-foot">
-        {club && !asking && <button type="button" className="btn danger" disabled={busy} onClick={() => setAsking(true)}>{t("messenger.clubs.delete")}</button>}
+        {club && !asking && <button type="button" data-ask="" className="btn danger" disabled={busy} onClick={() => setAsking(true)}>{t("messenger.clubs.delete")}</button>}
         {club && asking && (
-          <span className="clb-ask" role="alertdialog" aria-label={t("messenger.clubs.deleteAsk")}>
-            <span>{t("messenger.clubs.deleteAsk")}</span>
-            <button type="button" className="btn danger" disabled={busy} onClick={remove}>{t("messenger.clubs.deleteYes")}</button>
-            <button type="button" className="btn" onClick={() => setAsking(false)}>{t("messenger.clubs.keep")}</button>
-          </span>
+          <Ask text={t("messenger.clubs.deleteAsk")} yes={t("messenger.clubs.deleteYes")} busy={busy} onYes={remove} onNo={() => setAsking(false)} />
         )}
         <span className="grow" />
         <button type="button" className="btn" onClick={onClose}>{t("messenger.clubs.cancel")}</button>

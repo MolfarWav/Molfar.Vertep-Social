@@ -27,9 +27,12 @@ export function Dialog({ title, width = 620, sheet = false, memo, cross, hue, on
   const t = useT();
   const [frame, setFrame] = useState<{ max: boolean } | null>(null);
   const win = useRef<PopupWindow | null>(null);
+  // a window over another window has only its close button: it still moves and resizes by hand
+  const [over, setOver] = useState(false);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    setOver(document.querySelectorAll(".pf-layer").length > 1);
     const name = memo ?? (el.querySelector(".pf-head")?.textContent ?? "").trim().slice(0, 60);
     const w = attachPopupWindow(el, name, setFrame);
     win.current = w;
@@ -78,11 +81,11 @@ export function Dialog({ title, width = 620, sheet = false, memo, cross, hue, on
       >
         <div className="pf-head" id={id}>
           {title}
-          {frame && (
+          {frame && (!over || frame.max) && (
             <span className="pf-tools" data-popup-tools="">
-              <button type="button" className="pf-tool" aria-label={t("shell.popup.reset")} title={t("shell.popup.reset")} onClick={() => win.current?.reset()}>
+              {!over && <button type="button" className="pf-tool" aria-label={t("shell.popup.reset")} title={t("shell.popup.reset")} onClick={() => win.current?.reset()}>
                 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </button>
+              </button>}
               <button type="button" className="pf-tool" aria-pressed={frame.max} aria-label={t(frame.max ? "shell.popup.restore" : "shell.popup.max")} title={t(frame.max ? "shell.popup.restore" : "shell.popup.max")} onClick={() => win.current?.toggleMax()}>
                 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                   {frame.max ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}

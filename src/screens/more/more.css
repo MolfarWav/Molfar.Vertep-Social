@@ -1,7 +1,7 @@
 /* The More page (phone): what has no tab of its own, as picture tiles (the rail's items and its More menu). Every rule is under .s-more.
    The tones are the settings blocks' (one hue per kind of content). */
 .s-more { flex: 1; min-height: 0; overflow: auto; padding: 16px 14px 20px; display: flex; flex-direction: column; gap: 14px; }
-.s-more .mh { margin: 0; font: 400 20px/1.2 Kurale, Georgia, serif; }
+.s-more .mh { margin: 0; font: 400 var(--fs-5)/1.2 Kurale, Georgia, serif; }
 .s-more .mg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 560px; }
 .s-more [data-tone="violet"] { --tn: #8b5cf6; --tt: #c4b5fd; }
 .s-more [data-tone="amber"] { --tn: #f59e0b; --tt: #fcd34d; }
@@ -15,7 +15,7 @@
 [data-theme="light"] .s-more [data-tone="rose"] { --tt: #be185d; }
 .s-more .mt {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; height: 132px; padding: 12px;
-  font: inherit; color: var(--ink); cursor: pointer; overflow: hidden; border-radius: 22px;
+  font: inherit; color: var(--ink); cursor: pointer; overflow: hidden; border-radius: var(--r-3);
   border: 1px solid color-mix(in srgb, var(--tn) 34%, transparent);
   background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--tn) 30%, var(--panel)), var(--panel) 72%);
   box-shadow: 0 8px 22px color-mix(in srgb, var(--tn) 14%, transparent);
@@ -24,7 +24,7 @@
 .s-more .mt:active { transform: scale(0.98); }
 .s-more .mi { width: 56px; height: 56px; flex: none; margin: auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--tt); background: color-mix(in srgb, var(--tn) 22%, transparent); box-shadow: 0 0 24px color-mix(in srgb, var(--tn) 45%, transparent); overflow: hidden; }
 .s-more .mi svg { width: 28px; height: 28px; }
-.s-more .mt b { font: 400 18px/1.15 Kurale, Georgia, serif; }
+.s-more .mt b { font: 400 var(--fs-5)/1.15 Kurale, Georgia, serif; }
 .s-more .mt:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 768px) {
   .s-more { align-items: flex-start; padding: 24px; }

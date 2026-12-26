@@ -1,10 +1,10 @@
 /* The flat's picture card (apartment-card.tsx): the picture with the name on a dark foot, like a scene card made wide. */
-.apt-card { position: relative; display: block; width: 100%; flex: none; aspect-ratio: 16 / 9; min-height: 150px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.apt-card { position: relative; display: block; width: 100%; flex: none; aspect-ratio: 16 / 9; min-height: 150px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .apt-card:hover { border-color: var(--hue-city); }
 .apt-card:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
 .apt-pic { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .apt-pic.is-none { background: linear-gradient(160deg, color-mix(in srgb, var(--hue-city) 34%, var(--panel)), var(--panel)); }
 .apt-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--base) 94%, transparent), transparent 60%); }
 .apt-text { position: absolute; left: 14px; right: 14px; bottom: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.apt-text b { font: 400 22px/1.2 Kurale, Georgia, serif; overflow-wrap: anywhere; }
-.apt-text small { color: var(--muted); font-size: 12.5px; }
+.apt-text b { font: 400 var(--fs-6)/1.2 Kurale, Georgia, serif; overflow-wrap: anywhere; }
+.apt-text small { color: var(--muted); font-size: var(--fs-2); }

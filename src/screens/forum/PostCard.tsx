@@ -1,6 +1,7 @@
 // One post: author column with the avatar and facts on desktop, a header row
 // on phone. The quote, text and signature are the same on both.
 import { useState, type CSSProperties } from "react";
+import { Ask } from "@/components/Ask";
 import { themColor } from "@/components/Avatar";
 import { Flower } from "@/components/Flower";
 import { useT } from "@/i18n/index";
@@ -108,22 +109,14 @@ export function PostCard({
   const actions = !post.removed && (
     <>
       {asking && remove ? (
-        <div className="post-ask" role="alertdialog" aria-label={t(remove.topic ? "forum.topic.deleteAsk" : "forum.post.removeAsk")}>
-          <span>{t(remove.topic ? "forum.topic.deleteAsk" : "forum.post.removeAsk")}</span>
-          <span className="post-ask-btns">
-            <button type="button" className="btn sm danger" onClick={() => void confirm()} disabled={busy} aria-busy={busy}>
-              {t(remove.topic ? "forum.topic.deleteYes" : "forum.post.removeYes")}
-            </button>
-            <button type="button" className="btn sm" onClick={() => setAsking(false)} disabled={busy}>{t("forum.post.keep")}</button>
-          </span>
-        </div>
+        <Ask text={t(remove.topic ? "forum.topic.deleteAsk" : "forum.post.removeAsk")} yes={t(remove.topic ? "forum.topic.deleteYes" : "forum.post.removeYes")} busy={busy} onYes={() => void confirm()} onNo={() => setAsking(false)} />
       ) : (
         (!locked || remove) && (
           <div className="post-act">
             {!locked && <button type="button" className="btn sm" onClick={() => onQuote(post)}>{t("forum.topic.quote")}</button>}
             {!locked && <button type="button" className="btn sm" onClick={onReply}>{t("forum.topic.reply")}</button>}
             {remove && (
-              <button type="button" className="btn sm danger" onClick={() => setAsking(true)}>
+              <button type="button" data-ask="" className="btn sm danger" onClick={() => setAsking(true)}>
                 {t(remove.topic ? "forum.topic.delete" : "forum.post.remove")}
               </button>
             )}

@@ -4,50 +4,49 @@
 .s-journal h1 { margin: 0; }
 .s-journal .jr-head { display: flex; align-items: center; gap: 16px; width: 100%; max-width: 720px; margin: 0 auto; box-sizing: border-box; padding: 20px 24px 8px; flex: none; }
 .s-journal .jr-head > div:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.s-journal .jr-h { font: 26px/1.2 Kurale, Georgia, serif; }
-.s-journal .jr-title { margin: 0; font: 22px/1.2 Kurale, Georgia, serif; }
+.s-journal .jr-h { font: var(--fs-6)/1.2 Kurale, Georgia, serif; }
+.s-journal .jr-title { margin: 0; font: var(--fs-6)/1.2 Kurale, Georgia, serif; }
 .s-journal .jr-scroll { flex: 1; min-height: 0; overflow: auto; }
 .s-journal .jr-page { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 720px; margin: 0 auto; box-sizing: border-box; padding: 12px 24px 24px; }
 .s-journal.is-phone .jr-page { padding: 14px 16px 24px; }
 .s-journal .jr-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .s-journal .jr-filter { display: flex; gap: 8px; }
-.s-journal .jr-filter .chip { height: 36px; padding: 0 14px; font-size: 13px; }
+.s-journal .jr-filter .chip { height: 36px; padding: 0 14px; font-size: var(--fs-2); }
 .s-journal.is-phone .jr-filter .chip { height: 40px; }
 
-.s-journal .jr-form { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.s-journal .jr-form { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); }
 .s-journal .jr-area { min-height: 140px; resize: vertical; }
 .s-journal .jr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .s-journal.is-phone .jr-two { grid-template-columns: 1fr; }
 .s-journal .jr-btns { display: flex; flex-wrap: wrap; gap: 10px; }
-.s-journal .jr-err { color: var(--warn); font-size: 13px; }
+.s-journal .jr-err { color: var(--warn); font-size: var(--fs-2); }
 
-.s-journal .jr-post { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); min-width: 0; }
+.s-journal .jr-post { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); min-width: 0; }
 .s-journal .jr-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .s-journal .jr-who-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .s-journal .jr-who-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.s-journal .jr-pt { margin: 0; font: 18px/1.3 Kurale, Georgia, serif; overflow-wrap: anywhere; }
+.s-journal .jr-pt { margin: 0; font: var(--fs-5)/1.3 Kurale, Georgia, serif; overflow-wrap: anywhere; }
 .s-journal .jr-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
-.s-journal .jr-img { display: block; max-width: 100%; max-height: 420px; border-radius: 8px; border: 1px solid var(--line); object-fit: contain; align-self: flex-start; }
+.s-journal .jr-img { display: block; max-width: 100%; max-height: 420px; border-radius: var(--r-1); border: 1px solid var(--line); object-fit: contain; align-self: flex-start; }
 .s-journal .jr-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .s-journal .jr-tags .chip { height: 24px; }
 .s-journal .jr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .s-journal .jr-acts .btn { height: 36px; }
 .s-journal.is-phone .jr-acts .btn { height: 44px; min-width: 44px; }
-.s-journal .jr-follow { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: 600 13px Inter, "Inter Variable", system-ui, sans-serif; cursor: pointer; }
+.s-journal .jr-follow { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-full); background: transparent; color: var(--muted); font: 600 var(--fs-2) Inter, "Inter Variable", system-ui, sans-serif; cursor: pointer; }
 .s-journal .jr-follow:hover { color: var(--ink); }
-.s-journal .jr-follow.on { color: var(--ink); border-color: var(--cta); background: color-mix(in srgb, var(--cta) 14%, transparent); }
+.s-journal .jr-follow.on { border-color: var(--tn, var(--cta)); background: color-mix(in srgb, var(--tn, var(--cta)) 18%, transparent); color: var(--ink); }
 .s-journal .jr-follow:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
 .s-journal .jr-more { position: relative; margin-left: auto; }
 .s-journal .jr-dots { display: grid; place-items: center; min-width: 40px; padding: 0; }
-.s-journal .jr-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: flex; flex-direction: column; min-width: 190px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); box-shadow: 0 12px 30px rgb(0 0 0 / 0.4); }
-.s-journal .jr-menu button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--ink); font: 14px Inter, "Inter Variable", system-ui, sans-serif; text-align: left; cursor: pointer; }
+.s-journal .jr-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: flex; flex-direction: column; min-width: 190px; padding: 5px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--raised); box-shadow: 0 12px 30px rgb(0 0 0 / 0.4); }
+.s-journal .jr-menu button { min-height: 38px; padding: 0 12px; border: 0; border-radius: var(--r-1); background: none; color: var(--ink); font: var(--fs-3) Inter, "Inter Variable", system-ui, sans-serif; text-align: left; cursor: pointer; }
 .s-journal .jr-menu button:hover, .s-journal .jr-menu button:focus-visible { background: color-mix(in srgb, var(--ink) 9%, transparent); outline: none; }
 .s-journal .jr-menu .is-bad { color: var(--bad); }
 .s-journal.is-phone .jr-follow, .s-journal.is-phone .jr-menu button { min-height: 44px; }
-.s-journal .jr-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-.s-journal .jr-empty { display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; }
-.s-journal .jr-empty h2 { margin: 0; font: 700 16px/1.3 Inter, sans-serif; }
+.s-journal .jr-empty { display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px dashed var(--line); border-radius: var(--r-2); }
+.s-journal .jr-empty h2 { margin: 0; font: 700 var(--fs-4)/1.3 Inter, sans-serif; }
 .s-journal .jr-empty p { margin: 0; }
 
 .s-journal .jr-comments { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -57,11 +56,11 @@
 .s-journal .jr-chead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .s-journal .jr-ctext { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 .s-journal .jr-view { font-style: italic; }
-.s-journal .jr-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+.s-journal .jr-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--r-1); background: none; color: var(--muted); font-size: var(--fs-4); cursor: pointer; }
 .s-journal.is-phone .jr-x { width: 40px; height: 40px; }
 .s-journal .jr-x:hover { background: var(--raised); color: var(--ink); }
 .s-journal .jr-cform { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .s-journal .jr-carea { min-height: 64px; width: 100%; }
 .s-journal .jr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* (#453) new comments by characters on this post: a small filled mark inside the Comments button */
-.s-journal .jr-new { margin-left: 8px; padding: 1px 8px; border-radius: 9px; background: var(--accent); color: var(--onacc); font-size: 12px; font-weight: 700; }
+.s-journal .jr-new { margin-left: 8px; padding: 1px 8px; border-radius: var(--r-1); background: var(--accent); color: var(--onacc); font-size: var(--fs-1); font-weight: 700; }

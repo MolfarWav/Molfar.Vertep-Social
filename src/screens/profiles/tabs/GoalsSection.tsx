@@ -1,6 +1,7 @@
 // "What they are after" in the Life tab (docs/GOALS.md): the aim a character goes for on its own, its steps with the place and the time, how the
 // tries went, and the aims before it. The user may propose an aim, decide a step, reword one or put the aim aside. Saved at once.
 import { useEffect, useRef, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { currentLang, useT } from "@/i18n/index";
 import { Switch } from "../ui";
 import { decideStep, editStep, loadGoals, newGoal, pauseGoals, stopGoal, type GoalPlace, type GoalStep, type GoalsAnswer, type GoalsView } from "../goals-api";
@@ -169,15 +170,11 @@ export function GoalsSection({ profileId }: { profileId: string | null | undefin
           </div>
         </div>
       ) : open?.kind === "stop" ? (
-        <div className="life-actions" role="group" aria-label={t("profiles.goals.stopAsk")}>
-          <span className="k">{t("profiles.goals.stopAsk")}</span>
-          <button type="button" className="btn life-danger" disabled={busy} onClick={() => void run(() => stopGoal(profileId))}>{t("profiles.goals.stop")}</button>
-          <button type="button" className="btn" disabled={busy} onClick={() => setOpen(null)}>{t("profiles.life.keep")}</button>
-        </div>
+        <Ask text={t("profiles.goals.stopAsk")} yes={t("profiles.goals.stop")} busy={busy} onYes={() => void run(() => stopGoal(profileId))} onNo={() => setOpen(null)} />
       ) : (
         <div className="life-actions">
           <button type="button" className={g ? "btn" : "btn cta"} disabled={busy || !active} onClick={() => setOpen({ kind: "new", wish: "" })}>{t(g ? "profiles.goals.other" : "profiles.goals.new")}</button>
-          {g && <button type="button" className="btn" disabled={busy} onClick={() => setOpen({ kind: "stop" })}>{t("profiles.goals.stop")}</button>}
+          {g && <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setOpen({ kind: "stop" })}>{t("profiles.goals.stop")}</button>}
         </div>
       )}
       {(bad || view.failed) && <div className="k life-bad" role="alert">{bad || t("profiles.goals.failed", { message: view.failed })}</div>}

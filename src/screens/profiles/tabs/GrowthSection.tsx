@@ -1,6 +1,7 @@
 // "How they changed" in the Life tab (docs/GROWTH.md): what has begun to change, what has changed (the old wording struck out, the new one
 // under it), undo, and the user's own "replace the old with the new". Saved at once, like the diary.
 import { useEffect, useRef, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { currentLang, useT } from "@/i18n/index";
 import { Switch } from "../ui";
 import { GROWTH_PARTS, addChange, editChange, loadGrowth, pauseGrowth, piecesOf, removeChange, reviewNow, settleSeed, toggleChange, type GrowthAnswer, type GrowthPart, type GrowthView } from "../growth-api";
@@ -195,16 +196,12 @@ export function GrowthSection({ profileId }: { profileId: string | null | undefi
                 <From from={c.from} />
                 <div className="life-actions">
                   {open?.kind === "delete" && open.id === c.id ? (
-                    <>
-                      <span className="k">{t("profiles.growth.deleteAsk")}</span>
-                      <button type="button" className="btn life-danger" disabled={busy} onClick={() => void run(() => removeChange(profileId, c.id))}>{t("profiles.life.delete")}</button>
-                      <button type="button" className="btn" disabled={busy} onClick={() => setOpen(null)}>{t("profiles.life.keep")}</button>
-                    </>
+                    <Ask text={t("profiles.growth.deleteAsk")} yes={t("profiles.life.delete")} busy={busy} onYes={() => void run(() => removeChange(profileId, c.id))} onNo={() => setOpen(null)} />
                   ) : (
                     <>
                       <button type="button" className="btn" disabled={busy} onClick={() => void run(() => toggleChange(profileId, c.id, !c.on))}>{t(c.on ? "profiles.growth.undo" : "profiles.growth.redo")}</button>
                       {c.part && <button type="button" className="btn" disabled={busy} onClick={() => setOpen({ kind: "edit", id: c.id, next: c.new ?? "" })}>{t("profiles.life.edit")}</button>}
-                      <button type="button" className="btn" disabled={busy} onClick={() => setOpen({ kind: "delete", id: c.id })}>{t("profiles.life.delete")}</button>
+                      <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setOpen({ kind: "delete", id: c.id })}>{t("profiles.life.delete")}</button>
                     </>
                   )}
                 </div>

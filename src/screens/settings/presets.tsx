@@ -1,5 +1,6 @@
 import "./presets.css";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Ask } from "@/components/Ask";
 import { useT, currentLang, pluralForm } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
 import { Dialog } from "@/screens/profiles/dialog";
@@ -692,18 +693,12 @@ export function PresetWindow({ store, kind, startId, onClose }: { store: Store; 
                 <button type="button" className="pr-btn" title={t("settings.presets.reset.hint")} onClick={() => void store.run(() => resetPreset(p.id))}>
                   {t("settings.presets.reset")}
                 </button>
-                {editable && (
-                  <button
-                    type="button"
-                    className="pr-btn"
-                    onClick={() => {
-                      if (!ask) return setAsk(true);
-                      void store.run(() => removePreset(p.id));
-                    }}
-                  >
-                    {t(ask ? "settings.presets.delete.ask" : "settings.presets.delete")}
+                {editable && !ask && (
+                  <button type="button" data-ask="" className="pr-btn" onClick={() => setAsk(true)}>
+                    {t("settings.presets.delete")}
                   </button>
                 )}
+                {editable && ask && <Ask text={t("settings.presets.delete.ask")} yes={t("settings.presets.delete")} onYes={() => void store.run(() => removePreset(p.id))} onNo={() => setAsk(false)} />}
               </div>
             </div>
             <div className="pr-col">

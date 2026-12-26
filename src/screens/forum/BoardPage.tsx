@@ -1,6 +1,7 @@
 // A board's page: its topics, latest activity first (a new topic and a topic with a new reply rise to the top,
 // like on phpBB). A table on desktop, cards on phone.
 import { useState, type CSSProperties } from "react";
+import { Ask } from "@/components/Ask";
 import { useT } from "@/i18n/index";
 import { hueOf } from "@/mock/forum";
 import { Ava, bgOf, initial, MY_BG } from "./Ava";
@@ -62,15 +63,9 @@ function DeleteBoard({ name, topics, onDelete }: { name: string; topics: number;
   return (
     <div className="board-del">
       {asking ? (
-        <div className="post-ask" role="alertdialog" aria-label={t("forum.board.deleteAsk", { name, n: topics })}>
-          <span>{t("forum.board.deleteAsk", { name, n: topics })}</span>
-          <span className="post-ask-btns">
-            <button type="button" className="btn sm danger" onClick={() => void run()} disabled={busy} aria-busy={busy}>{t("forum.board.deleteYes")}</button>
-            <button type="button" className="btn sm" onClick={() => setAsking(false)} disabled={busy}>{t("forum.post.keep")}</button>
-          </span>
-        </div>
+        <Ask text={t("forum.board.deleteAsk", { name, n: topics })} yes={t("forum.board.deleteYes")} busy={busy} onYes={() => void run()} onNo={() => setAsking(false)} />
       ) : (
-        <button type="button" className="btn sm danger" onClick={() => setAsking(true)}>{t("forum.board.delete")}</button>
+        <button type="button" data-ask="" className="btn sm danger" onClick={() => setAsking(true)}>{t("forum.board.delete")}</button>
       )}
       {error && <div className="form-err" role="alert">{t("forum.board.deleteFailed", { error })}</div>}
     </div>

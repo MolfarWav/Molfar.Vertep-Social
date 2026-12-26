@@ -5,6 +5,7 @@
 import "../profiles/profiles.css";
 import "./journal.css";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { Avatar } from "@/components/Avatar";
 import { Seg } from "../profiles/ui";
 import { useLangPref, useT } from "@/i18n/index";
@@ -209,7 +210,7 @@ function PostMenu({ items }: { items: { label: string; bad?: boolean; run: () =>
   }, [open]);
   return (
     <div className="jr-more" ref={box} onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); } }}>
-      <button type="button" className="btn jr-dots" aria-haspopup="menu" aria-expanded={open} aria-label={t("journal.actions")} title={t("journal.actions")} onClick={() => setOpen(!open)}>
+      <button data-ask="" type="button" className="btn jr-dots" aria-haspopup="menu" aria-expanded={open} aria-label={t("journal.actions")} title={t("journal.actions")} onClick={() => setOpen(!open)}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="18.5" cy="12" r="1.8" /></svg>
       </button>
       {open && (
@@ -294,11 +295,7 @@ function Post({ p, name, when, whenOf, onChanged, onRemoved, onFollow }: { p: Jo
       )}
       {problem && <div className="jr-err" role="alert">{problem}</div>}
       {asking ? (
-        <div className="jr-ask" role="alertdialog" aria-label={t("journal.removeAsk")}>
-          <span>{p.mine ? t("journal.removeAsk") : t("journal.removeAsk.char", { name })}</span>
-          <button type="button" className="btn danger" onClick={() => void remove()}>{t("journal.removeYes")}</button>
-          <button type="button" className="btn" onClick={() => setAsking(false)}>{t("journal.keep")}</button>
-        </div>
+        <Ask text={p.mine ? t("journal.removeAsk") : t("journal.removeAsk.char", { name })} yes={t("journal.removeYes")} onYes={() => void remove()} onNo={() => setAsking(false)} />
       ) : (
         <div className="jr-acts">
           <button type="button" className="btn" aria-expanded={talk} onClick={() => setTalk(!talk)}>

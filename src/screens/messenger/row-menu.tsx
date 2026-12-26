@@ -2,6 +2,7 @@
 // The menu is fixed to the screen at the button, so the list's own scroll never clips it. An item that cannot be undone
 // asks first, inside the menu. Escape, a press outside or choosing an item closes it.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Ask } from "@/components/Ask";
 import { useT } from "@/i18n/index";
 
 export interface MenuItem {
@@ -78,23 +79,16 @@ export function RowMenu({ label, items, phone, onOpen }: { label: string; items:
   let body: ReactNode = null;
   if (at) {
     body = asking?.ask ? (
-      <div className="rm-ask" role="alertdialog" aria-label={asking.ask.text}>
-        <p>{asking.ask.text}</p>
-        <div className="rm-ask-btns">
-          <button
-            type="button"
-            className="btn danger"
-            onClick={() => {
-              const it = asking;
-              close(false);
-              it.run();
-            }}
-          >
-            {asking.ask.confirm}
-          </button>
-          <button type="button" className="btn" onClick={() => setAsking(null)}>{t("messenger.menu.keep")}</button>
-        </div>
-      </div>
+      <Ask
+        text={asking.ask.text}
+        yes={asking.ask.confirm}
+        onYes={() => {
+          const it = asking;
+          close(false);
+          it.run();
+        }}
+        onNo={() => setAsking(null)}
+      />
     ) : (
       items.map((it) => (
         <button key={it.key} type="button" role="menuitem" className={`rm-item${it.danger ? " danger" : ""}`} onClick={() => choose(it)}>

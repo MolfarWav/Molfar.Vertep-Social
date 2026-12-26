@@ -200,3 +200,13 @@ The owner took four as a start; each grows somewhere and opens something of its 
 | Talking (`talk`) | scenes played to the end | better chances in Crossings; reply choices in scenes | Crossings only |
 
 Later: knowledge (library), fitness (park), art (music for coins). Neither the wallet nor the skills reach a model prompt today.
+
+## One look (2026-12-26)
+The last seven findings of the interface audit, one sweep through every screen.
+
+- **Picked** is tonal everywhere, in the colour of its section. Red in the Vertep theme stays for the brand and for what is new.
+- **Cost** is told in replies, because a player knows what a reply costs and does not know what a request is. Tokens stay only in the preset editor, where people count them.
+- **The question before a loss** stays in the place of its button instead of a window: windows over windows was a finding of its own. Focus starts on "Keep".
+- **Windows like Vertep's stay** (move, resize, snap). Only a window over another window lost the size buttons.
+- **The scale** is 12 13 14 16 20 24 28 and corners 4 8 12 20. 13 px is one more step than the audit asked: it is the main size of the app, and 14 would wrap many rows.
+- The guide still says "ви" in Ukrainian, like the engine's guide beside it in the same reader; the names it quotes follow the app.

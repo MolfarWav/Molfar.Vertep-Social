@@ -1,4 +1,4 @@
-<!-- source: b54811797d56 -->
+<!-- source: 6d7f4e08a1fc -->
 # Social: Lore
 
 Lore, dünyanın yapıldığı şeydir: kasaba, kuralları ve hizipleri ve her karakterin özel hayatı. Onu kısa kayıtlar olarak yazarsın. Bir sahne oynadığında veya Mesajlaşma'da yazdığında, model yere ve söylenenlere uyan kayıtları okur, böylece kafe her seferinde aynı kafedir. Onu rayın altındaki "Daha fazla" ile, sonra "Lore" ile aç (telefonda: "Daha fazla" üzerindeki "Lore" kutusu).
@@ -10,7 +10,7 @@ Lore, olanların günlüğü değildir. Karakterlerin sohbetlerde söyledikleri,
 - **Dünya** tek bir kitaptır, bir sahnedeki herkesçe paylaşılır: kasaba, yasaları, bir lonca, üç bahar önceki bir sel.
 - **Karakter** her karakter için kendi kitabıdır. Onu yalnızca o karakter bilir. Birkaç karakterli bir sahnede her birine yalnızca kendi kitabı okunur ve istem bunu söyler; başka bir karakterin kayıtları asla onun adı altına konmaz. Karakteri sekmenin en üstünden seç.
 
-Her sekme kaç kayıt tuttuğunu gösterir. Bir tane yazmak için "Yeni kayıt"a bas (başlık çubuğunda; telefonda sayfada). Her kayıt, türünün renginde bir şeridi, anahtarları çip olarak ve metni olan bir karttır (uzun olanlar katlanır: "Daha fazla"). Karttaki düğmeler: **Düzenle** (iletişim kutusu), **Kapat** (tutulur ama kimse okumaz; açmak için tekrar bas), **İstemde her zaman** ("Her zaman" anahtarı gibi sabitler) ve **Sil** (önce sorar). Bir arama kutusu başlıklarda, metinlerde ve anahtar sözcüklerde arar; listenin üstündeki haplar türe göre filtreler ve her türün kaç kaydı olduğunu gösterir.
+Her sekme kaç kayıt tuttuğunu gösterir. Bir tane yazmak için "Yeni kayıt"a bas (başlık çubuğunda; telefonda sayfada). Her kayıt, türünün renginde bir şeridi, anahtarları çip olarak ve metni olan bir karttır (uzun olanlar katlanır: "Daha fazla"). Karttaki düğmeler: **Düzenle** (iletişim kutusu), **Kapat** (tutulur ama kimse okumaz; açmak için tekrar bas), **Her zaman hatırla** ("Her zaman" anahtarı gibi sabitler) ve **Sil** (önce sorar). Bir arama kutusu başlıklarda, metinlerde ve anahtar sözcüklerde arar; listenin üstündeki haplar türe göre filtreler ve her türün kaç kaydı olduğunu gösterir.
 
 ## Bir kayıt
 

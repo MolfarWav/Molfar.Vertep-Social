@@ -8,6 +8,8 @@ On a desktop the City stays under everything and the other places open as window
 - `src/shell/window.tsx`, `src/lib/popup-window.ts`: `adjustWindow`, windows and dialogs.
 - `src/shell/phone-apps.ts`, `src/shell/phone-popup.tsx`: `PHONE_BAR`, the Phone and its apps.
 - `src/screens/profiles/dialog.tsx`: `Dialog`, shared by all screens.
+- `src/components/Ask.tsx`: `Ask`, the one question before a loss; `data-ask` on its opener.
+- `src/styles/tokens.css`: colours, the scale of text (`--fs-*`) and corners (`--r-*`); `test/look.test.ts` holds the look.
 - `src/lib/back-layers.ts`, `src/lib/route-history.ts`: `createBackLayers`, `useBackLayer`, what Back closes on a phone.
 - `src/screens/profiles/leave-ask.tsx`: `useLeaveAsk`, the question before typed text is lost.
 - `src/lib/broken-pictures.ts`: `useBrokenPictures`, a letter in place of a face that did not load.

@@ -2,6 +2,7 @@
 // Read them, add your own, correct one, pin it (never replaced by the model), mark it private, delete it; facts over the ceiling
 // wait in the archive and can come back. Shown as a step of MemoryDialog, so it is a bottom sheet on a phone.
 import { useCallback, useEffect, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { useT } from "@/i18n/index";
 import { FACT_KINDS, FACT_MAX, changeFacts, filterFacts, loadFacts, type Fact, type FactFilter, type FactKind, type FactOp, type Ledger } from "./facts-api";
 
@@ -99,11 +100,7 @@ export function FactsPage(p: { id: string; name: string; onBack: () => void; onC
           <p className="fact-text">{f.text}</p>
         )}
         {!isEditing && asking === f.id ? (
-          <div className="fact-btns" role="group" aria-label={t("messenger.facts.deleteAsk")}>
-            <span className="k">{t("messenger.facts.deleteAsk")}</span>
-            <button type="button" className="btn danger" disabled={busy} onClick={() => void run({ op: "delete", factId: f.id }).then(() => setAsking(""))}>{t("messenger.facts.deleteYes")}</button>
-            <button type="button" className="btn" disabled={busy} onClick={() => setAsking("")}>{t("messenger.memory.cancel")}</button>
-          </div>
+          <Ask text={t("messenger.facts.deleteAsk")} yes={t("messenger.facts.deleteYes")} busy={busy} onYes={() => void run({ op: "delete", factId: f.id }).then(() => setAsking(""))} onNo={() => setAsking("")} />
         ) : (
           !isEditing && (
             <div className="fact-btns">
@@ -116,7 +113,7 @@ export function FactsPage(p: { id: string; name: string; onBack: () => void; onC
                   <button type="button" className="btn" disabled={busy} onClick={() => setEditing({ id: f.id, text: f.text })}>{t("messenger.facts.edit")}</button>
                 </>
               )}
-              <button type="button" className="btn" disabled={busy} onClick={() => setAsking(f.id)}>{t("messenger.facts.delete")}</button>
+              <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsking(f.id)}>{t("messenger.facts.delete")}</button>
             </div>
           )
         )}
@@ -177,14 +174,10 @@ export function FactsPage(p: { id: string; name: string; onBack: () => void; onC
                     </div>
                     <p className="fact-text">{f.text}</p>
                     {asking === key ? (
-                      <div className="fact-btns" role="group" aria-label={t("messenger.facts.learned.deleteAsk")}>
-                        <span className="k">{t("messenger.facts.learned.deleteAsk")}</span>
-                        <button type="button" className="btn danger" disabled={busy} onClick={() => void run({ op: "forget", src: f.src, factId: f.id }).then(() => setAsking(""))}>{t("messenger.facts.deleteYes")}</button>
-                        <button type="button" className="btn" disabled={busy} onClick={() => setAsking("")}>{t("messenger.memory.cancel")}</button>
-                      </div>
+                      <Ask text={t("messenger.facts.learned.deleteAsk")} yes={t("messenger.facts.deleteYes")} busy={busy} onYes={() => void run({ op: "forget", src: f.src, factId: f.id }).then(() => setAsking(""))} onNo={() => setAsking("")} />
                     ) : (
                       <div className="fact-btns">
-                        <button type="button" className="btn" disabled={busy} onClick={() => setAsking(key)}>{t("messenger.facts.delete")}</button>
+                        <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsking(key)}>{t("messenger.facts.delete")}</button>
                       </div>
                     )}
                   </li>

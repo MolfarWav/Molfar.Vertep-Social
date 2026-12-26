@@ -1,6 +1,7 @@
 // "Життя" (Life): whether the profile keeps a diary and follows the outside world (two switches in the draft, saved with the
 // Save bar) and the diary itself (entries, mood, plan). Diary changes are saved at once: the tab says so. Issue #311.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { useT, currentLang } from "@/i18n/index";
 import { ApiError } from "@/lib/api";
 import { Switch } from "../ui";
@@ -229,15 +230,11 @@ export function LifeTab({ form, set, profileId, source }: TabProps) {
                       </div>
                       <p className="life-text">{e.text}</p>
                       {ask?.kind === "delete" && ask.id === e.id ? (
-                        <div className="life-actions" role="group" aria-label={t("profiles.life.deleteAsk")}>
-                          <span className="k">{t("profiles.life.deleteAsk")}</span>
-                          <button type="button" className="btn life-danger" disabled={busy} onClick={() => run(() => deleteEntry(profileId!, e.id))}>{t("profiles.life.delete")}</button>
-                          <button type="button" className="btn" disabled={busy} onClick={() => setAsk(null)}>{t("profiles.life.keep")}</button>
-                        </div>
+                        <Ask text={t("profiles.life.deleteAsk")} yes={t("profiles.life.delete")} busy={busy} onYes={() => run(() => deleteEntry(profileId!, e.id))} onNo={() => setAsk(null)} />
                       ) : (
                         <div className="life-actions">
                           <button type="button" className="btn" disabled={busy} onClick={() => setAsk({ kind: "edit", id: e.id, text: e.text })}>{t("profiles.life.edit")}</button>
-                          <button type="button" className="btn" disabled={busy} onClick={() => setAsk({ kind: "delete", id: e.id })}>{t("profiles.life.delete")}</button>
+                          <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsk({ kind: "delete", id: e.id })}>{t("profiles.life.delete")}</button>
                         </div>
                       )}
                     </>
@@ -249,13 +246,9 @@ export function LifeTab({ form, set, profileId, source }: TabProps) {
             {entries.length > 0 && (
               <div className="life-actions">
                 {ask?.kind === "forget" ? (
-                  <>
-                    <span className="k">{t("profiles.life.forgetAsk")}</span>
-                    <button type="button" className="btn life-danger" disabled={busy} onClick={() => run(() => forgetDiary(profileId!))}>{t("profiles.life.forget")}</button>
-                    <button type="button" className="btn" disabled={busy} onClick={() => setAsk(null)}>{t("profiles.life.keep")}</button>
-                  </>
+                  <Ask text={t("profiles.life.forgetAsk")} yes={t("profiles.life.forget")} busy={busy} onYes={() => run(() => forgetDiary(profileId!))} onNo={() => setAsk(null)} />
                 ) : (
-                  <button type="button" className="btn" disabled={busy} onClick={() => setAsk({ kind: "forget" })}>{t("profiles.life.forget")}</button>
+                  <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsk({ kind: "forget" })}>{t("profiles.life.forget")}</button>
                 )}
               </div>
             )}
