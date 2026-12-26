@@ -70,7 +70,7 @@ A tab with the first picture of the pack appears in the row. Tap a sticker to se
 
 ## Mood of a chat
 
-In the header of a one-to-one chat there is a small list for the **mood** of the conversation: Any, Calm, Playful, Romantic, Explicit (18+), Work and Tense. It is kept per chat and goes to the character as one line, so it knows how to write. **Romantic** and **Explicit** are open only for a character with the **Adult (18 or older)** switch on in their profile (see [[profiles]]); for others they are dimmed. Clubs and rooms have no mood. The same moods are used for scenes in the City (see [[city]]).
+In the header of a one-to-one chat there is a small list for the **mood** of the conversation ("Mood: any" until you pick one): Any, Calm, Playful, Romantic, Explicit (18+), Work and Tense. It is kept per chat and goes to the character as one line, so it knows how to write. **Romantic** and **Explicit** are open only for a character with the **Adult (18 or older)** switch on in their profile (see [[profiles]]); for others they are dimmed and say so. Clubs and rooms have no mood. The same moods are used for scenes in the City (see [[city]]).
 
 ## A chat as a scene
 

@@ -86,7 +86,7 @@ Social reads Roleplay cards only when you import or update a profile, and a Role
 
 ## Start over
 
-The last card on the page (on a phone, the row "Start over" under "Other") clears what Social has kept, so you can begin again. Tick the parts and press "Clear…": a second step names what will go and says it cannot be undone, and only "Delete for good" does it. "Keep" goes back. When it is done, Social reloads itself.
+The last card on the page (on a phone, the row "Start over" under "Other") clears what Social has kept, so you can begin again. Tick the parts and press "Clear…": a second step names what will go and says it cannot be undone, and only "Delete for good" does it. "Keep" goes back. When it is done, Social reloads itself. "Restore the stock town" in the same place clears nothing else: your own places and quarters go and the stock ones come back.
 
 - **Forum.** Every topic and post, the boards (the forum is left with none; add boards again on the forum page), the events and the day's counters.
 - **Chats.** The messenger conversations with their notes, the characters' talks with each other, the clubs and the log of first messages.

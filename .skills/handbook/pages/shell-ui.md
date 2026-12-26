@@ -8,6 +8,10 @@ On a desktop the City stays under everything and the other places open as window
 - `src/shell/window.tsx`, `src/lib/popup-window.ts`: `adjustWindow`, windows and dialogs.
 - `src/shell/phone-apps.ts`, `src/shell/phone-popup.tsx`: `PHONE_BAR`, the Phone and its apps.
 - `src/screens/profiles/dialog.tsx`: `Dialog`, shared by all screens.
+- `src/lib/back-layers.ts`, `src/lib/route-history.ts`: `createBackLayers`, `useBackLayer`, what Back closes on a phone.
+- `src/screens/profiles/leave-ask.tsx`: `useLeaveAsk`, the question before typed text is lost.
+- `src/lib/broken-pictures.ts`: `useBrokenPictures`, a letter in place of a face that did not load.
+- `src/lib/use-coins.ts`: `useCoins`, an amount with its word ("1 coin", "5 coins").
 - `src/screens/settings/desktop.tsx`, `src/screens/settings/phone.tsx`, `src/screens/settings/tone.tsx`: `LOOK`, `BlockIcon`, tiles and groups.
 - `src/i18n/index.ts`: `resolveLang`, `langFromLocale`, `translate`, `loadStrings`, `followShellLanguage`.
 - `src/i18n/languages.ts`: `LANGUAGES`, `LOADERS`, `pluralForm`.
@@ -20,6 +24,9 @@ On a desktop the City stays under everything and the other places open as window
 - Every CSS rule is scoped under the screen's `.s-<name>`; a `Dialog` carries its own scope class.
 - An action is a button, not an underlined link. A phone target is at least 44 px.
 - A screen's main buttons go into the title bar through `WinActions`.
+- On a phone everything that lies on top keeps one history entry through `useBackLayer`; the shared `Dialog` does it itself. A new full-screen layer has to register, or Back leaves the app.
+- A window with a text box closes through `useLeaveAsk`.
+- A dimmed action says why in visible text, not only in a tooltip.
 - A new string goes into the screen's `strings.ts` in English and Ukrainian. The other twelve languages are JSON files; a missing string shows English.
 
 ## If you change X, also touch Y
