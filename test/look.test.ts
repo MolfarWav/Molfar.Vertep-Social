@@ -28,6 +28,12 @@ test("a question before a loss is the shared one", () => {
   expect(own.sort()).toEqual(["src/components/Ask.tsx", "src/screens/city/place-scene.tsx"]);
 });
 
+test("a button that deletes is never the loud one of its place", () => {
+  const files = [...new Glob("src/**/*.tsx").scanSync(".")].map((f) => f.replaceAll("\\", "/"));
+  const bad = files.flatMap((f) => [...read(f).matchAll(/className="btn cta[^"]*"[^\n]*?>\{t\("([^"]+)"/g)].map((m) => m[1]).filter((k) => /(delete|remove|forget|erase)/i.test(k)));
+  expect(bad).toEqual([]);
+});
+
 test("the Ukrainian text says «ти»; «ви» is only for two people together", () => {
   const uk = dictionary.uk as Record<string, string>;
   const formal = Object.keys(uk).filter((k) => /(?<![\p{L}’'])(ви|вас|вам|вами|ваш\p{L}*)(?![\p{L}’'])/iu.test(uk[k]));

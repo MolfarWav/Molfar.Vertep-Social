@@ -5,6 +5,9 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+- Fixed: deleting a character, a persona or a pack of stickers uses the red button too; it was in the colour of "Save".
+- Fixed: "Forget" beside one person a character has met asks first. It could not be undone.
+
 ## 0.25.1 (2026-12-26)
 
 One look for the whole app. Nothing to migrate.

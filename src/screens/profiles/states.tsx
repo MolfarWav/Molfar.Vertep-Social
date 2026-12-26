@@ -71,8 +71,8 @@ export function DeleteDialog({ name, onCancel, onConfirm }: { name: string; onCa
       </div>
       <div className="pf-foot">
         <span className="grow" />
-        <button type="button" className="btn" onClick={onCancel}>{t("profiles.delete.cancel")}</button>
-        <button type="button" className="btn cta" onClick={onConfirm}>{t("profiles.delete.confirm")}</button>
+        <button type="button" className="btn" onClick={onCancel}>{t("shell.keep")}</button>
+        <button type="button" className="btn ask-yes" onClick={onConfirm}>{t("profiles.delete.confirm")}</button>
       </div>
     </Dialog>
   );
