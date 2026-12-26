@@ -9,6 +9,7 @@
     "llm",
     "schedule"
   ],
+  "routes": ["/meetings"],
   "schedule": {
     "intervalMs": 60000
   },

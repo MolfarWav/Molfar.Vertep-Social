@@ -11,6 +11,14 @@ const plugins = readdirSync(root).filter((id) => JSON.parse(readFileSync(path.jo
 const OWNS: Record<string, string[]> = { profiles: ["profiles", "you", "settings"] };
 const ownsOf = (id: string): string[] => OWNS[id] ?? [id];
 
+// The engine (1.31.0 and later) runs a plugin only for the paths its manifest names, so a path left out there is a 404.
+test("every manifest names the paths its plugin owns", () => {
+  for (const id of plugins) {
+    const { routes } = JSON.parse(readFileSync(path.join(root, id, "manifest.json"), "utf8"));
+    expect(routes, id).toEqual(ownsOf(id).map((p) => `/${p}`));
+  }
+});
+
 for (const id of plugins) {
   test(`${id} leaves the paths of the other plugins alone`, async () => {
     const plugin = await import(path.join(root, id, "plugin.js"));

@@ -22,4 +22,4 @@ markers, and a test keeps the copies identical. `map` lists the holders of each 
 - Never edit a `preset-*` block by hand: the sources are in `scripts/presets/`.
 - The sandbox has no Unicode property escapes in regular expressions: write letter ranges.
 - Some single functions are pinned copies without markers (`artOf`, `relationLine`, `activePersonaId`): a failing test names them.
-- `handleRoute` returns null for a path that is not its own; the engine asks the plugins one after another.
+- `handleRoute` returns null for a path that is not its own; the engine asks the plugins one after another. Its `manifest.json` names the same paths in `routes`, and the engine (1.31.0 and later) runs it only for those (`test/plugin-routes.test.ts`).

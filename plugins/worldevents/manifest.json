@@ -4,6 +4,7 @@
   "description": "World events: the user writes rules (an event, how likely it is on a day, in which hours, where, who sees it); a tick rolls them once a day and writes what happened to a log that the Lore plugin reads as events of the world book. No model call. Files live in the app's data folder (worldevents/).",
   "origin": "local",
   "permissions": ["routes", "fs", "schedule"],
+  "routes": ["/worldevents"],
   "schedule": {
     "intervalMs": 300000
   },

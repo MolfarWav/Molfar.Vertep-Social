@@ -4,5 +4,6 @@
   "description": "Crossings: one card a day of a character you may click with (friends, hobbies, dating). You answer interested or not mine; the character's side is by rules from what it already feels toward your persona, no model call. Dating shows adult characters only and follows the tone chosen in Settings.",
   "origin": "local",
   "permissions": ["routes", "fs"],
+  "routes": ["/crossings"],
   "priority": 28
 }

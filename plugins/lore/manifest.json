@@ -4,6 +4,7 @@
   "description": "Lore: the authored world (the town, its rules, its factions) and each character's own life, as short entries. The user writes them; the scenes and the Messenger read the ones that fit the place and the last lines, as background facts. Models may only propose: scenes and chats file proposals, and when an event is over this plugin asks the model for one line of what happened; the user accepts or rejects each in the Lore window. Entries live in the app's data folder (lore/entries.json).",
   "origin": "local",
   "permissions": ["routes", "fs", "llm", "schedule"],
+  "routes": ["/lore"],
   "schedule": {
     "intervalMs": 60000
   },

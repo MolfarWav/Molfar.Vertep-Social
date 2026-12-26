@@ -7,8 +7,11 @@ Updates dialog install it from this repository.
 
 ## 0.24.0 (2026-12-26)
 
-The City release. Ten new plugins (crossings, festivals, goals, growth, lore, meetings, presets, scenes, tales, worldevents): after an
-update Molfar Vertep asks you to approve them. Nothing to migrate.
+The City release. Ten new plugins (crossings, festivals, goals, growth, lore, meetings, presets, scenes, tales, worldevents); an
+update from this repository gives them their permissions by itself. Nothing to migrate.
+
+Twice as many plugins make every request slower on an engine older than 1.31.0, which asks each plugin in turn. From 1.31.0 on it asks only the
+one a request belongs to: update the engine first.
 
 Before you update: the new default preset, Soul, sends about four times more input tokens than before in chats and on the forum
 (measured on a real model). Settings > Presets switches each of them back to Classic, which is the old prompt word for word. Growth, aims

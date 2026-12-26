@@ -4,5 +4,6 @@
   "description": "Profiles: the profile store (one file per profile in the app's data folder), the new-profile interview and \"Fill empty\" on a model, and the app settings. Reads a Roleplay card only when you import or update a profile, and Roleplay's off-screen news for the profiles set to hear it, only after you allowed it.",
   "origin": "local",
   "permissions": ["routes", "fs", "llm", "peer"],
+  "routes": ["/profiles", "/you", "/settings"],
   "priority": 30
 }
