@@ -484,7 +484,12 @@
 .s-city.is-phone .pd-cols, .s-city .qd.is-narrow .pd-cols { grid-template-columns: 1fr; }
 @media (max-width: 760px) { .s-city .pd-cols { grid-template-columns: 1fr; } }
 /* the way in stays in sight while the rest of the place scrolls under it */
-.s-city .pd-go { position: sticky; bottom: -16px; z-index: 3; display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 14px 0 16px; background: linear-gradient(0deg, var(--panel) 84%, transparent); }
+.s-city .pd-go { position: sticky; bottom: -16px; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; padding: 12px 0 16px; background: var(--panel); border-top: 1px solid var(--line); }
+.s-city .pd-go > * { flex: 1 0 100%; }
+.s-city .pd-go > .pd-btn { flex: 1 1 130px; }
+.s-city .pd-go > .pd-watch { flex: 0 1 auto; }
+.s-city .pd-go > .k { order: 1; }
+.s-city .pd-go > .jr-err { order: 2; }
 .s-city.ct-dlg-body.is-phone .pd-go { bottom: 0; padding-bottom: 12px; }
 .s-city .pd-btn { min-height: 48px; font-size: 16px; font-weight: 600; }
 .s-city .pd-go .k { text-align: center; }
