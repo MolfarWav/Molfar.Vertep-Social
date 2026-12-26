@@ -5,6 +5,8 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.25.0 (2026-12-26)
+
 Six screens redrawn. Nothing to migrate.
 
 - Changed: **the map of the City.** One quiet bar: the map, the clock, the calendar, your coins and who is out. The tools are under "Edit the map". On the first visit a hint shows where to press.
@@ -14,6 +16,7 @@ Six screens redrawn. Nothing to migrate.
 - Changed: **Settings** stand in four groups, in the same order on a computer and on a phone.
 - Changed: **long blocks of the settings** (Messenger, Community, Between members, Life, Lore) are coloured parts with one line under each switch. The rest is behind the "i", and the number a day stands beside its switch.
 - Added: on a phone, the quiet hours of the Messenger can be set too.
+- Fixed: in a narrow window the buttons of the forum's title bar ran under the buttons of the window.
 
 ## 0.24.2 (2026-12-26)
 
