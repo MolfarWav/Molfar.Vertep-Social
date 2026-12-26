@@ -1,7 +1,7 @@
 <!-- source: fbd47a1301fa -->
 # Social : Rencontres
 
-Rencontres est une façon douce de rencontrer tes personnages : une carte par jour, pas de balayage sans fin. Ouvre-la depuis la « Messagerie » dans la barre à gauche (l'app Rencontres) (sur téléphone : « Messagerie » dans les onglets en bas).
+Rencontres est une façon douce de rencontrer tes personnages : une carte par jour, pas de balayage sans fin. Ouvre-la depuis le « Téléphone » dans la barre à gauche (l'app Rencontres) (sur téléphone : « Messagerie » dans les onglets en bas).
 
 ## La carte
 
