@@ -1,6 +1,7 @@
 // The entry dialog of the Lore window: title, kind, the text (what is true), always on, keywords, where it applies, active, private.
 // Saving goes through the lore plugin; the plugin cleans every field again, so the limits here only help the writer.
 import { useState } from "react";
+import { Ask } from "@/components/Ask";
 import { useT } from "@/i18n/index";
 import { Dialog } from "../profiles/dialog";
 import { useLeaveAsk } from "../profiles/leave-ask";
@@ -219,17 +220,13 @@ export function EntryDialog({ entry, suggestion, book, bookName, settings, spots
         <div className="lo-form-foot">
         {err && <div className="lo-err" role="alert">{err}</div>}
         <div className="lo-btns">
-          {editing && !ask && <button type="button" className="btn" disabled={busy} onClick={() => setAsk(true)}>{t("lore.form.remove")}</button>}
+          {editing && !ask && <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsk(true)}>{t("lore.form.remove")}</button>}
           <span className="grow" />
           <button type="button" className="btn" disabled={busy} onClick={onClose}>{t("lore.form.cancel")}</button>
           <button type="submit" className="btn cta" disabled={busy}>{t(suggestion ? "lore.inbox.accept" : "lore.form.save")}</button>
         </div>
         {ask && entry && (
-          <div className="lo-ask" role="alertdialog" aria-label={t("lore.form.remove.ask")}>
-            <span>{t("lore.form.remove.ask")}</span>
-            <button type="button" className="btn danger" disabled={busy} onClick={() => void run(async () => { await removeEntry(entry.id); onDone(); })}>{t("lore.form.remove.yes")}</button>
-            <button type="button" className="btn" onClick={() => setAsk(false)}>{t("lore.form.keep")}</button>
-          </div>
+          <Ask text={t("lore.form.remove.ask")} yes={t("lore.form.remove.yes")} busy={busy} onYes={() => void run(async () => { await removeEntry(entry.id); onDone(); })} onNo={() => setAsk(false)} />
         )}
         </div>
       </form>

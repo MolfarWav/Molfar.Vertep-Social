@@ -1,4 +1,4 @@
-<!-- source: b54811797d56 -->
+<!-- source: 6d7f4e08a1fc -->
 # Social: Lore
 
 Lore è ciò di cui è fatto il tuo mondo: la città, le sue regole e fazioni, e la vita privata di ogni personaggio. Lo scrivi come voci brevi. Quando giochi una scena o scrivi nel Messenger, al modello vengono dette le voci che si adattano al luogo e a ciò che viene detto, così il bar è lo stesso bar ogni volta. Aprilo con "Altro" in fondo alla barra, poi "Lore" (sul telefono: il riquadro "Lore" su "Altro").
@@ -10,7 +10,7 @@ Lore non è un registro di ciò che è successo. Ciò che i personaggi hanno det
 - **Mondo** è un libro solo, condiviso da tutti in una scena: la città, le sue leggi, una gilda, un'alluvione tre primavere fa.
 - **Personaggio** è un libro a sé per ogni personaggio. Solo quel personaggio lo conosce. In una scena con più personaggi a ciascuno viene detto solo il suo libro, e il prompt lo dice; le voci di un altro personaggio non vengono mai messe sotto il suo nome. Scegli il personaggio in cima alla scheda.
 
-Ogni scheda mostra quante voci contiene. Premi "Nuova voce" (nella barra del titolo; sul telefono, nella pagina) per scriverne una. Ogni voce è una scheda con una striscia del colore del suo tipo, le sue parole chiave come chip e il suo testo (quelli lunghi si piegano: "Altro"). I pulsanti su una scheda: **Modifica** (la finestra), **Disattiva** (resta, ma nessuno la legge; premi di nuovo per attivarla), **Sempre nel prompt** (la fissa come l'interruttore "Sempre") e **Elimina** (chiede prima). Un campo di ricerca cerca nei titoli, nei testi e nelle parole chiave; le pillole sopra la lista filtrano per tipo e mostrano quante voci ha ogni tipo.
+Ogni scheda mostra quante voci contiene. Premi "Nuova voce" (nella barra del titolo; sul telefono, nella pagina) per scriverne una. Ogni voce è una scheda con una striscia del colore del suo tipo, le sue parole chiave come chip e il suo testo (quelli lunghi si piegano: "Altro"). I pulsanti su una scheda: **Modifica** (la finestra), **Disattiva** (resta, ma nessuno la legge; premi di nuovo per attivarla), **Ricorda sempre** (la fissa come l'interruttore "Sempre") e **Elimina** (chiede prima). Un campo di ricerca cerca nei titoli, nei testi e nelle parole chiave; le pillole sopra la lista filtrano per tipo e mostrano quante voci ha ogni tipo.
 
 ## Una voce
 

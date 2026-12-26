@@ -1,6 +1,7 @@
 // The calendar of the town (docs/FESTIVALS.md) on the page: a chip on the City map, the dialog (two weeks of days, what stands in them, the form for an
 // evening of your own, what has been) and what a place shows when an evening is held there. The rules are the `festivals` plugin's.
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { Ask } from "@/components/Ask";
 import { Avatar } from "@/components/Avatar";
 import { currentLang, useT } from "@/i18n/index";
 import { Dialog } from "../profiles/dialog";
@@ -159,11 +160,7 @@ export function CalendarDialog({ view, phone, placeOf, start, onView, onGo, onCl
         <Guests x={x} />
         {x.said.map((s, i) => <p key={i} className="fe-said">{s}</p>)}
         {x.state !== "held" && (drop === x.id ? (
-          <div className="fe-btns" role="group" aria-label={t("city.fest.dropSure")}>
-            <span>{t("city.fest.dropSure")}</span>
-            <button type="button" className="btn cta" disabled={busy} onClick={() => void run(() => cancelEvening(x.id))}>{t("city.fest.dropYes")}</button>
-            <button type="button" className="btn" disabled={busy} onClick={() => setDrop("")}>{t("city.fest.dropNo")}</button>
-          </div>
+          <Ask text={t("city.fest.dropSure")} yes={t("city.fest.dropYes")} busy={busy} onYes={() => void run(() => cancelEvening(x.id))} onNo={() => setDrop("")} />
         ) : (
           <div className="fe-btns">
             <button type="button" className={`btn${x.state === "on" ? " cta" : ""}`} onClick={() => onGo(x.place.id)}>{t(x.state === "on" ? "city.fest.go" : "city.fest.place")}</button>

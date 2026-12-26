@@ -3,6 +3,7 @@
 // ChatterEntry: a row under the contacts that opens a dialog where the user lets two characters talk and reads what they wrote.
 // Both draw nothing when there is nothing to show (no stories; the feature switched off in Settings > Community).
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { Avatar } from "@/components/Avatar";
 import { currentLang, useT } from "@/i18n/index";
 import { usePlaceName } from "@/screens/city/place-name";
@@ -172,13 +173,9 @@ function StoryViewer({ who, start, phone, onClose }: { who: Who; start: number; 
           <button type="button" className="btn" disabled={i >= list.length - 1} onClick={() => setI(i + 1)} aria-label={t("messenger.stories.next")}>›</button>
           <span className="story-gap" />
           {asking ? (
-            <span className="story-ask" role="alertdialog" aria-label={t("messenger.stories.removeAsk")}>
-              <span>{t("messenger.stories.removeAsk")}</span>
-              <button type="button" className="btn danger" onClick={() => void remove()}>{t("messenger.stories.removeYes")}</button>
-              <button type="button" className="btn" onClick={() => setAsking(false)}>{t("messenger.stories.keep")}</button>
-            </span>
+            <Ask text={t("messenger.stories.removeAsk")} yes={t("messenger.stories.removeYes")} onYes={() => void remove()} onNo={() => setAsking(false)} />
           ) : (
-            <button type="button" className="btn danger" onClick={() => setAsking(true)}>{t("messenger.stories.remove")}</button>
+            <button type="button" data-ask="" className="btn danger" onClick={() => setAsking(true)}>{t("messenger.stories.remove")}</button>
           )}
         </div>
         {error && <div className="k story-err" role="alert">{error}</div>}
@@ -301,11 +298,7 @@ function ChatterDialog({ contacts, pairs, max, phone, onChanged, onClose }: { co
               </div>
               <p className="k chatter-last">{p.last ? `${nameOf(p, p.last.by)}: ${p.last.text}` : t("messenger.chatter.noLines")}</p>
               {asking === p.key ? (
-                <div className="chatter-act" role="alertdialog" aria-label={t("messenger.chatter.removeAsk")}>
-                  <span>{t("messenger.chatter.removeAsk")}</span>
-                  <button type="button" className="btn danger" disabled={busy} onClick={() => void run(() => removePair(p.key)).then(() => setAsking(""))}>{t("messenger.chatter.removeYes")}</button>
-                  <button type="button" className="btn" onClick={() => setAsking("")}>{t("messenger.chatter.keep")}</button>
-                </div>
+                <Ask text={t("messenger.chatter.removeAsk")} yes={t("messenger.chatter.removeYes")} busy={busy} onYes={() => void run(() => removePair(p.key)).then(() => setAsking(""))} onNo={() => setAsking("")} />
               ) : (
                 <div className="chatter-act">
                   <label className="chatter-sw">
@@ -313,7 +306,7 @@ function ChatterDialog({ contacts, pairs, max, phone, onChanged, onClose }: { co
                     <span>{t(p.on ? "messenger.chatter.on" : "messenger.chatter.off")}</span>
                   </label>
                   <button type="button" className="btn" disabled={p.count === 0} onClick={() => setReading(p)}>{t("messenger.chatter.read", { n: p.count })}</button>
-                  <button type="button" className="btn danger" onClick={() => setAsking(p.key)}>{t("messenger.chatter.remove")}</button>
+                  <button type="button" data-ask="" className="btn danger" onClick={() => setAsking(p.key)}>{t("messenger.chatter.remove")}</button>
                 </div>
               )}
             </li>

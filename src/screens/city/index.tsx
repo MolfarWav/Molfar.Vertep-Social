@@ -10,6 +10,7 @@ import "./city.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Dialog } from "../profiles/dialog";
 import { PictureDialog } from "../profiles/picture-dialog";
+import { Ask } from "@/components/Ask";
 import { Avatar } from "@/components/Avatar";
 import { currentLang, useT } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
@@ -176,15 +177,11 @@ function Detail({ p, apt, own, fest, onCalendar, tale, onTale, onStory, name, te
         {err && <span className="jr-err" role="alert">{err}</span>}
       </div>
       {asking ? (
-        <div className="ct-ask" role="alertdialog" aria-label={t("city.place.removeAsk")}>
-          <span>{t("city.place.removeAsk")}</span>
-          <button type="button" className="btn danger" onClick={() => void drop()}>{t("city.form.remove.yes")}</button>
-          <button type="button" className="btn" onClick={() => setAsking(false)}>{t("city.form.keep")}</button>
-        </div>
+        <Ask text={t("city.place.removeAsk")} yes={t("city.form.remove.yes")} onYes={() => void drop()} onNo={() => setAsking(false)} />
       ) : (
         <div className="ct-btns pd-sub">
           <button type="button" className="btn" onClick={onEdit}>{t("city.place.edit")}</button>
-          {!p.mine && <button type="button" className="btn" onClick={() => setAsking(true)}>{t("city.place.remove")}</button>}
+          {!p.mine && <button type="button" data-ask="" className="btn" onClick={() => setAsking(true)}>{t("city.place.remove")}</button>}
         </div>
       )}
     </div>

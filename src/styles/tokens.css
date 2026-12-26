@@ -4,6 +4,23 @@
  * the approved boards use (see AGENTS.md): Vertep (default), Dark and Light
  * follow the shell's built-in schemes. `data-theme` is set on <html> by
  * src/lib/theme.ts. */
+/* One scale of sizes for the whole app (test/look.test.ts): text 12 13 14 16 20 24 28, corners 4 8 12 20 and full.
+ * Fields are 13-14, a window's title 16, a heading 20-24. Larger figures (a clock, a big letter) are art and keep their own size. */
+:root {
+  --fs-1: 12px;
+  --fs-2: 13px;
+  --fs-3: 14px;
+  --fs-4: 16px;
+  --fs-5: 20px;
+  --fs-6: 24px;
+  --fs-7: 28px;
+  --r-0: 4px;
+  --r-1: 8px;
+  --r-2: 12px;
+  --r-3: 20px;
+  --r-full: 999px;
+}
+
 :root,
 [data-theme="vertep"] {
   color-scheme: dark;

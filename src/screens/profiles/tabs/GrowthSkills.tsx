@@ -1,6 +1,7 @@
 // "Skills" in "How they changed" (docs/GROWTH.md): what the character has learned by doing it. The level follows the practice; the user can set
 // it, rename a skill, add one or take one away. Saved at once.
 import { useState } from "react";
+import { Ask } from "@/components/Ask";
 import { currentLang, useT } from "@/i18n/index";
 import { SKILLS_MAX, SKILL_LEVELS, addSkill, editSkill, removeSkill, type GrowthAnswer, type GrowthSkill } from "../growth-api";
 import { From } from "./GrowthFrom";
@@ -65,15 +66,11 @@ export function GrowthSkills({ profileId, skills, busy, run }: { profileId: stri
                   <From from={s.from} />
                   <div className="life-actions">
                     {asking === s.id ? (
-                      <>
-                        <span className="k">{t("profiles.growth.skillRemoveAsk")}</span>
-                        <button type="button" className="btn life-danger" disabled={busy} onClick={() => void run(() => removeSkill(profileId, s.id)).then(() => setAsking(""))}>{t("profiles.life.delete")}</button>
-                        <button type="button" className="btn" disabled={busy} onClick={() => setAsking("")}>{t("profiles.life.keep")}</button>
-                      </>
+                      <Ask text={t("profiles.growth.skillRemoveAsk")} yes={t("profiles.life.delete")} busy={busy} onYes={() => void run(() => removeSkill(profileId, s.id)).then(() => setAsking(""))} onNo={() => setAsking("")} />
                     ) : (
                       <>
                         <button type="button" className="btn" disabled={busy} onClick={() => setForm({ id: s.id, name: s.name, level: s.level })}>{t("profiles.life.edit")}</button>
-                        <button type="button" className="btn" disabled={busy} onClick={() => setAsking(s.id)}>{t("profiles.life.delete")}</button>
+                        <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsking(s.id)}>{t("profiles.life.delete")}</button>
                       </>
                     )}
                   </div>

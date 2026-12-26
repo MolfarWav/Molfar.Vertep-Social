@@ -2,6 +2,7 @@
 // and a second step names what goes and that it cannot be undone. Profiles carry their chats and diaries with them, so those two
 // are ticked and locked while profiles is ticked. After it Social reloads, so no screen shows what is gone.
 import { useEffect, useRef, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { useT } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
 import { resetTown } from "@/screens/city/api";
@@ -88,23 +89,12 @@ export function ResetRows() {
         </div>
       ) : step === "pick" ? (
         <div className="reset-actions">
-          <button type="button" className="btn reset-danger" disabled={going.length === 0} onClick={() => setStep("ask")}>
+          <button type="button" data-ask="" className="btn danger" disabled={going.length === 0} onClick={() => setStep("ask")}>
             {t("settings.reset.clear")}
           </button>
         </div>
       ) : (
-        <div className="reset-ask" role="alert">
-          <span>{t("settings.reset.ask", { parts: names })}</span>
-          {problem && <span className="reset-problem">{t("settings.reset.failed", { message: problem })}</span>}
-          <div className="reset-actions">
-            <button type="button" className="btn reset-danger" disabled={step === "busy"} onClick={() => void run()}>
-              {t(step === "busy" ? "settings.reset.busy" : "settings.reset.go")}
-            </button>
-            <button type="button" className="btn" disabled={step === "busy"} onClick={() => setStep("pick")}>
-              {t("settings.reset.keep")}
-            </button>
-          </div>
-        </div>
+        <Ask text={t("settings.reset.ask", { parts: names })} yes={t(step === "busy" ? "settings.reset.busy" : "settings.reset.go")} busy={step === "busy"} problem={problem && t("settings.reset.failed", { message: problem })} onYes={() => void run()} onNo={() => setStep("pick")} />
       )}
       <TownReset />
     </div>
@@ -134,18 +124,11 @@ function TownReset() {
       {(step === "pick" || step === "done") && <span className="k">{t(step === "done" ? "settings.reset.town.done" : "settings.reset.town.hint")}</span>}
       {step === "pick" && (
         <div className="reset-actions">
-          <button type="button" className="btn reset-danger" onClick={() => setStep("ask")}>{t("city.restore")}</button>
+          <button type="button" data-ask="" className="btn danger" onClick={() => setStep("ask")}>{t("city.restore")}</button>
         </div>
       )}
       {(step === "ask" || step === "busy") && (
-        <div className="reset-ask" role="alert">
-          <span>{t("city.restore.ask")}</span>
-          {problem && <span className="reset-problem">{t("settings.reset.failed", { message: problem })}</span>}
-          <div className="reset-actions">
-            <button type="button" className="btn reset-danger" disabled={step === "busy"} onClick={() => void run()}>{t("city.restore.yes")}</button>
-            <button type="button" className="btn" disabled={step === "busy"} onClick={() => setStep("pick")}>{t("settings.reset.keep")}</button>
-          </div>
-        </div>
+        <Ask text={t("city.restore.ask")} yes={t("city.restore.yes")} busy={step === "busy"} problem={problem && t("settings.reset.failed", { message: problem })} onYes={() => void run()} onNo={() => setStep("pick")} />
       )}
     </section>
   );

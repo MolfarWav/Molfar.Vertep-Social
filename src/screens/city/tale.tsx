@@ -1,6 +1,7 @@
 // Town stories (docs/STORIES.md) on the page: a card in the corner of the City map, the story's dialog (what the town says, the traces, the
 // question, the ending, the earlier stories) and what a place shows when a trace lies there. The rules are the `tales` plugin's.
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { Ask } from "@/components/Ask";
 import { Avatar } from "@/components/Avatar";
 import { currentLang, useT } from "@/i18n/index";
 import { Dialog } from "../profiles/dialog";
@@ -236,14 +237,10 @@ export function TaleDialog({ view, phone, placeOf, onView, onGo, onClose }: Tale
           {past ? (
             <button type="button" className="btn" onClick={() => setOpen("")}>{t(view.now ? "city.tale.back" : "city.tale.list")}</button>
           ) : tale && asking ? (
-            <span className="ct-ask" role="alertdialog" aria-label={t("city.tale.drop.ask")}>
-              <span>{t("city.tale.drop.ask")}</span>
-              <button type="button" className="btn danger" disabled={busy} onClick={() => void run(() => dropTale(tale.id), () => setAsking(false))}>{t("city.tale.drop.yes")}</button>
-              <button type="button" className="btn" disabled={busy} onClick={() => setAsking(false)}>{t("city.form.keep")}</button>
-            </span>
+            <Ask text={t("city.tale.drop.ask")} yes={t("city.tale.drop.yes")} busy={busy} onYes={() => void run(() => dropTale(tale.id), () => setAsking(false))} onNo={() => setAsking(false)} />
           ) : tale ? (
             <>
-              <button type="button" className="btn" disabled={busy} onClick={() => setAsking(true)}>{t("city.tale.drop")}</button>
+              <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsking(true)}>{t("city.tale.drop")}</button>
               {tale.left === 0 && <button type="button" className="btn cta" disabled={busy || option === null || tell === null} onClick={() => void run(() => answerTale(tale.id, option ?? 0, tell ?? ""), (v) => { setOpen(v.past[0]?.id ?? ""); setOption(null); setTell(null); })}>{t("city.tale.answer")}</button>}
             </>
           ) : null}

@@ -173,7 +173,7 @@ export function MemoryDialog(p: MemoryDialogProps) {
           </div>
           <div className="pf-foot stack">
             <span className="grow" />
-            <button type="button" className="btn cta" disabled={!!busy} onClick={() => void clearAll()}>{t("messenger.memory.clear.go")}</button>
+            <button type="button" className="btn ask-yes" disabled={!!busy} onClick={() => void clearAll()}>{t("messenger.memory.clear.go")}</button>
             <button type="button" className="btn cancel" disabled={!!busy} onClick={() => { setStep("main"); setError(""); }}>{t("messenger.memory.cancel")}</button>
           </div>
         </>

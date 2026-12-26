@@ -1,4 +1,4 @@
-<!-- source: b54811797d56 -->
+<!-- source: 6d7f4e08a1fc -->
 # Social: Lore
 
 Lore es aquello de lo que está hecho tu mundo: el pueblo, sus reglas y facciones, y la vida privada de cada personaje. Lo escribes como entradas cortas. Cuando juegas una escena o escribes en el Messenger, al modelo se le dicen las entradas que encajan con el lugar y con lo que se está diciendo, así que la cafetería es la misma cafetería cada vez. Ábrelo con "Más" al pie de la barra lateral, luego "Lore" (en un teléfono: el mosaico "Lore" en "Más").
@@ -10,7 +10,7 @@ Lore no es un registro de lo que pasó. Lo que los personajes dijeron en los cha
 - **Mundo** es un solo libro, compartido por todos en una escena: el pueblo, sus leyes, un gremio, una inundación hace tres primaveras.
 - **Personaje** es un libro propio para cada personaje. Solo ese personaje lo conoce. En una escena con varios personajes a cada uno se le dice solo su propio libro, y el prompt lo dice; las entradas de otro personaje nunca se ponen bajo su nombre. Elige el personaje en la parte superior de la pestaña.
 
-Cada pestaña muestra cuántas entradas tiene. Pulsa "Entrada nueva" (en la barra de título; en un teléfono, en la página) para escribir una. Cada entrada es una tarjeta con una franja del color de su tipo, sus claves como chips y su texto (los largos se pliegan: "Más"). Los botones de una tarjeta: **Editar** (el diálogo), **Desactivar** (se queda, pero nadie la lee; pulsa otra vez para activarla), **Siempre en el prompt** (la fija como el interruptor "Siempre") y **Eliminar** (pregunta primero). Un cuadro de búsqueda mira en los títulos, los textos y las palabras clave; las píldoras encima de la lista filtran por tipo y muestran cuántas entradas tiene cada tipo.
+Cada pestaña muestra cuántas entradas tiene. Pulsa "Entrada nueva" (en la barra de título; en un teléfono, en la página) para escribir una. Cada entrada es una tarjeta con una franja del color de su tipo, sus claves como chips y su texto (los largos se pliegan: "Más"). Los botones de una tarjeta: **Editar** (el diálogo), **Desactivar** (se queda, pero nadie la lee; pulsa otra vez para activarla), **Recordar siempre** (la fija como el interruptor "Siempre") y **Eliminar** (pregunta primero). Un cuadro de búsqueda mira en los títulos, los textos y las palabras clave; las píldoras encima de la lista filtran por tipo y muestran cuántas entradas tiene cada tipo.
 
 ## Una entrada
 

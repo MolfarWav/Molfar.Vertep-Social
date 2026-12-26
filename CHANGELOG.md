@@ -5,6 +5,16 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+One look for the whole app. Nothing to migrate.
+
+- Changed: **what is picked looks the same everywhere:** a light fill and a border in the colour of its section. A switch that is on is no longer red like a warning.
+- Changed: **one question before something is lost.** It stands where the button was, the red button does it, "Keep" and Esc change nothing. Deleting a preset and an entry of the lore ask the same way.
+- Changed: **the settings speak about cost in replies** ("costs as much as one reply", "costs nothing") instead of model calls, requests and tokens. In the lore "Always in the prompt" is now "Always remember", and in the presets "Prompt peek" is "What the model reads".
+- Changed: the Ukrainian text says "ти" everywhere; it used to mix "ти" and "ви".
+- Changed: one scale of text sizes and corners. Nothing is smaller than 12 px.
+- Changed: a window opened over another window has only its close button. It still moves, resizes, and grows with a double click on its title.
+- Fixed: small targets on a phone. The whole card of a board opens it, and switches, tabs, filters and presets take a finger.
+
 ## 0.25.0 (2026-12-26)
 
 Six screens redrawn. Nothing to migrate.

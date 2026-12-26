@@ -1,5 +1,6 @@
 // The event rules of the world runner: a list of rules, the latest events it wrote, and a form for one rule.
 import { useEffect, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { currentLang, useT } from "@/i18n/index";
 import { Dialog } from "../profiles/dialog";
 import { Field, Switch } from "../profiles/ui";
@@ -172,14 +173,10 @@ export function RulesDialog({ spots, characters, phone, onClose, onChanged }: { 
               <button type="submit" className="btn cta" disabled={busy}>{t("lore.form.save")}</button>
               <button type="button" className="btn" disabled={busy} onClick={back}>{t("lore.form.cancel")}</button>
               {edit.id && <button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await fireRule(edit.id!); await load(); onChanged(); setNote(t("lore.rules.fired")); })}>{t("lore.rules.fire")}</button>}
-              {edit.id && !ask && <button type="button" className="btn" disabled={busy} onClick={() => setAsk(true)}>{t("lore.form.remove")}</button>}
+              {edit.id && !ask && <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsk(true)}>{t("lore.form.remove")}</button>}
             </div>
             {ask && edit.id && (
-              <div className="lo-ask" role="alertdialog" aria-label={t("lore.rules.remove.ask")}>
-                <span>{t("lore.rules.remove.ask")}</span>
-                <button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await removeRule(edit.id!); await load(); back(); })}>{t("lore.form.remove.yes")}</button>
-                <button type="button" className="btn" disabled={busy} onClick={() => setAsk(false)}>{t("lore.form.keep")}</button>
-              </div>
+              <Ask text={t("lore.rules.remove.ask")} yes={t("lore.form.remove.yes")} busy={busy} onYes={() => void run(async () => { await removeRule(edit.id!); await load(); back(); })} onNo={() => setAsk(false)} />
             )}
           </form>
         )}

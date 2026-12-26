@@ -36,7 +36,7 @@ export function Slider({ label, value, onChange, left, right, middle, unset }: {
         value={value}
         aria-label={label}
         className={unset ? "slide is-unset" : "slide"}
-        style={{ background: unset ? "var(--line)" : `linear-gradient(to right, var(--accent) 0 ${value}%, var(--line) ${value}% 100%)` }}
+        style={{ background: unset ? "var(--line)" : `linear-gradient(to right, var(--cta) 0 ${value}%, var(--line) ${value}% 100%)` }}
         onChange={(e) => onChange(Number(e.target.value))}
         // a press in the middle changes nothing for the browser, so it has to be told apart from no press at all
         onPointerUp={unset ? (e) => onChange(Number(e.currentTarget.value)) : undefined}

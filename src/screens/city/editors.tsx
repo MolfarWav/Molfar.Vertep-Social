@@ -1,5 +1,6 @@
 // Forms for the user's own places and districts (issue #445, C3). They are inline, above the tiles, like the journal's post form.
 import { useId, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { useLangPref, useT } from "@/i18n/index";
 import { Dialog } from "../profiles/dialog";
 import { PictureDialog } from "../profiles/picture-dialog";
@@ -309,15 +310,11 @@ export function DistrictForm({ initial, canRemove, homes, apartment, phone, maps
       <div className="ct-btns">
         <button type="submit" className="btn cta" disabled={busy}>{t("city.form.save")}</button>
         <button type="button" className="btn" disabled={busy} onClick={onCancel}>{t("city.form.cancel")}</button>
-        {initial.id && onRemove && !ask && <button type="button" className="btn" disabled={busy || !canRemove} onClick={() => setAsk(true)}>{t("city.form.removeDistrict")}</button>}
+        {initial.id && onRemove && !ask && <button type="button" data-ask="" className="btn" disabled={busy || !canRemove} onClick={() => setAsk(true)}>{t("city.form.removeDistrict")}</button>}
       </div>
       {initial.id && !canRemove && <span className="k">{t("city.form.removeDistrict.full")}</span>}
       {ask && onRemove && (
-        <div className="ct-ask" role="alertdialog" aria-label={t("city.form.removeDistrict.ask")}>
-          <span>{t("city.form.removeDistrict.ask")}</span>
-          <button type="button" className="btn danger" disabled={busy} onClick={() => void run(onRemove)}>{t("city.form.remove.yes")}</button>
-          <button type="button" className="btn" onClick={() => setAsk(false)}>{t("city.form.keep")}</button>
-        </div>
+        <Ask text={t("city.form.removeDistrict.ask")} yes={t("city.form.remove.yes")} busy={busy} onYes={() => void run(onRemove)} onNo={() => setAsk(false)} />
       )}
     </form>
   );
@@ -386,14 +383,10 @@ export function MapForm({ initial, canRemove, phone, onSave, onRemove, onCancel 
         <div className="ct-btns">
           <button type="submit" className="btn cta" disabled={busy}>{t("city.form.save")}</button>
           <button type="button" className="btn" disabled={busy} onClick={onCancel}>{t("city.form.cancel")}</button>
-          {initial.id && !first && onRemove && !ask && <button type="button" className="btn" disabled={busy || !canRemove} onClick={() => setAsk(true)}>{t("city.maps.remove")}</button>}
+          {initial.id && !first && onRemove && !ask && <button type="button" data-ask="" className="btn" disabled={busy || !canRemove} onClick={() => setAsk(true)}>{t("city.maps.remove")}</button>}
         </div>
         {initial.id && !first && ask && onRemove && (
-          <div className="ct-ask" role="alertdialog" aria-label={t("city.maps.remove.ask")}>
-            <span>{t("city.maps.remove.ask")}</span>
-            <button type="button" className="btn danger" disabled={busy} onClick={() => void run(onRemove)}>{t("city.form.remove.yes")}</button>
-            <button type="button" className="btn" onClick={() => setAsk(false)}>{t("city.form.keep")}</button>
-          </div>
+          <Ask text={t("city.maps.remove.ask")} yes={t("city.form.remove.yes")} busy={busy} onYes={() => void run(onRemove)} onNo={() => setAsk(false)} />
         )}
       </form>
     </Dialog>

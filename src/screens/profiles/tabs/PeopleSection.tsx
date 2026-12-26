@@ -3,6 +3,7 @@
 // into on the forum and in the messenger and words an impression of them once a day; the user sets the level, the follows and the ties, may
 // reword an impression, forget a person or everyone. Below the list: the other characters that remember her.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { useT, currentLang } from "@/i18n/index";
 import { Avatar } from "@/components/Avatar";
 import { useIsPhone } from "@/lib/use-phone";
@@ -264,13 +265,9 @@ export function PeopleSection({ profileId, name, onView }: { profileId: string; 
         {list.length > 1 && (
           <div className="life-actions">
             {askAll ? (
-              <>
-                <span className="k">{t("profiles.people.forgetAllAsk")}</span>
-                <button type="button" className="btn life-danger" disabled={busy} onClick={() => run(() => forgetPeople(profileId), "")}>{t("profiles.people.forgetAll")}</button>
-                <button type="button" className="btn" disabled={busy} onClick={() => setAskAll(false)}>{t("profiles.life.keep")}</button>
-              </>
+              <Ask text={t("profiles.people.forgetAllAsk")} yes={t("profiles.people.forgetAll")} busy={busy} onYes={() => run(() => forgetPeople(profileId), "")} onNo={() => setAskAll(false)} />
             ) : (
-              <button type="button" className="btn" disabled={busy} onClick={() => setAskAll(true)}>{t("profiles.people.forgetAll")}</button>
+              <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAskAll(true)}>{t("profiles.people.forgetAll")}</button>
             )}
           </div>
         )}
@@ -411,7 +408,7 @@ function PersonDetail({ target, person, busy, editNote, name, onEditNote, onSave
             )}
           </>
         }
-        side={person ? <button type="button" className="btn life-danger" disabled={busy} aria-label={t("profiles.people.forgetOne", { name: target.name })} onClick={onForget}>{t("profiles.people.forget")}</button> : null}
+        side={person ? <button type="button" className="btn danger" disabled={busy} aria-label={t("profiles.people.forgetOne", { name: target.name })} onClick={onForget}>{t("profiles.people.forget")}</button> : null}
       />
     </div>
   );

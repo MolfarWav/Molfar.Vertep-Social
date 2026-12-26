@@ -1,6 +1,7 @@
 // A place of the user's own on the page (docs/BUSINESS.md): the dialog that opens it (what, where, a name), what it shows when it is opened in its
 // quarter (the jar, the regulars, somebody with something to tell) and the dialog "Staff and growth". The rules are the city plugin's.
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { Ask } from "@/components/Ask";
 import { Avatar } from "@/components/Avatar";
 import { currentLang, useT } from "@/i18n/index";
 import { useNav } from "@/shell/nav";
@@ -250,13 +251,9 @@ export function VenueDialog({ venue, you, phone, onAnswer, onClosed, onClose }: 
                   </div>
                   {s.word && <button type="button" className="btn ve-word" onClick={() => openChat(s.id)}>{t("city.venue.word")}</button>}
                   {asking === s.id ? (
-                    <div className="ct-ask" role="alertdialog" aria-label={t("city.venue.letGo.ask", { name: s.name })}>
-                      <span>{t("city.venue.letGo.ask", { name: s.name })}</span>
-                      <button type="button" className="btn danger" disabled={busy !== ""} onClick={() => void run(s.id, () => release(s.id), () => setAsking(""))}>{t("city.venue.letGo")}</button>
-                      <button type="button" className="btn" onClick={() => setAsking("")}>{t("city.form.keep")}</button>
-                    </div>
+                    <Ask text={t("city.venue.letGo.ask", { name: s.name })} yes={t("city.venue.letGo")} busy={busy !== ""} onYes={() => void run(s.id, () => release(s.id), () => setAsking(""))} onNo={() => setAsking("")} />
                   ) : (
-                    <button type="button" className="btn ve-quiet" onClick={() => setAsking(s.id)}>{t("city.venue.letGo")}</button>
+                    <button type="button" data-ask="" className="btn ve-quiet" onClick={() => setAsking(s.id)}>{t("city.venue.letGo")}</button>
                   )}
                 </div>
               </article>
@@ -297,13 +294,9 @@ export function VenueDialog({ venue, you, phone, onAnswer, onClosed, onClose }: 
         <div className="sf-foot">
           {err && <span className="jr-err" role="alert">{err}</span>}
           {asking === "close" ? (
-            <div className="ct-ask" role="alertdialog" aria-label={t("city.venue.close.ask")}>
-              <span>{t("city.venue.close.ask")}</span>
-              <button type="button" className="btn danger" disabled={busy !== ""} onClick={() => void run("close", closeVenue, onClosed)}>{t("city.venue.close.yes")}</button>
-              <button type="button" className="btn" onClick={() => setAsking("")}>{t("city.form.keep")}</button>
-            </div>
+            <Ask text={t("city.venue.close.ask")} yes={t("city.venue.close.yes")} busy={busy !== ""} onYes={() => void run("close", closeVenue, onClosed)} onNo={() => setAsking("")} />
           ) : (
-            <button type="button" className="btn ve-quiet" onClick={() => setAsking("close")}>{t("city.venue.close")}</button>
+            <button type="button" data-ask="" className="btn ve-quiet" onClick={() => setAsking("close")}>{t("city.venue.close")}</button>
           )}
         </div>
       </div>

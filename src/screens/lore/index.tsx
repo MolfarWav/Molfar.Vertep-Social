@@ -7,6 +7,7 @@
 import "../profiles/profiles.css";
 import "./lore.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Ask } from "@/components/Ask";
 import { Avatar } from "@/components/Avatar";
 import { useLangPref, useT } from "@/i18n/index";
 import { PREVIEW } from "@/lib/api";
@@ -307,17 +308,13 @@ export function Lore() {
                           </span>
                         )}
                         {asking === e.id ? (
-                          <span className="lo-btns" role="alertdialog" aria-label={t("lore.form.remove.ask")}>
-                            <span className="k">{t("lore.form.remove.ask")}</span>
-                            <button type="button" className="btn" disabled={busy} onClick={() => void quick(async () => { await removeEntry(e.id); setAsking(""); })}>{t("lore.form.remove.yes")}</button>
-                            <button type="button" className="btn" disabled={busy} onClick={() => setAsking("")}>{t("lore.form.keep")}</button>
-                          </span>
+                          <Ask text={t("lore.form.remove.ask")} yes={t("lore.form.remove.yes")} busy={busy} onYes={() => void quick(async () => { await removeEntry(e.id); setAsking(""); })} onNo={() => setAsking("")} />
                         ) : (
                           <span className="lo-btns lo-acts">
                             <button type="button" className="btn" disabled={busy} onClick={() => setEdit(e)}>{t("lore.card.edit")}</button>
                             <button type="button" className="btn" disabled={busy} onClick={() => void quick(() => saveEntry({ ...e, on: !e.on }).then(() => undefined))}>{t(e.on ? "lore.card.retire" : "lore.card.revive")}</button>
                             <button type="button" className={`btn${e.always ? " is-on" : ""}`} aria-pressed={e.always} disabled={busy} onClick={() => void quick(() => saveEntry({ ...e, always: !e.always }).then(() => undefined))}>{t("lore.card.pin")}</button>
-                            <button type="button" className="btn lo-del" disabled={busy} onClick={() => setAsking(e.id)}>{t("lore.card.delete")}</button>
+                            <button type="button" data-ask="" className="btn lo-del" disabled={busy} onClick={() => setAsking(e.id)}>{t("lore.card.delete")}</button>
                           </span>
                         )}
                       </li>
