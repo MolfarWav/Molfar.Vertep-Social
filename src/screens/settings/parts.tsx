@@ -30,7 +30,7 @@ export function Card({ title, glyph, children }: { title: string; glyph: Glyph; 
 const openGroups = new Set<string>();
 
 /** Phone: a group that opens and closes. The header holds the icon, the title and what the group is set to, in the
- *  tone of the block; closed by default, so the page is a short list of seven lines. */
+ *  tone of the block; closed by default, so the page is a short list. */
 export function GroupFold({ id, title, glyph, summary, children }: { id: string; title: string; glyph: Glyph; summary?: string; children: ReactNode }) {
   const [open, setOpen] = useState(() => openGroups.has(id) || (PREVIEW && new URLSearchParams(window.location.search).get("group") === id));
   const panel = useId();
@@ -42,7 +42,7 @@ export function GroupFold({ id, title, glyph, summary, children }: { id: string;
   };
   return (
     <div className={`gf${open ? " is-open" : ""}`} data-tone={LOOK[glyph]}>
-      <h2 className="gf-h">
+      <h3 className="gf-h">
         <button type="button" className="gf-b" aria-expanded={open} aria-controls={open ? panel : undefined} onClick={toggle}>
           <BlockIcon glyph={glyph} />
           <span className="gf-t">
@@ -51,7 +51,7 @@ export function GroupFold({ id, title, glyph, summary, children }: { id: string;
           </span>
           <span className="go" aria-hidden="true">›</span>
         </button>
-      </h2>
+      </h3>
       {open && (
         <section className="sec" id={panel} aria-label={title}>
           {children}

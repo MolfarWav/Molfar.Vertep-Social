@@ -1,6 +1,7 @@
-import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useT } from "@/i18n/index";
 import { TIME_OPTIONS } from "@/mock/settings";
+import type { Tone } from "./tone";
 
 export interface Opt<T extends string> {
   value: T;
@@ -10,17 +11,72 @@ export interface Opt<T extends string> {
   sub?: string;
 }
 
-/** A label row: title, optional hint, and the control. The control gets the id of the title. */
-export function Row({ title, hint, className = "", children }: { title: string; hint?: string; className?: string; children: (labelId: string) => ReactNode }) {
+/** A label row: title, one short line, and the control. The control gets the id of the title. `info` is the whole story (what it does, what
+ *  it costs): it stays behind the "i" beside the title and opens under the row, so a page of switches is not a wall of text. */
+export function Row({ title, hint, info, className = "", children }: { title: string; hint?: string; info?: string; className?: string; children: (labelId: string) => ReactNode }) {
+  const t = useT();
   const id = useId();
+  const [more, setMore] = useState(false);
   return (
     <div className={`ln ${className}`.trim()}>
       <div className="t">
-        <b id={id}>{title}</b>
+        <span className="ln-h">
+          <b id={id}>{title}</b>
+          {info && (
+            <button type="button" className={`ln-i${more ? " on" : ""}`} aria-expanded={more} aria-controls={more ? `${id}-i` : undefined} aria-label={t("settings.info", { title })} title={t("settings.info", { title })} onClick={() => setMore((v) => !v)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></svg>
+            </button>
+          )}
+        </span>
         {hint && <span className="k">{hint}</span>}
       </div>
       {children(id)}
+      {info && more && <p className="k ln-more" id={`${id}-i`}>{info}</p>}
     </div>
+  );
+}
+
+/** A switch with "how many a day" beside it, in one row: the number is there only while the switch is on. */
+export function DailyRow({ title, hint, info, on, onSwitch, limit, value, range, onValue }: { title: string; hint?: string; info: string; on: boolean; onSwitch: (v: boolean) => void; /** What the number is, in full ("Stories a day from a character"): its accessible name, and a line of the "i". */ limit: string; value: number; range: { min: number; max: number }; onValue: (v: number) => void }) {
+  const t = useT();
+  return (
+    <Row title={title} hint={hint} info={`${info} ${limit}: ${value}.`}>
+      {(id) => (
+        <span className="ln-day">
+          {on && (
+            <span className="day" title={limit}>
+              <Stepper name={limit} value={value} min={range.min} max={range.max} onChange={onValue} />
+              <small>{t("settings.perday")}</small>
+            </span>
+          )}
+          <Switch labelledBy={id} checked={on} onChange={onSwitch} />
+        </span>
+      )}
+    </Row>
+  );
+}
+
+/** A coloured part of a long block: a title, how much of it is on, and its rows. A press on the title folds it; a part where everything is
+ *  off starts folded. */
+export function Part({ tone, title, note, state, folded = false, children }: { tone: Tone; title: string; note?: string; state?: string; folded?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(!folded);
+  const id = useId();
+  return (
+    <section className={`pt${open ? " is-open" : ""}`} data-tone={tone}>
+      <h3>
+        <button type="button" className="pt-h" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((v) => !v)}>
+          <span>{title}</span>
+          {state && <small>{state}</small>}
+          <span className="go" aria-hidden="true">›</span>
+        </button>
+      </h3>
+      {open && (
+        <div id={id} className="pt-b">
+          {note && <p className="k pt-n">{note}</p>}
+          {children}
+        </div>
+      )}
+    </section>
   );
 }
 

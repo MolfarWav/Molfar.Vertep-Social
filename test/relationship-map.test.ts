@@ -130,3 +130,27 @@ test("crowd: names for all up to 12, smaller nodes after 8 and 16, the list firs
   expect(model.crowd(20)).toMatchObject({ size: 28, listFirst: false });
   expect(model.crowd(25).listFirst).toBe(true);
 });
+
+// ---- the filters over the map (the owner's pick of 2026-12-26: the legend is the filter) and the strongest ties beside it ----
+const E = (a: string, b: string, kind: string, weight = 1, fa = false, fb = false) => ({ a, b, kind, weight, fa, fb });
+
+test("a filter counts its lines, and a line with an arrow counts under its kind and under 'follow'", () => {
+  const edges = [E("c:a", "c:b", "romance"), E("c:a", "c:c", "plain", 2, true), E("c:b", "c:c", "family", 3, true, true)];
+  expect(model.filterCounts(edges)).toEqual({ romance: 1, family: 1, rival: 0, follow: 2, plain: 1 });
+});
+
+test("hiding a kind drops its lines; hiding 'follow' drops the arrows and keeps the lines", () => {
+  const edges = [E("c:a", "c:b", "romance"), E("c:a", "c:c", "plain", 2, true), E("c:b", "c:c", "family", 3, true)];
+  expect(model.filterEdges(edges, new Set())).toBe(edges);
+  expect(model.filterEdges(edges, new Set(["romance"])).map((e: { kind: string }) => e.kind)).toEqual(["plain", "family"]);
+  expect(model.filterEdges(edges, new Set(["follow"])).map((e: { fa: boolean }) => e.fa)).toEqual([false, false, false]);
+  // a plain line that carries an arrow is there for the arrow: it goes when both are hidden
+  expect(model.filterEdges(edges, new Set(["plain"])).length).toBe(3);
+  expect(model.filterEdges(edges, new Set(["plain", "follow"])).length).toBe(2);
+});
+
+test("the strongest ties: a named tie before a plain one, then the closer pair; the list is not changed", () => {
+  const edges = [E("c:a", "c:b", "plain", 6), E("c:a", "c:c", "family", 2), E("c:b", "c:c", "romance", 5)];
+  expect(model.strongest(edges, 2).map((e: { kind: string }) => e.kind)).toEqual(["romance", "family"]);
+  expect(edges[0].kind).toBe("plain");
+});

@@ -168,6 +168,14 @@ people list, scene outcomes). Lore is the authored, slow-changing world and the 
   - The owner remembers something like it with photos in the old version of the app. Not yet checked.
 - **Later (far):** user-made sites. Reserve a dimmed "Sites" slot in the rail.
 
+## Six screens redrawn (2026-12-26, the owner's pick from two or three drawings of each)
+- **City map: the quiet bar (A).** What is used every day stays in sight (map, clock, calendar, coins, who is out); the tools of the map go under "Edit the map". A hint for the first visit instead of a strip of quarter cards on a desktop.
+- **Profile without a portrait: a figure with buttons (A).** An empty stage must say what to do with it.
+- **Forum front page: one lead and rows (B).** Seven equal cards said nothing about what matters; the chips of boards repeated the tree beside them.
+- **Relationship map: the legend is the filter (B).** One row says what a line means and hides it. The panel shows the strongest ties until somebody is picked. The filter is not remembered: a hidden kind of line must not look like a missing one next time.
+- **Settings: the same tiles in four groups (A)**, in the same order on a phone; "Other" is gone. Erasing stands last.
+- **A block of the settings: coloured parts with short rows (A).** One line in sight, the rest behind the "i"; a number a day in the row of its switch.
+
 ## Constraints that stay
 - Romance only for characters marked adult (AGENTS.md, "Levels, ties, milestones"); the dating app
   follows the same rule and the community tone setting.

@@ -1,49 +1,57 @@
 // Settings > Life (issue MolfarWav/Molfar.Vertep#311). Two switches (a diary for every character; follow the outside world), then
 // what the world feed shows: the categories, the place for the weather, and the state of the last fetch with "Update now".
 // Desktop draws both parts in one card; the phone puts the second one behind a row (a disclosure).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT, currentLang } from "@/i18n/index";
 import { LIFE_CATS, type SettingsMock } from "@/mock/settings";
-import { Row, Switch } from "./controls";
+import { Part, Row, Switch } from "./controls";
+import { countOn } from "./fold-summary";
 import { loadWorldStatus, lookUpPlace, refreshWorld, type WorldStatus } from "./life-api";
 import { TopicsPicker } from "./life-topics";
 import type { Patch } from "./parts";
 
-/** The two switches. */
-export function LifeMain({ s, set, phone = false }: { s: SettingsMock; set: Patch; phone?: boolean }) {
+/** The switches, in three parts: the characters themselves, what happens in the town, the world outside (its rows are `children`). */
+export function LifeMain({ s, set, children }: { s: SettingsMock; set: Patch; children: ReactNode }) {
   const t = useT();
   const life = s.life;
   return (
     <>
-      <Row title={t("settings.life.on")} hint={t(phone ? "settings.life.on.phone.hint" : "settings.life.on.hint")}>
-        {(id) => <Switch labelledBy={id} checked={life.on} onChange={(on) => set({ life: { ...life, on } })} />}
-      </Row>
-      <Row title={t("settings.life.growth")} hint={t("settings.life.growth.hint")}>
-        {(id) => <Switch labelledBy={id} checked={life.growth} onChange={(growth) => set({ life: { ...life, growth } })} />}
-      </Row>
-      <Row title={t("settings.life.goals")} hint={t("settings.life.goals.hint")}>
-        {(id) => <Switch labelledBy={id} checked={life.goals} onChange={(goals) => set({ life: { ...life, goals } })} />}
-      </Row>
-      <Row title={t("settings.life.meetings")} hint={t("settings.life.meetings.hint")}>
-        {(id) => <Switch labelledBy={id} checked={life.meetings} onChange={(meetings) => set({ life: { ...life, meetings } })} />}
-      </Row>
-      <Row title={t("settings.life.spirits")} hint={t("settings.life.spirits.hint")}>
-        {(id) => <Switch labelledBy={id} checked={life.spirits} onChange={(spirits) => set({ life: { ...life, spirits } })} />}
-      </Row>
-      <Row title={t("settings.life.tales")} hint={t("settings.life.tales.hint")}>
-        {(id) => <Switch labelledBy={id} checked={life.tales} onChange={(tales) => set({ life: { ...life, tales } })} />}
-      </Row>
-      <Row title={t("settings.life.festivals")} hint={t("settings.life.festivals.hint")}>
-        {(id) => <Switch labelledBy={id} checked={life.festivals} onChange={(festivals) => set({ life: { ...life, festivals } })} />}
-      </Row>
-      {life.festivals && (
-        <Row title={t("settings.life.festivalsTown")} hint={t("settings.life.festivalsTown.hint")}>
-          {(id) => <Switch labelledBy={id} checked={life.festivalsTown} onChange={(festivalsTown) => set({ life: { ...life, festivalsTown } })} />}
+      <Part tone="emerald" title={t("settings.life.part.people")} state={countOn(t as never, [life.on, life.growth, life.goals, life.spirits])}>
+        <Row title={t("settings.life.on")} hint={t("settings.life.on.phone.hint")} info={t("settings.life.on.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.on} onChange={(on) => set({ life: { ...life, on } })} />}
         </Row>
-      )}
-      <Row title={t("settings.life.world")} hint={phone ? undefined : t("settings.life.world.hint")}>
-        {(id) => <Switch labelledBy={id} checked={life.world} onChange={(world) => set({ life: { ...life, world } })} />}
-      </Row>
+        <Row title={t("settings.life.growth")} hint={t("settings.life.growth.short")} info={t("settings.life.growth.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.growth} onChange={(growth) => set({ life: { ...life, growth } })} />}
+        </Row>
+        <Row title={t("settings.life.goals")} hint={t("settings.life.goals.short")} info={t("settings.life.goals.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.goals} onChange={(goals) => set({ life: { ...life, goals } })} />}
+        </Row>
+        <Row title={t("settings.life.spirits")} hint={t("settings.life.spirits.short")} info={t("settings.life.spirits.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.spirits} onChange={(spirits) => set({ life: { ...life, spirits } })} />}
+        </Row>
+      </Part>
+      <Part tone="amber" title={t("settings.life.part.town")} state={countOn(t as never, [life.meetings, life.tales, life.festivals])}>
+        <Row title={t("settings.life.meetings")} hint={t("settings.life.meetings.short")} info={t("settings.life.meetings.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.meetings} onChange={(meetings) => set({ life: { ...life, meetings } })} />}
+        </Row>
+        <Row title={t("settings.life.tales")} hint={t("settings.life.tales.short")} info={t("settings.life.tales.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.tales} onChange={(tales) => set({ life: { ...life, tales } })} />}
+        </Row>
+        <Row title={t("settings.life.festivals")} hint={t("settings.life.festivals.short")} info={t("settings.life.festivals.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.festivals} onChange={(festivals) => set({ life: { ...life, festivals } })} />}
+        </Row>
+        {life.festivals && (
+          <Row className="in" title={t("settings.life.festivalsTown")} info={t("settings.life.festivalsTown.hint")}>
+            {(id) => <Switch labelledBy={id} checked={life.festivalsTown} onChange={(festivalsTown) => set({ life: { ...life, festivalsTown } })} />}
+          </Row>
+        )}
+      </Part>
+      <Part tone="sky" title={t("settings.life.part.world")} state={t(life.world ? "settings.fold.on" : "settings.fold.off")} folded={!life.world}>
+        <Row title={t("settings.life.world")} hint={t("settings.life.world.phone.hint")} info={t("settings.life.world.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.world} onChange={(world) => set({ life: { ...life, world } })} />}
+        </Row>
+        {children}
+      </Part>
     </>
   );
 }

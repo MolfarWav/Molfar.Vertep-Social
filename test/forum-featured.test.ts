@@ -78,3 +78,12 @@ test("a front page with no topics has no cards; an old Moderator topic is just a
     Date.now = was;
   }
 });
+
+test("the front page shows the first topic big and at most six more as rows, in the engine's order", async () => {
+  const { splitFeatured, FEATURED_MAX } = await import("@/screens/forum/Featured");
+  const items = Array.from({ length: 9 }, (_, i) => ({ id: `t${i}` })) as never[];
+  const { lead, rows } = splitFeatured(items);
+  expect(lead).toBe(items[0]);
+  expect(rows).toEqual(items.slice(1, FEATURED_MAX));
+  expect(splitFeatured([])).toEqual({ lead: null, rows: [] });
+});

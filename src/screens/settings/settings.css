@@ -226,7 +226,7 @@
 
 /* ---- desktop: a grid of tiles, each opens its block in a window ---- */
 .s-settings.st-tiles { display: flex; flex-direction: column; gap: 16px; }
-.s-settings .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.s-settings .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
 .s-settings .st-tile { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--tn, var(--accent)) 14%, var(--panel)); color: var(--tt, var(--ink)); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .s-settings .st-tile:hover { border-color: color-mix(in srgb, var(--tn, var(--accent)) 55%, var(--line)); background: color-mix(in srgb, var(--tn, var(--accent)) 22%, var(--panel)); }
 .s-settings .st-tile:focus-visible { outline: 2px solid var(--cta); outline-offset: 2px; }
@@ -243,3 +243,60 @@
 /* Settings > Lore: the part under the switch dims with it, like Pictures */
 .s-settings .lore-more { display: flex; flex-direction: column; gap: 12px; }
 .s-settings .lore-more.is-off { opacity: 0.5; pointer-events: none; }
+
+/* ---- the groups of blocks (groups.ts): a heading with a line after it, the same on a desktop and on a phone ---- */
+.s-settings .st-group { display: flex; flex-direction: column; gap: 10px; }
+.s-settings .st-group > h2, .s-settings .gg-h { display: flex; align-items: center; gap: 12px; margin: 0; font: 400 19px/1.25 Kurale, Georgia, serif; color: var(--ink); }
+.s-settings .st-group > h2::after, .s-settings .gg-h::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.s-settings.st-tiles { gap: 22px; }
+.s-settings.is-phone .gg { display: flex; flex-direction: column; gap: 8px; }
+.s-settings.is-phone .gg-h { font-size: 18px; padding: 6px 2px 0; }
+
+/* ---- a row: title and "i", one short line, the control; the whole story opens under them ---- */
+.s-settings .ln { flex-wrap: wrap; }
+.s-settings .ln .t { flex: 1 1 0; }
+.s-settings .ln-h { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.s-settings .ln-h > b { min-width: 0; overflow-wrap: anywhere; }
+.s-settings .ln-i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.s-settings .ln-i:hover, .s-settings .ln-i.on { color: var(--tt, var(--ink)); background: color-mix(in srgb, var(--tn, var(--accent)) 18%, transparent); }
+.s-settings .ln-i:focus-visible, .s-settings .pt-h:focus-visible { outline: 2px solid var(--cta); outline-offset: 1px; }
+.s-settings .ln-more { flex: 1 0 100%; order: 9; margin: 0; padding: 8px 12px; border-left: 3px solid var(--tn, var(--accent)); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--tn, var(--accent)) 9%, transparent); color: var(--ink); line-height: 1.5; }
+.s-settings .ln-day { display: flex; align-items: center; gap: 14px; flex: none; }
+.s-settings .day { display: inline-flex; align-items: center; gap: 8px; }
+.s-settings .day small { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.s-settings .day .stp .b { height: 34px; min-width: 32px; }
+.s-settings .day .stp .v { height: 34px; min-width: 40px; }
+
+/* ---- a coloured part of a long block ---- */
+.s-settings .pt { border: 1px solid color-mix(in srgb, var(--tn, var(--accent)) 32%, var(--line)); border-radius: 10px; background: var(--panel); min-width: 0; }
+.s-settings .pt > h3 { margin: 0; font: inherit; }
+.s-settings .pt-h { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 14px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--tn, var(--accent)) 15%, var(--panel)); color: var(--tt, var(--ink)); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.s-settings .pt.is-open > h3 .pt-h { border-radius: 9px 9px 0 0; }
+.s-settings .pt-h > span:first-child { flex: 1; min-width: 0; }
+.s-settings .pt-h small { flex: none; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.s-settings .pt-h .go { flex: none; color: var(--muted); font-size: 20px; line-height: 1; transition: transform 0.15s; }
+.s-settings .pt.is-open .pt-h .go { transform: rotate(90deg); }
+.s-settings .pt-b, .s-settings .pt.is-plain { display: flex; flex-direction: column; padding: 2px 14px 6px; }
+.s-settings .pt .ln { min-height: 54px; padding: 8px 0; border-top: 1px solid var(--line); }
+.s-settings .pt .ln:first-child, .s-settings .pt-n + .ln { border-top: 0; }
+.s-settings .pt .ln.in { padding-left: 16px; border-top: 0; }
+.s-settings .pt-n { margin: 8px 0 2px; }
+.s-settings .pt-b > .life-world, .s-settings .pt-b > .blk { padding: 10px 0 8px; border-top: 1px solid var(--line); }
+
+/* phone: the number goes under the title, a choice takes the whole width, a thumb fits every control */
+.s-settings.is-phone .gf > .sec:has(.pt) { border: 0; background: none; display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.s-settings.is-phone .pt-b, .s-settings.is-phone .pt.is-plain { padding: 2px 12px 6px; }
+.s-settings.is-phone .pt .ln { padding: 8px 0; }
+.s-settings.is-phone .pt .ln.in { padding-left: 14px; }
+.s-settings.is-phone .pt-h { min-height: 48px; padding: 6px 12px; }
+.s-settings.is-phone .ln-i { width: 40px; height: 40px; margin: -10px 0; }
+.s-settings.is-phone .ln-day { display: contents; }
+.s-settings.is-phone .ln-day .sw { order: 2; }
+.s-settings.is-phone .day { order: 3; flex: 1 0 100%; }
+.s-settings.is-phone .day .stp .b { height: 44px; min-width: 44px; }
+.s-settings.is-phone .day .stp .v { height: 44px; min-width: 52px; }
+.s-settings.is-phone .ln.wide .t { flex: 1 0 100%; }
+.s-settings.is-phone .ln.wide .seg { flex: 1 0 100%; }
+.s-settings.is-phone .ln.wide .seg button { flex: 1; height: 44px; padding: 0 4px; white-space: normal; line-height: 1.15; }
+.s-settings.is-phone .gf.is-open:has(.pt) .gf-b { border-bottom: 1px solid color-mix(in srgb, var(--tn, var(--accent)) 45%, var(--line)); border-radius: 10px; }
+.s-settings.is-phone .gf > .sec:has(.pt) { padding-left: 10px; border-radius: 0; }

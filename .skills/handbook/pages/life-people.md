@@ -12,7 +12,7 @@ and ties. It is the only plugin that talks to the open internet besides the stic
 - `plugins/life/plugin.js`: `setRelation`, `romanceFor`, `TIE_TYPES`, `followNow`, the user's hand and the hard rules.
 - `plugins/life/plugin.js`: `graphView`, `reputationView`, `spiritsOf`, `writeSpirits`.
 - `src/screens/profiles/tabs/RelationsTab.tsx`, `src/screens/profiles/tabs/RelationEditor.tsx`: editing.
-- `src/screens/profiles/map-model.ts`, `src/screens/profiles/family-model.ts`: the relationship map and the family tree.
+- `src/screens/profiles/map-model.ts`, `src/screens/profiles/family-model.ts`: the relationship map (`filterEdges`, `strongest`) and the family tree.
 
 ## Rules
 - People are keyed `c:<profile>`, `u:<persona>` or `n:<name>`; the name is only shown.

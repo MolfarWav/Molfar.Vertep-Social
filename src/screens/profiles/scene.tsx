@@ -182,7 +182,10 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
   // the radio shows what the user picked, even before that type has a picture
   const chosen = form.art?.use ?? kind;
   const open: CardId | null = tab ? cardOf(tab) : null;
-  const url = stageUrl(form, expr);
+  // a picture that does not load (its file is gone) counts as none
+  const [dead, setDead] = useState("");
+  const wanted = stageUrl(form, expr);
+  const url = wanted === dead ? "" : wanted;
 
   // Escape closes the card on top (the art card first)
   useEffect(() => {
@@ -271,10 +274,20 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
   const faceOf = (k: ArtKind) => (k === "bust" ? expr : "neutral");
 
   const sprite = url ? (
-    <img className="sc-sprite-img" src={url} alt="" draggable={false} />
+    <img className="sc-sprite-img" src={url} alt="" draggable={false} onError={() => setDead(url)} />
   ) : (
-    <div className="sc-sprite-ph" style={{ ["--ph-hue" as string]: profile.hue }} aria-hidden="true">
-      <b>{profile.name.trim().slice(0, 1).toUpperCase()}</b>
+    <svg className="sc-sprite-ph" viewBox="0 0 300 420" aria-hidden="true">
+      <path d="M150 26c42 0 66 32 66 78 0 34-14 62-34 76v24c8 14 26 20 52 28 38 12 52 42 56 96l4 92H6l4-92c4-54 18-84 56-96 26-8 44-14 52-28v-24c-20-14-34-42-34-76 0-46 24-78 66-78z" />
+    </svg>
+  );
+  // no picture of any type yet: the way to the first one stands where the character will
+  const first = url ? null : (
+    <div className="sc-first">
+      <div className="sc-first-b">
+        <button type="button" className="btn cta" onClick={() => pick("portrait", "neutral")}><Gl name="img" size={17} />{t("profiles.art.first")}</button>
+        <button type="button" className="btn" onClick={onDraw}><Gl name="spark" size={16} />{t("profiles.art.first.draw")}</button>
+      </div>
+      {!phone && <small>{t("profiles.art.first.note")}</small>}
     </div>
   );
 
@@ -311,8 +324,8 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
             {radio(k)}
           </div>
           <div className="sc-abm">
-            <button type="button" className="sc-abt" aria-label={`${t("profiles.art.use")}: ${kindName(k)}`} onClick={() => onSet(withUse(form, k))}>
-              <Thumb url={artUrl(form, k, faceOf(k)) || artUrl(form, k, artHave(form, k)[0] ?? "neutral")} kind={k} name={profile.name} hue={profile.hue} size={56} />
+            <button type="button" className="sc-abt" aria-label={artCount(form, k) ? `${t("profiles.art.use")}: ${kindName(k)}` : `${t("profiles.art.upload")}: ${kindName(k)}`} onClick={() => (artCount(form, k) ? onSet(withUse(form, k)) : pick(k))}>
+              {artCount(form, k) === 0 ? <i className="sc-th add" style={{ width: 56, height: 56 }} aria-hidden="true">+</i> : <Thumb url={artUrl(form, k, faceOf(k)) || artUrl(form, k, artHave(form, k)[0] ?? "neutral")} kind={k} name={profile.name} hue={profile.hue} size={56} />}
             </button>
             <div className="sc-abc">
               <span className="k">{countText(k)}</span>
@@ -506,7 +519,8 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
       <div className={`sc sc-phone part-${part}`} style={{ ["--ph-hue" as string]: profile.hue }} aria-label={t("profiles.scene.aria", { name: profile.name })}>
         {top}
         <div className="sc-pstage">
-          <div className="sc-sprite">{sprite}</div>
+          <div className={`sc-sprite${url ? "" : " is-ph"}`}>{sprite}</div>
+          {first}
           {trustLine}
         </div>
         <div className="sc-pscroll">
@@ -528,7 +542,8 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
     <section className={`sc part-${part}`} style={{ ["--ph-hue" as string]: profile.hue }} aria-label={t("profiles.scene.aria", { name: profile.name })}>
       {top}
       <div className="sc-stage">
-        <div className="sc-sprite">{sprite}</div>
+        <div className={`sc-sprite${url ? "" : " is-ph"}`}>{sprite}</div>
+        {first}
         <div className="sc-col sc-left">{col(LEFT)}</div>
         <div className="sc-col sc-right">{col(RIGHT)}</div>
         <div className="sc-bottom">

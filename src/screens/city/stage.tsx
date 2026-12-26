@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { currentLang, useT } from "@/i18n/index";
+import { useBackLayer } from "@/lib/back-layers";
 import type { CityPerson } from "./api";
 import { LanternIcon } from "./calendar";
 import { GlassIcon } from "./tale";
@@ -122,18 +123,43 @@ function useDragScroll(on: boolean, skip?: (el: Element) => boolean) {
 }
 
 /** The user's own time: the town lives by the same clock. It ticks by itself, so it does not wait for the town to be read again. */
-function Clock({ part }: { part: DayPart }) {
+function Clock({ part, look, end }: { part: DayPart; /** The part of the day the map is shown at, when it is not the real one. */ look?: string; /** The arrow, where the clock is the face of a button. */ end?: ReactNode }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 5000);
     return () => clearInterval(id);
   }, []);
   return (
-    <time className="cs-chip cs-time" dateTime={now.toISOString()} title={now.toLocaleDateString(currentLang())}>
+    <time className={end ? "cs-time" : "cs-chip cs-time"} dateTime={now.toISOString()} title={now.toLocaleDateString(currentLang())}>
       <PartIcon part={part} />
       <b>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b>
+      {look && <small>{look}</small>}
+      {end}
     </time>
   );
+}
+
+type MenuId = "maps" | "time" | "edit" | "tools";
+
+const Down = () => (
+  <svg className="cs-dn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+);
+
+/** The hint of the first visit ("press a quarter") goes away for good once a quarter was opened. */
+const TIP_KEY = "social:city-tip";
+function tipSeen(): boolean {
+  try {
+    return localStorage.getItem(TIP_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
+function closeTip(): void {
+  try {
+    localStorage.setItem(TIP_KEY, "1");
+  } catch {
+    /* no storage: the hint is never shown there */
+  }
 }
 
 export function CityStage(p: StageProps) {
@@ -145,7 +171,9 @@ export function CityStage(p: StageProps) {
   const [look, setLook] = useState<DayPart | null>(null);
   const shown = look ?? p.part;
   // phone: the tools of the map are behind one button, the picture starts in the middle of the quarters
-  const [tools, setTools] = useState(false);
+  const [menu, setMenu] = useState<MenuId | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState(() => !tipSeen());
   const view = useRef<HTMLDivElement>(null);
   // Esc is "Done" while the quarters are being moved
   const doneArranging = useRef(p.onArrange);
@@ -158,6 +186,23 @@ export function CityStage(p: StageProps) {
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
   }, [p.arrange]);
+  // a menu closes on Esc and on the phone's Back; the focus goes back to the button that opened it
+  const shut = () => {
+    const was = menu;
+    setMenu(null);
+    if (was) top.current?.querySelector<HTMLElement>(`[data-menu="${was}"]`)?.focus();
+  };
+  useEffect(() => {
+    if (menu) top.current?.querySelector<HTMLElement>(".cs-menu button")?.focus();
+  }, [menu]);
+  useBackLayer(p.phone && menu !== null, shut);
+  const open = (id: string) => {
+    if (tip) {
+      closeTip();
+      setTip(false);
+    }
+    p.onOpen(id);
+  };
   const panMap = useDragScroll(p.phone, (el) => p.arrange && !!el.closest(".cs-mk"));
   const panStrip = useDragScroll(p.phone);
   useEffect(() => {
@@ -170,11 +215,52 @@ export function CityStage(p: StageProps) {
   const show = (q: Quarter) => {
     const v = view.current;
     if (v && map.current) v.scrollTo({ left: (map.current.offsetWidth * q.pos.x) / 100 - v.clientWidth / 2, behavior: "smooth" });
-    p.onOpen(q.id);
+    open(q.id);
   };
   const tool = (label: string, run: () => void) => (
-    <button type="button" role="menuitem" className="cs-item" onClick={() => { setTools(false); run(); }}>{label}</button>
+    <button type="button" role="menuitem" className="cs-item" onClick={() => { setMenu(null); run(); }}>{label}</button>
   );
+  const flip = (id: MenuId) => setMenu((v) => (v === id ? null : id));
+  /** A menu under the button that opened it. */
+  const drop = (id: MenuId, label: string, body: ReactNode) =>
+    menu === id && (
+      <div className={`cs-menu m-${id}`} role="menu" aria-label={label} onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); shut(); } }}>
+        {body}
+      </div>
+    );
+  const mapName = p.maps.find((m) => m.id === p.mapId)?.name || t("city.title");
+  const mapsMenu = drop("maps", t("city.maps.label"), (
+    <>
+      {p.maps.map((m) => (
+        <button key={m.id} type="button" role="menuitemradio" aria-checked={m.id === p.mapId} className={`cs-item${m.id === p.mapId ? " on" : ""}`} onClick={() => { setMenu(null); p.onMap(m.id); }}>{m.name || t("city.title")}</button>
+      ))}
+      <hr />
+      {tool(t("city.maps.add"), p.onAddMap)}
+      {tool(t("city.maps.edit"), p.onEditMap)}
+    </>
+  ));
+  const parts = (
+    <div className="cs-menu-parts" role="group" aria-label={t("city.stage.partsLabel")}>
+      {DAY_PARTS.map((k) => (
+        <button key={k} type="button" className={`cs-part${shown === k ? " on" : ""}`} aria-pressed={shown === k} onClick={() => setLook(k === p.part ? null : k)}>
+          <PartIcon part={k} />
+          <span>{t(`city.stage.part.${k}`)}</span>
+          {k === p.part && <small>{t("city.stage.partNow")}</small>}
+        </button>
+      ))}
+    </div>
+  );
+  const editTools = (
+    <>
+      {tool(t("city.stage.arrange"), p.onArrange)}
+      {tool(t("city.stage.addQuarter"), p.onAdd)}
+      {tool(t("city.stage.picture"), p.onPicture)}
+      {p.onStock && tool(p.stockBusy ? t("city.stock.busy") : t("city.stock.button"), p.onStock)}
+    </>
+  );
+  const lookName = look ? t(`city.stage.part.${look}`) : undefined;
+  // the hint points at the quarter with the most people
+  const tipAt = tip && !p.arrange && p.quarters.length > 0 ? p.quarters.reduce((a, q) => (q.count > a.count ? q : a)) : null;
 
   const at = (e: { clientX: number; clientY: number }): Pos => {
     const r = map.current?.getBoundingClientRect();
@@ -232,7 +318,7 @@ export function CityStage(p: StageProps) {
                 className={`cs-mk${p.arrange ? " is-arrange" : ""}${drag?.id === q.id ? " is-drag" : ""}${p.selected === q.id ? " on" : ""}`}
                 style={{ left: `${pos.x}%`, top: `${pos.y}%`, "--h": h } as CSSProperties}
                 aria-label={p.arrange ? q.name : t("city.stage.open", { name: q.name })}
-                onClick={() => { if (!p.arrange) p.onOpen(q.id); }}
+                onClick={() => { if (!p.arrange) open(q.id); }}
                 onPointerDown={(e) => down(q, e)}
                 onPointerMove={(e) => move(q, e)}
                 onPointerUp={() => up(q)}
@@ -256,6 +342,7 @@ export function CityStage(p: StageProps) {
               </button>
             );
           })}
+          {tipAt && <p className={`cs-tip${tipAt.pos.x > 60 ? " is-left" : ""}`} style={{ left: `${tipAt.pos.x}%`, top: `${tipAt.pos.y}%` }}>{t("city.stage.tip")}</p>}
           {!p.picture && (
             <div className="cs-nopic">
               <p>{t("city.stage.nopic")}</p>
@@ -264,121 +351,74 @@ export function CityStage(p: StageProps) {
           )}
         </div>
       </div>
-      <div className="cs-top">
-      <div className="cs-hud cs-hud-l">
-        <div className="cs-maps" role="group" aria-label={t("city.maps.label")}>
-          {p.maps.map((m) => (
-            <button key={m.id} type="button" className={`cs-chip cs-mapname${m.id === p.mapId ? " on" : ""}`} aria-pressed={m.id === p.mapId} onClick={() => p.onMap(m.id)}>
+      {menu && <button type="button" className="cs-shade" tabIndex={-1} aria-label={t("city.stage.close")} onClick={shut} />}
+      <div className={`cs-top${menu ? " has-menu" : ""}`} ref={top}>
+        <div className="cs-hud cs-hud-l">
+          <div className="cs-drop">
+            <button type="button" className="cs-chip cs-mapname" data-menu="maps" aria-label={`${t("city.maps.label")}: ${mapName}`} aria-haspopup="menu" aria-expanded={menu === "maps"} disabled={p.arrange} onClick={() => flip("maps")}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4" /></svg>
-              <b>{m.name || t("city.title")}</b>
+              <b>{mapName}</b>
+              <Down />
             </button>
-          ))}
-          {!p.arrange && (
+            {mapsMenu}
+          </div>
+          {!p.phone && (
             <>
-              {!p.phone && <button type="button" className="cs-chip cs-mapname cs-mapedit" aria-label={t("city.maps.edit")} title={t("city.maps.edit")} onClick={p.onEditMap}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
-              </button>}
-              {!p.phone && <button type="button" className="cs-chip cs-mapname cs-mapedit" aria-label={t("city.maps.add")} title={t("city.maps.add")} onClick={p.onAddMap}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-              </button>}
+              <div className="cs-drop">
+                <button type="button" className="cs-chip cs-timeb" data-menu="time" aria-haspopup="menu" aria-expanded={menu === "time"} onClick={() => flip("time")}>
+                  <Clock part={shown} look={lookName} end={<Down />} />
+                </button>
+                {drop("time", t("city.stage.look"), <><span className="cs-menu-lb">{t("city.stage.lookNote")}</span>{parts}</>)}
+              </div>
+              {p.calendar}
+              {p.wallet}
+              <span className="cs-chip cs-town">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3" /><path d="M3.5 19c.6-3 2.6-4.5 5.5-4.5s4.9 1.5 5.5 4.5M16 6.5a3 3 0 0 1 0 5.5M17.5 14.7c1.8.5 2.9 1.9 3.2 4.3" /></svg>
+                {t("city.stage.inTown", { n: p.inTown })}
+              </span>
             </>
           )}
         </div>
-        {!p.phone && <div className="cs-parts" role="group" aria-label={t("city.stage.partsLabel")}>
-          {DAY_PARTS.map((k) => (
-            <button key={k} type="button" className={`cs-part${shown === k ? " on" : ""}`} aria-pressed={shown === k} onClick={() => setLook(k === p.part ? null : k)}>
-              {shown === k && <PartIcon part={k} />}
-              <span>{t(`city.stage.part.${k}`)}</span>
-              {k === p.part && <small>{shown === k ? p.hours : t("city.stage.partNow")}</small>}
-            </button>
-          ))}
-        </div>}
-      </div>
-      {p.phone ? (
-        <>
-          <div className="cs-hud cs-hud-r">
-            <Clock part={p.part} />
-            {p.wallet}
-            {p.arrange ? (
-              <button type="button" className="cs-btn on" onClick={p.onArrange}>{t("city.stage.arrangeDone")}</button>
-            ) : (
-              <button type="button" className={`cs-btn${tools ? " on" : ""}`} aria-label={t("city.stage.tools")} aria-haspopup="menu" aria-expanded={tools} onClick={() => setTools((v) => !v)}>
+        <div className="cs-hud cs-hud-r">
+          {p.phone && <Clock part={shown} />}
+          {p.phone && p.wallet}
+          {p.arrange ? (
+            <button type="button" className="cs-btn on" onClick={p.onArrange}>{t("city.stage.arrangeDone")}</button>
+          ) : p.phone ? (
+            <div className="cs-drop">
+              <button type="button" className={`cs-btn${menu === "tools" ? " on" : ""}`} data-menu="tools" aria-label={t("city.stage.tools")} aria-haspopup="menu" aria-expanded={menu === "tools"} onClick={() => flip("tools")}>
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" /><circle cx="12" cy="12" r="1.7" fill="currentColor" /><circle cx="18.5" cy="12" r="1.7" fill="currentColor" /></svg>
               </button>
-            )}
-          </div>
-          {tools && !p.arrange && (
-            <>
-              <button type="button" className="cs-shade" aria-label={t("city.stage.close")} onClick={() => setTools(false)} />
-              <div className="cs-menu" role="menu" aria-label={t("city.stage.tools")} onKeyDown={(e) => { if (e.key === "Escape") setTools(false); }}>
-                {tool(t("city.stage.arrange"), p.onArrange)}
-                {tool(t("city.stage.addQuarter"), p.onAdd)}
-                {tool(t("city.stage.picture"), p.onPicture)}
-                {p.onStock && tool(p.stockBusy ? t("city.stock.busy") : t("city.stock.button"), p.onStock)}
-                {tool(t("city.maps.add"), p.onAddMap)}
-                {tool(t("city.maps.edit"), p.onEditMap)}
-                <span className="cs-menu-lb">{t("city.stage.look")}</span>
-                <div className="cs-menu-parts" role="group" aria-label={t("city.stage.partsLabel")}>
-                  {DAY_PARTS.map((k) => (
-                    <button key={k} type="button" className={`cs-part${shown === k ? " on" : ""}`} aria-pressed={shown === k} onClick={() => setLook(k === p.part ? null : k)}>
-                      <PartIcon part={k} />
-                      {t(`city.stage.part.${k}`)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-          {!p.arrange && p.quarters.length > 0 && (
-            <nav className="cs-strip" aria-label={t("city.stage.quarters")} {...panStrip}>
-              {p.quarters.map((q) => (
-                <button key={q.id} type="button" className="cs-q" style={{ "--h": kindHue(q.kind) } as CSSProperties} onClick={() => show(q)}>
-                  <i aria-hidden="true" style={p.picture ? ({ backgroundImage: `url("${p.picture}")`, ...cropStyle(q.pos) } as CSSProperties) : undefined}>{!p.picture && <KindIcon kind={q.kind} />}</i>
-                  {q.mark && <em className="tl-mark" role="img" aria-label={t("city.tale.something")}><GlassIcon size={14} /></em>}
-                  {q.fest && <em className="fe-mark" role="img" aria-label={q.fest}><LanternIcon size={14} /></em>}
-                  {q.mine && <em className="ve-mark" role="img" aria-label={t("city.venue.mine")}><KeyIcon size={14} /></em>}
-                  <span>
-                    <b>{q.name}</b>
-                    <small>{q.homes ? t("city.stage.lit", { n: q.count }) : t("city.stage.here", { n: q.count })}</small>
-                  </span>
-                </button>
-              ))}
-            </nav>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="cs-hud cs-hud-w"><Clock part={p.part} />{p.calendar}{p.wallet}</div>
-      <div className="cs-hud cs-hud-r">
-        <span className="cs-chip cs-town">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3" /><path d="M3.5 19c.6-3 2.6-4.5 5.5-4.5s4.9 1.5 5.5 4.5M16 6.5a3 3 0 0 1 0 5.5M17.5 14.7c1.8.5 2.9 1.9 3.2 4.3" /></svg>
-          {t("city.stage.inTown", { n: p.inTown })}
-        </span>
-        <button type="button" className={`cs-btn${p.arrange ? " on" : ""}`} aria-pressed={p.arrange} onClick={p.onArrange}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" /></svg>
-          <span className="cs-lab">{t(p.arrange ? "city.stage.arrangeDone" : "city.stage.arrange")}</span>
-        </button>
-        {!p.arrange && (
-          <>
-            <button type="button" className="cs-btn" onClick={p.onAdd}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-              <span className="cs-lab">{t("city.stage.addQuarter")}</span>
-            </button>
-            <button type="button" className="cs-btn" onClick={p.onPicture}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" /></svg>
-              <span className="cs-lab">{t("city.stage.picture")}</span>
-            </button>
-            {p.onStock && (
-              <button type="button" className="cs-btn" disabled={p.stockBusy} onClick={p.onStock}>
-                <span className="cs-lab">{p.stockBusy ? t("city.stock.busy") : t("city.stock.button")}</span>
+              {drop("tools", t("city.stage.tools"), <>{editTools}<span className="cs-menu-lb">{t("city.stage.look")}</span>{parts}</>)}
+            </div>
+          ) : (
+            <div className="cs-drop">
+              <button type="button" className={`cs-btn${menu === "edit" ? " on" : ""}`} data-menu="edit" aria-haspopup="menu" aria-expanded={menu === "edit"} onClick={() => flip("edit")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
+                <span className="cs-lab">{t("city.stage.edit")}</span>
+                <Down />
               </button>
-            )}
-          </>
-        )}
+              {drop("edit", t("city.stage.edit"), editTools)}
+            </div>
+          )}
+        </div>
       </div>
-        </>
+      {p.phone && !p.arrange && p.quarters.length > 0 && (
+        <nav className="cs-strip" aria-label={t("city.stage.quarters")} {...panStrip}>
+          {p.quarters.map((q) => (
+            <button key={q.id} type="button" className="cs-q" style={{ "--h": kindHue(q.kind) } as CSSProperties} onClick={() => show(q)}>
+              <i aria-hidden="true" style={p.picture ? ({ backgroundImage: `url("${p.picture}")`, ...cropStyle(q.pos) } as CSSProperties) : undefined}>{!p.picture && <KindIcon kind={q.kind} />}</i>
+              {q.mark && <em className="tl-mark" role="img" aria-label={t("city.tale.something")}><GlassIcon size={14} /></em>}
+              {q.fest && <em className="fe-mark" role="img" aria-label={q.fest}><LanternIcon size={14} /></em>}
+              {q.mine && <em className="ve-mark" role="img" aria-label={t("city.venue.mine")}><KeyIcon size={14} /></em>}
+              <span>
+                <b>{q.name}</b>
+                <small>{q.homes ? t("city.stage.lit", { n: q.count }) : t("city.stage.here", { n: q.count })}</small>
+              </span>
+            </button>
+          ))}
+        </nav>
       )}
-      </div>
       {!p.arrange && (p.tale || (p.phone && p.calendar)) && <div className="tl-corner">{p.phone && p.calendar}{p.tale}</div>}
       {p.arrange && <p className="cs-hint" role="status">{t("city.stage.arrangeHint")}</p>}
       <span className="cs-sr" role="status" aria-live="polite">{said}</span>

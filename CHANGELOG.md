@@ -5,6 +5,16 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+Six screens redrawn. Nothing to migrate.
+
+- Changed: **the map of the City.** One quiet bar: the map, the clock, the calendar, your coins and who is out. The tools are under "Edit the map". On the first visit a hint shows where to press.
+- Changed: **a profile without a portrait** shows an empty figure with "Add a portrait" and "Draw one" instead of an empty stage.
+- Changed: **the front page of the forum.** One big topic and the others as rows beside it. The filter by board is gone from there: the boards are in the tree.
+- Changed: **the relationship map.** The legend became buttons that hide or show a kind of line, and the panel lists the strongest ties until you pick somebody.
+- Changed: **Settings** stand in four groups, in the same order on a computer and on a phone.
+- Changed: **long blocks of the settings** (Messenger, Community, Between members, Life, Lore) are coloured parts with one line under each switch. The rest is behind the "i", and the number a day stands beside its switch.
+- Added: on a phone, the quiet hours of the Messenger can be set too.
+
 ## 0.24.2 (2026-12-26)
 
 - Changed: the guide in the other twelve languages is up to date. Since 0.24.0 most of its pages showed the English text there.

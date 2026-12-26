@@ -6,7 +6,10 @@ import { PREVIEW, type ModelChoice } from "@/lib/api";
 import { Row, Segmented, Stepper, Switch, TimeRange, type Opt } from "./controls";
 import { CommunityRows, MembersRows } from "./community";
 import { LifeMain, LifeWorld } from "./life";
+import { SETTINGS_GROUPS } from "./groups";
 import { LoreRows } from "./lore";
+import { MessengerRows } from "./messenger";
+import type { Glyph } from "./tone";
 import { PicturesRows } from "./pictures";
 import { ResetRows } from "./reset";
 import { AccessControl, GroupFold, LanguageRows, languageHint, ModelRows, Notice, NotifyRows, Patch, Summary } from "./parts";
@@ -14,7 +17,7 @@ import { foldSummary, type FoldGroup } from "./fold-summary";
 import { PresetsPhone, presetsChip, usePresetsStore } from "./presets";
 import type { SettingsError } from "./state";
 
-type Open = "quiet" | "life" | "models" | "notify" | "access" | "language" | "reset" | null;
+type Open = "quiet" | null;
 
 /** A row that opens a section underneath it. Only one is open at a time. */
 function Disclosure({ id, open, onToggle, title, hint, children }: { id: Exclude<Open, null>; open: Open; onToggle: (id: Open) => void; title: string; hint: string; children: ReactNode }) {
@@ -39,7 +42,7 @@ function Disclosure({ id, open, onToggle, title, hint, children }: { id: Exclude
   );
 }
 
-/** Phone layout: one scrolling page with its own header and seven groups that open and close. The shell's bottom tabs
+/** Phone layout: one scrolling page with its own header; the blocks open and close in the groups of groups.ts, in the order of the desktop. The shell's bottom tabs
  *  stay (tab "More", which also opens Your profile, the Journal and the City). */
 export function PhoneSettings({ s, set, choices, error }: { s: SettingsMock; set: Patch; choices: ModelChoice[]; error: SettingsError | null }) {
   const t = useT();
@@ -56,27 +59,15 @@ export function PhoneSettings({ s, set, choices, error }: { s: SettingsMock; set
     { value: "lively", label: t("settings.activity.lively") },
     { value: "chaotic", label: t("settings.activity.chaotic.short") },
   ];
-  const knows: Opt<SettingsMock["messengerKnows"]>[] = [
-    { value: "knows", label: t("settings.messenger.knows.knows") },
-    { value: "name", label: t("settings.messenger.knows.name") },
-    { value: "stranger", label: t("settings.messenger.knows.stranger") },
-  ];
   const quietRange = t("settings.quiet.range", { from: s.quietFrom, to: s.quietTo });
 
-  return (
-    <div className="s-settings is-phone">
-      <header className="hd">
-        <button type="button" className="hd-back" aria-label={t("settings.back")} onClick={() => go("more")}>
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <h1 className="hd-title">{t("settings.title")}</h1>
-      </header>
-
-      <div className="pg">
-        <Notice error={error} />
-        <GroupFold id="forum" title={t("settings.group.forum")} glyph="forum" summary={sum("forum")}>
+  const blocks: Record<Glyph, { title: string; summary?: string; body: ReactNode }> = {
+    messenger: { title: t("settings.group.messenger"), summary: sum("messenger"), body: <MessengerRows s={s} set={set} /> },
+    forum: {
+      title: t("settings.group.forum"),
+      summary: sum("forum"),
+      body: (
+        <>
           <Row title={t("settings.autonomous.phone")}>
             {(id) => <Switch labelledBy={id} checked={s.autonomous} onChange={(v) => set({ autonomous: v })} />}
           </Row>
@@ -98,98 +89,49 @@ export function PhoneSettings({ s, set, choices, error }: { s: SettingsMock; set
             <TimeRange from={s.quietFrom} to={s.quietTo} onFrom={(v) => set({ quietFrom: v })} onTo={(v) => set({ quietTo: v })} />
           </Disclosure>
           <Summary s={s} phone />
-        </GroupFold>
+        </>
+      ),
+    },
+    community: { title: t("settings.group.community"), summary: sum("community"), body: <CommunityRows s={s} set={set} /> },
+    members: { title: t("settings.group.members"), summary: sum("members"), body: <MembersRows s={s} set={set} /> },
+    life: { title: t("settings.group.life"), summary: sum("life"), body: <LifeMain s={s} set={set}><LifeWorld s={s} set={set} /></LifeMain> },
+    lore: { title: t("settings.group.lore"), summary: sum("lore"), body: <LoreRows s={s} set={set} /> },
+    pictures: { title: t("settings.group.pictures"), summary: sum("pictures"), body: <PicturesRows s={s} set={set} phone /> },
+    models: { title: t("settings.section.models"), summary: t("settings.models.phone.hint"), body: <div className="sub"><ModelRows s={s} set={set} choices={choices} /></div> },
+    presets: { title: t("settings.group.presets"), summary: presetsChip(t, presets.view) ?? undefined, body: <PresetsPhone store={presets} /> },
+    language: { title: t("settings.section.language"), summary: languageHint(t, pref, lang), body: <div className="sub"><LanguageRows /></div> },
+    notify: { title: t("settings.section.notify"), summary: t("settings.notify.phone.hint"), body: <NotifyRows s={s} set={set} /> },
+    access: {
+      title: t("settings.section.access"),
+      summary: t(PREVIEW && s.roleplayAccess ? "settings.access.on" : "settings.access.off"),
+      body: <div className="sub"><AccessControl granted={s.roleplayAccess} onToggle={() => set({ roleplayAccess: !s.roleplayAccess })} /></div>,
+    },
+    reset: { title: t("settings.section.reset"), summary: t("settings.reset.phone.hint"), body: <div className="sub"><ResetRows /></div> },
+  };
 
-        <GroupFold id="messenger" title={t("settings.group.messenger")} glyph="messenger" summary={sum("messenger")}>
-          <Row title={t("settings.messenger.first.phone")}>
-            {(id) => <Switch labelledBy={id} checked={s.messengerFirst} onChange={(v) => set({ messengerFirst: v })} />}
-          </Row>
-          <Row title={t("settings.messenger.limit")}>
-            {() => (
-              <Stepper name={t("settings.messenger.limit")} value={s.messengerPerDay} min={LIMITS.messengerPerDay.min} max={LIMITS.messengerPerDay.max} onChange={(v) => set({ messengerPerDay: v })} />
-            )}
-          </Row>
-          <Row title={t("settings.messenger.invites")} hint={t("settings.messenger.invites.phone.hint")}>
-            {(id) => <Switch labelledBy={id} checked={s.messengerInvites} onChange={(v) => set({ messengerInvites: v })} />}
-          </Row>
-          <Row title={t("settings.messenger.promises")} hint={t("settings.messenger.promises.phone.hint")}>
-            {(id) => <Switch labelledBy={id} checked={s.messengerPromises} onChange={(v) => set({ messengerPromises: v })} />}
-          </Row>
-          <Row title={t("settings.messenger.context")} hint={t("settings.messenger.context.phone.hint")}>
-            {() => (
-              <Stepper name={t("settings.messenger.context")} step={4} value={s.messengerContext} min={LIMITS.messengerContext.min} max={LIMITS.messengerContext.max} onChange={(v) => set({ messengerContext: v })} />
-            )}
-          </Row>
-          <Row title={t("settings.messenger.summary")} hint={t("settings.messenger.summary.phone.hint")}>
-            {(id) => <Switch labelledBy={id} checked={s.messengerSummary} onChange={(v) => set({ messengerSummary: v })} />}
-          </Row>
-          <Row title={t("settings.messenger.recall")} hint={t("settings.messenger.recall.phone.hint")}>
-            {(id) => <Switch labelledBy={id} checked={s.messengerRecall} onChange={(v) => set({ messengerRecall: v })} />}
-          </Row>
-          <Row title={t("settings.messenger.place")} hint={t("settings.messenger.place.phone.hint")}>
-            {(id) => <Switch labelledBy={id} checked={s.messengerPlace} onChange={(v) => set({ messengerPlace: v })} />}
-          </Row>
-          <Row title={t("settings.messenger.share")} hint={t("settings.messenger.share.phone.hint")}>
-            {(id) => <Switch labelledBy={id} checked={s.factsShare} onChange={(v) => set({ factsShare: v })} />}
-          </Row>
-          <Row title={t("settings.messenger.learn")} hint={t("settings.messenger.learn.phone.hint")}>
-            {(id) => <Switch labelledBy={id} checked={s.factsLearn} onChange={(v) => set({ factsLearn: v })} />}
-          </Row>
-          <Row className="stack" title={t("settings.messenger.knows")} hint={t("settings.messenger.knows.phone.hint")}>
-            {(id) => <Segmented labelledBy={id} options={knows} value={s.messengerKnows} onChange={(v) => set({ messengerKnows: v })} />}
-          </Row>
-        </GroupFold>
+  return (
+    <div className="s-settings is-phone">
+      <header className="hd">
+        <button type="button" className="hd-back" aria-label={t("settings.back")} onClick={() => go("more")}>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <h1 className="hd-title">{t("settings.title")}</h1>
+      </header>
 
-        <GroupFold id="life" title={t("settings.group.life")} glyph="life" summary={sum("life")}>
-          <LifeMain s={s} set={set} phone />
-          <Disclosure id="life" open={open} onToggle={toggle} title={t("settings.life.world.phone")} hint={t("settings.life.world.phone.hint")}>
-            <LifeWorld s={s} set={set} />
-          </Disclosure>
-        </GroupFold>
-
-        <GroupFold id="lore" title={t("settings.group.lore")} glyph="lore" summary={sum("lore")}>
-          <LoreRows s={s} set={set} phone />
-        </GroupFold>
-
-        <GroupFold id="community" title={t("settings.group.community")} glyph="community" summary={sum("community")}>
-          <CommunityRows s={s} set={set} phone />
-        </GroupFold>
-
-        <GroupFold id="members" title={t("settings.group.members")} glyph="members" summary={sum("members")}>
-          <MembersRows s={s} set={set} phone />
-        </GroupFold>
-
-        <GroupFold id="pictures" title={t("settings.group.pictures")} glyph="pictures" summary={sum("pictures")}>
-          <PicturesRows s={s} set={set} phone />
-        </GroupFold>
-
-        <GroupFold id="presets" title={t("settings.group.presets")} glyph="presets" summary={presetsChip(t, presets.view) ?? undefined}>
-          <PresetsPhone store={presets} />
-        </GroupFold>
-
-        <GroupFold id="other" title={t("settings.group.other")} glyph="other">
-          <Disclosure id="language" open={open} onToggle={toggle} title={t("settings.section.language")} hint={languageHint(t, pref, lang)}>
-            <LanguageRows />
-          </Disclosure>
-          <Disclosure id="models" open={open} onToggle={toggle} title={t("settings.section.models")} hint={t("settings.models.phone.hint")}>
-            <ModelRows s={s} set={set} choices={choices} />
-          </Disclosure>
-          <Disclosure id="notify" open={open} onToggle={toggle} title={t("settings.section.notify")} hint={t("settings.notify.phone.hint")}>
-            <NotifyRows s={s} set={set} />
-          </Disclosure>
-          <Disclosure
-            id="access"
-            open={open}
-            onToggle={toggle}
-            title={t("settings.section.access")}
-            hint={t(PREVIEW && s.roleplayAccess ? "settings.access.on" : "settings.access.off")}
-          >
-            <AccessControl granted={s.roleplayAccess} onToggle={() => set({ roleplayAccess: !s.roleplayAccess })} />
-          </Disclosure>
-          <Disclosure id="reset" open={open} onToggle={toggle} title={t("settings.section.reset")} hint={t("settings.reset.phone.hint")}>
-            <ResetRows />
-          </Disclosure>
-        </GroupFold>
+      <div className="pg">
+        <Notice error={error} />
+        {SETTINGS_GROUPS.map((group) => (
+          <section key={group.id} className="gg" aria-labelledby={`sp-${group.id}`}>
+            <h2 id={`sp-${group.id}`} className="gg-h">{t(`settings.groups.${group.id}`)}</h2>
+            {group.items.map((g) => (
+              <GroupFold key={g} id={g} title={blocks[g].title} glyph={g} summary={blocks[g].summary}>
+                {blocks[g].body}
+              </GroupFold>
+            ))}
+          </section>
+        ))}
       </div>
     </div>
   );
