@@ -1,4 +1,4 @@
-<!-- source: 6d7f4e08a1fc -->
+<!-- source: 53ca93c34695 -->
 # Social : Lore
 
 Le Lore, c'est ce qui compose ton monde : la ville, ses règles et ses factions, et la vie privée de chaque personnage. Tu l'écris en courtes entrées. Quand tu joues une scène ou que tu écris dans la Messagerie, le modèle reçoit les entrées qui correspondent au lieu et à ce qui se dit, pour que le café soit le même café à chaque fois. Ouvre-le avec « Plus » en bas du rail, puis « Lore » (sur un téléphone : la tuile « Lore » dans « Plus »).
@@ -8,7 +8,7 @@ Le Lore n'est pas un journal de ce qui s'est passé. Ce que les personnages dise
 ## Deux livres
 
 - **Monde** est un seul livre, partagé par tous dans une scène : la ville, ses lois, une guilde, une crue il y a trois printemps.
-- **Personnage** est un livre à part pour chaque personnage. Seul ce personnage le connaît. Dans une scène avec plusieurs personnages, chacun ne reçoit que son propre livre, et le prompt le dit ; les entrées d'un autre personnage ne sont jamais mises sous son nom. Choisis le personnage en haut de l'onglet.
+- **Personnage** est un livre à part pour chaque personnage. Seul ce personnage le connaît. Dans une scène avec plusieurs personnages, chacun ne reçoit que son propre livre, et le prompt le dit ; les entrées d'un autre personnage ne sont jamais mises sous son nom. Choisis le personnage en haut de l'onglet. Le même livre apparaît dans le profil du personnage, sous **Vie**, onglet **Livre de vie**, à côté des semaines dont le personnage se souvient ; son **Ouvrir dans Lore** t'amène ici avec ce personnage choisi.
 
 Chaque onglet affiche le nombre d'entrées qu'il contient. Appuie sur « Nouvelle entrée » (dans la barre de titre ; sur un téléphone, dans la page) pour en écrire une. Chaque entrée est une carte avec une bande de la couleur de son type, ses mots-clés en puces et son texte (les longs se replient : « Plus »). Les boutons d'une carte : **Modifier** (la boîte de dialogue), **Désactiver** (gardée, mais personne ne la lit ; appuie encore pour la réactiver), **Toujours se rappeler** (l'épingle comme l'interrupteur « Toujours ») et **Supprimer** (demande d'abord). Un champ de recherche cherche dans les titres, les textes et les mots-clés ; les pastilles au-dessus de la liste filtrent par type et montrent combien d'entrées chaque type a.
 
