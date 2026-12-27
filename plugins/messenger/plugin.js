@@ -804,6 +804,7 @@ const BOOK_TITLE = 80;
 const BOOK_TEXT = 1500;
 const BOOK_LINE = 240;
 const BOOK_LINES = 7;
+const BOOK_THOUGHT = 800;
 
 const bookPlain = (v, n) => {
   const s = Array.from(String(typeof v === "string" ? v : ""), (ch) => (ch.charCodeAt(0) < 32 && ch !== "\n" ? " " : ch)).join("");
@@ -830,6 +831,7 @@ export function cleanChapter(c) {
     title: bookPlain(c.title, BOOK_TITLE).replace(/\s+/g, " "),
     text,
     days,
+    thought: bookPlain(c.thought, BOOK_THOUGHT),
     by: c.by === "you" ? "you" : "model",
     pinned: c.pinned === true,
     at: typeof c.at === "number" && Number.isFinite(c.at) ? c.at : 0,
@@ -865,10 +867,25 @@ export function bookBudget(fsx, surface) {
 
 const bookWords = (s) => String(s).toLowerCase().split(/[\s.,!?;:'"«»“”()[\]{}<>…—–\-_/\\|]+/).filter((w) => w.length >= 4);
 
-/** One chapter as prompt lines; `full` keeps its dated lines. */
+/** One chapter as prompt lines; `full` keeps its dated lines and the character's own thoughts on the week. */
 export function chapterLines(c, full) {
   const head = "- " + c.from + " to " + c.to + (c.title ? " (" + c.title + ")" : "") + ": " + c.text;
-  return full && c.days.length ? [head, ...c.days.map((d) => "  - " + d.day + ": " + d.text)] : [head];
+  if (!full) return [head];
+  return [head, ...c.days.map((d) => "  - " + d.day + ": " + d.text), ...(c.thought ? ["  What you made of that week, inside: " + c.thought] : [])];
+}
+
+/** The tokens a text costs a model, the same estimate as the engine's `estimateTextTokens` (src/agent/context-budget.ts). */
+export function bookTokens(text) {
+  let ascii = 0;
+  let alpha = 0;
+  let other = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) ascii++;
+    else if (c < 0x2e80) alpha++;
+    else other++;
+  }
+  return Math.ceil(ascii / 3.5 + alpha / 2 + other);
 }
 
 /** The chapters a prompt reads within `budget` characters, oldest first, each with `full` (its dated lines go too). */

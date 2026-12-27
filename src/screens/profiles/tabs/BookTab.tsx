@@ -11,7 +11,7 @@ import { deleteChapter, loadBook, saveChapter, writeChapter, type Book, type Boo
 import { SectionPage, type Section } from "../sections";
 import type { TabProps } from "./types";
 
-type Edit = { id: string; title: string; text: string; days: string } | null;
+type Edit = { id: string; title: string; text: string; days: string; thought: string } | null;
 
 const DAY_LINE = /^\s*(\d{4}-\d{2}-\d{2})\s*[:\u2014-]\s*(.+)$/;
 /** The dated lines as the user types them, one a line: "2026-12-22: text". Lines without a date of the week are dropped. */
@@ -97,8 +97,13 @@ export function BookTab({ form, profileId }: TabProps) {
         <textarea className="inp inp-area" value={e.days} rows={4} placeholder={`${c.from}: \u2026`} onChange={(x) => setEdit({ ...e, days: x.target.value })} />
         <span className="k">{t("profiles.book.daysHint")}</span>
       </label>
+      <label className="life-f life-f-wide">
+        <span className="lb">{t("profiles.book.thought")}</span>
+        <textarea className="inp inp-area" value={e.thought} maxLength={800} rows={3} onChange={(x) => setEdit({ ...e, thought: x.target.value })} />
+        <span className="k">{t("profiles.book.thoughtHint")}</span>
+      </label>
       <div className="life-actions">
-        <button type="button" className="btn cta" disabled={busy || !e.text.trim()} onClick={() => run(() => saveChapter(profileId!, c.id, { title: e.title, text: e.text, days: parseDays(e.days, c.from, c.to) }))}>{t("profiles.life.save")}</button>
+        <button type="button" className="btn cta" disabled={busy || !e.text.trim()} onClick={() => run(() => saveChapter(profileId!, c.id, { title: e.title, text: e.text, days: parseDays(e.days, c.from, c.to), thought: e.thought }))}>{t("profiles.life.save")}</button>
         <button type="button" className="btn" disabled={busy} onClick={() => setEdit(null)}>{t("profiles.life.cancel")}</button>
       </div>
     </div>
@@ -117,6 +122,15 @@ export function BookTab({ form, profileId }: TabProps) {
             <button type="button" className="btn cta" disabled={busy || off || !form.life.on} onClick={() => run(() => writeChapter(profileId!))}>{busy ? t("profiles.life.writing") : t("profiles.book.writeNow")}</button>
           </div>
           <div className="k">{book.waiting > 0 ? t("profiles.book.waiting", { count: book.waiting }) : t("profiles.book.nothingWaits")}</div>
+          {book.reads && book.chapters.length > 0 && (
+            <div className="k">
+              {t("profiles.book.reads", {
+                chat: t("profiles.book.readsPart", { weeks: book.reads.chat.weeks, tokens: book.reads.chat.tokens }),
+                forum: t("profiles.book.readsPart", { weeks: book.reads.forum.weeks, tokens: book.reads.forum.tokens }),
+                diary: t("profiles.book.readsPart", { weeks: book.reads.diary.weeks, tokens: book.reads.diary.tokens }),
+              })}
+            </div>
+          )}
           {note && <div className="k life-bad" role="alert">{note}</div>}
           {book.chapters.length === 0 && (
             <div className="life-empty">
@@ -133,6 +147,7 @@ export function BookTab({ form, profileId }: TabProps) {
                   <>
                     <div className="life-meta">
                       <span>{range(c)}</span>
+                      {typeof c.tokens === "number" && <span>{t("profiles.book.tokens", { count: c.tokens })}</span>}
                       {c.pinned && <span className="life-you">{t("profiles.book.pinned")}</span>}
                       {c.by === "you" && <span className="life-you">{t("profiles.life.byYou")}</span>}
                     </div>
@@ -147,11 +162,17 @@ export function BookTab({ form, profileId }: TabProps) {
                         ))}
                       </ul>
                     )}
+                    {c.thought && (
+                      <div className="book-thought">
+                        <span className="lb">{t("profiles.book.thought")}</span>
+                        <p className="life-text">{c.thought}</p>
+                      </div>
+                    )}
                     {asking === c.id ? (
                       <Ask text={t("profiles.book.deleteAsk")} yes={t("profiles.life.delete")} busy={busy} onYes={() => run(() => deleteChapter(profileId!, c.id))} onNo={() => setAsking("")} />
                     ) : (
                       <div className="life-actions">
-                        <button type="button" className="btn" disabled={busy} onClick={() => setEdit({ id: c.id, title: c.title, text: c.text, days: daysText(c.days) })}>{t("profiles.life.edit")}</button>
+                        <button type="button" className="btn" disabled={busy} onClick={() => setEdit({ id: c.id, title: c.title, text: c.text, days: daysText(c.days), thought: c.thought })}>{t("profiles.life.edit")}</button>
                         <button type="button" className="btn" disabled={busy} aria-pressed={c.pinned} onClick={() => run(() => saveChapter(profileId!, c.id, { pinned: !c.pinned }))}>{t(c.pinned ? "profiles.book.unpin" : "profiles.book.pin")}</button>
                         <button type="button" data-ask="" className="btn" disabled={busy} onClick={() => setAsking(c.id)}>{t("profiles.life.delete")}</button>
                       </div>

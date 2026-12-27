@@ -16,6 +16,10 @@ export interface Chapter {
   title: string;
   text: string;
   days: BookDay[];
+  /** The character's own thoughts on how the week went, in the first person (its point of view on what it lived). */
+  thought: string;
+  /** About how many tokens the whole chapter costs in a prompt (the engine's estimate). */
+  tokens?: number;
   /** "model" or "you": a chapter the user wrote or edited is never replaced by the model. */
   by: "model" | "you";
   pinned: boolean;
@@ -33,6 +37,8 @@ export interface Book {
   week: { from: string; to: string };
   /** Settings > Life: the app's book switch (and Life itself). */
   on: boolean;
+  /** What a Messenger reply, a forum post and the diary read of the book now, within their budgets. */
+  reads?: Record<"chat" | "forum" | "diary", { weeks: number; tokens: number }>;
 }
 
 export type BookWrite = { book: Book; ok: boolean; error?: string; code?: string };
@@ -63,6 +69,8 @@ const fakeOf = (id: string): Book => {
             { day: iso(Date.parse(w1.from) + DAY), text: "Знайшла на березі камінь із білою смужкою і забрала собі." },
             { day: iso(Date.parse(w1.from) + 4 * DAY), text: "Помирилася з Яриною за чаєм." },
           ],
+          thought: "Мені досі ніяково, що я тоді так різко відповіла Ярині. Добре, що вона прийшла перша. Наступного разу скажу їй сама.",
+          tokens: 180,
           by: "model",
           pinned: false,
           at: Date.now() - 3 * DAY,
@@ -73,6 +81,8 @@ const fakeOf = (id: string): Book => {
           title: "Перший сніг",
           text: "Випав перший сніг, і озеро вкрилося тонким льодом. Я вчилася пекти хліб, двічі невдало, а на третій раз вийшло.",
           days: [{ day: iso(Date.parse(w2.from) + 2 * DAY), text: "Нарешті спекла хліб, який не соромно показати." }],
+          thought: "",
+          tokens: 90,
           by: "you",
           pinned: true,
           at: Date.now() - 10 * DAY,
@@ -82,6 +92,7 @@ const fakeOf = (id: string): Book => {
       waiting: 3,
       week: { from: iso(m), to: iso(m + 6 * DAY) },
       on: true,
+      reads: { chat: { weeks: 2, tokens: 270 }, forum: { weeks: 2, tokens: 230 }, diary: { weeks: 2, tokens: 270 } },
     };
     fakes.set(id, b);
   }
@@ -97,11 +108,11 @@ export async function loadBook(id: string): Promise<{ book: Book }> {
 }
 
 /** Edits a chapter (the whole text, or only `pinned`); "new" with `from` and `to` writes the user's own chapter of a week. */
-export async function saveChapter(id: string, chapterId: string, patch: Partial<Pick<Chapter, "title" | "text" | "days" | "pinned" | "from" | "to">>): Promise<{ book: Book }> {
+export async function saveChapter(id: string, chapterId: string, patch: Partial<Pick<Chapter, "title" | "text" | "days" | "thought" | "pinned" | "from" | "to">>): Promise<{ book: Book }> {
   if (PREVIEW) {
     const b = fakeOf(id);
     const onlyPin = Object.keys(patch).every((k) => k === "pinned");
-    if (chapterId === "new") b.chapters.unshift({ id: `y${Date.now()}`, from: patch.from ?? b.week.from, to: patch.to ?? b.week.to, title: patch.title ?? "", text: patch.text ?? "", days: patch.days ?? [], by: "you", pinned: false, at: Date.now() });
+    if (chapterId === "new") b.chapters.unshift({ id: `y${Date.now()}`, from: patch.from ?? b.week.from, to: patch.to ?? b.week.to, title: patch.title ?? "", text: patch.text ?? "", days: patch.days ?? [], thought: patch.thought ?? "", by: "you", pinned: false, at: Date.now() });
     else b.chapters = b.chapters.map((c) => (c.id === chapterId ? { ...c, ...patch, by: onlyPin ? c.by : "you" } : c));
     b.chapters.sort((x, y) => (x.from < y.from ? 1 : -1));
     return fakeView(id);
@@ -124,7 +135,7 @@ export async function writeChapter(id: string): Promise<BookWrite> {
     const b = fakeOf(id);
     const today = iso(Date.now());
     b.chapters = b.chapters.filter((c) => c.from !== b.week.from);
-    b.chapters.unshift({ id: `m${Date.now()}`, from: b.week.from, to: today, title: "Тиждень, що триває", text: "Тиждень ще не скінчився, але вже видно, що він про воду і про терпіння.", days: [], by: "model", pinned: false, at: Date.now() });
+    b.chapters.unshift({ id: `m${Date.now()}`, from: b.week.from, to: today, title: "Тиждень, що триває", text: "Тиждень ще не скінчився, але вже видно, що він про воду і про терпіння.", days: [], thought: "Я наче чекаю чогось і сама не знаю чого.", by: "model", pinned: false, at: Date.now() });
     return { ok: true, ...fakeView(id) };
   }
   return call<BookWrite>("POST", `${base(id)}/write`);

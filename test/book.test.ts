@@ -95,12 +95,14 @@ test("the chapter prompt gives the week's lines with dates and the journal posts
   expect(u).toContain("- 2026-12-22: Snow. It snowed.");
   expect(u).toContain("A grey week.");
   expect(u).toContain('"days"');
+  expect(u).toContain('"thought"');
 });
 
 test("an answer becomes a chapter: JSON with dated lines inside the week, or a plain text; nothing usable is null", () => {
   const week = { from: "2026-12-21", to: "2026-12-27" };
   const c = life.parseChapter('```json\n{"title": "Snow week", "text": "It was a week of snow and nets.", "days": [{"day": "2026-12-23", "text": "Mended the big net."}, {"day": "2026-12-30", "text": "Outside the week."}]}\n```', week);
   expect(c).toMatchObject({ from: "2026-12-21", to: "2026-12-27", title: "Snow week", text: "It was a week of snow and nets.", days: [{ day: "2026-12-23", text: "Mended the big net." }], by: "model" });
+  expect(life.parseChapter('{"text": "A week of nets and snow, nothing more.", "thought": "I am tired of <b>waiting</b>, but it was a good week."}', week)?.thought).toBe("I am tired of waiting , but it was a good week.");
   expect(life.parseChapter("A quiet week by the water, nets and snow and a long talk with a friend.", week)?.text).toContain("A quiet week");
   expect(life.parseChapter("{}", week)).toBeNull();
   expect(life.parseChapter("ok", week)).toBeNull();
@@ -197,6 +199,25 @@ test("recentDays carries the book before the diary, by the surface's budget; off
   settings(h);
   h.put("life/diary/a.json", { entries: [], mood: "", plan: "", lastDay: "" });
   expect(messenger.recentDays(h.fs, p, MON)).toContain("nets");
+});
+
+test("the character's own thoughts on the week go with the full chapter, never with the short one; the view counts tokens", () => {
+  const c = chapter("2026-12-21", "A week of nets.", { thought: "I liked it more than I thought.", days: [{ day: "2026-12-22", text: "A day." }] });
+  const clean = life.cleanChapter(c);
+  expect(life.chapterLines(clean, true).join("\n")).toContain("What you made of that week, inside: I liked it more than I thought.");
+  expect(life.chapterLines(clean, false).join("\n")).not.toContain("liked");
+  expect(life.bookTokens("abcdefg")).toBe(2);
+  expect(life.bookTokens("абвг")).toBe(2);
+  const h = makeHost();
+  settings(h, { bookForum: 0 });
+  seedProfile(h, "a");
+  h.put("life/book/a.json", { chapters: [c], through: "2026-12-27", loose: [] });
+  const v = life.handleRoute({ method: "GET", path: "/life/book/a" }, h.hostWith()).json.book;
+  expect(v.chapters[0].tokens).toBe(life.bookTokens(life.chapterLines(clean, true).join("\n")));
+  expect(v.reads.chat).toEqual({ weeks: 1, tokens: v.chapters[0].tokens });
+  expect(v.reads.forum).toEqual({ weeks: 0, tokens: 0 });
+  const ed = life.handleRoute({ method: "PUT", path: "/life/book/a/chapter/w20261221", body: { thought: "Mine now." } }, h.hostWith());
+  expect(ed.json.chapter).toMatchObject({ thought: "Mine now.", by: "you" });
 });
 
 test("the diary's own prompt reads the book within its budget", () => {

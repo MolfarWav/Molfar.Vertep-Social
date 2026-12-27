@@ -34,7 +34,7 @@ Routes are relative to `/v1/apps/social` and come from the header comment of eac
 
 ## forum
 
-- File: `plugins/forum/plugin.js`, 4632 lines. Permissions: routes, fs, llm, schedule. Tick: every 60 s.
+- File: `plugins/forum/plugin.js`, 4649 lines. Permissions: routes, fs, llm, schedule. Tick: every 60 s.
 - Routes: `GET /forum/home`, `GET /forum/board?id=`, `GET /forum/topic?id=&page=`, `GET /forum/search?q=`, `GET /forum/unread`, `GET /forum/boards`, `POST /forum/boards`, `POST /forum/delete-board`, `POST /forum/topic`, `POST /forum/reply`, `GET /forum/images`, `POST /forum/image`, `GET /forum/notices`, `POST /forum/notices-read`, `POST /forum/vote`, `POST /forum/read`, `POST /forum/lock`, `POST /forum/remove-post`, `POST /forum/delete-topic`, `POST /forum/force`
 - Also in the code, not in its header: `/forum/prompt-peek`, `/forum/react`
 - Tests that load it: board-delete, book, chat-pairs, chronicle, community-life, events, follows, forum-faces, forum-featured, forum-plugin, forum-subboards, forum-user, growth, learned-facts, life-surfaces, loop, lore-community, moderator, notices-reputation, people, persona-context, pictures, polls-reposts, presets-forum, profile-picture, public-facts, relations, relationships, rp-news, scenes, stickers-characters, stickers, you-plugin
@@ -58,7 +58,7 @@ Routes are relative to `/v1/apps/social` and come from the header comment of eac
 
 ## life
 
-- File: `plugins/life/plugin.js`, 2971 lines. Permissions: routes, fs, llm, schedule, network. Tick: every 60 s.
+- File: `plugins/life/plugin.js`, 2999 lines. Permissions: routes, fs, llm, schedule, network. Tick: every 60 s.
 - Routes: `GET /life/diary/<profile>`, `PUT /life/diary/<profile>/entry/<id|new>`, `DELETE /life/diary/<profile>/entry/<id>`, `PUT /life/diary/<profile>/state`, `POST /life/diary/<profile>/write`, `DELETE /life/diary/<profile>`, `GET /life/book/<profile>`, `PUT /life/book/<profile>/chapter/<id|new>`, `DELETE /life/book/<profile>/chapter/<id>`, `DELETE /life/book/<profile>`, `POST /life/book/<profile>/write`, `GET /life/people/<profile>`, `PUT /life/people/<profile>/<key>`, `DELETE /life/people/<profile>[/<key>]`, `GET /life/world`, `POST /life/world/refresh`, `PUT /life/place`
 - Tests that load it: acquaintance, book, chat-pairs, city-452-453, city-venue, events, follows, life-plugin, loop, notices-reputation, people, relations, relationship-map, relationships, scene-away, topics
 
@@ -76,7 +76,7 @@ Routes are relative to `/v1/apps/social` and come from the header comment of eac
 
 ## messenger
 
-- File: `plugins/messenger/plugin.js`, 4849 lines. Permissions: routes, fs, llm, schedule. Tick: every 60 s.
+- File: `plugins/messenger/plugin.js`, 4866 lines. Permissions: routes, fs, llm, schedule. Tick: every 60 s.
 - Routes: `GET /messenger/contacts`, `GET /messenger/chat?id=<profile>`, `POST /messenger/send`, `POST /messenger/retry`, `POST /messenger/read`, `POST /messenger/promise`, `POST /messenger/invite`, `POST /messenger/summary`, `POST /messenger/new`, `POST /messenger/clear`, `POST /messenger/vibe`, `GET|POST /messenger/status`, `POST /messenger/contact`, `GET /messenger/images`, `POST /messenger/image`
 - Also in the code, not in its header: `/messenger/facts`, `/messenger/pin`, `/messenger/prompt-peek`
 - Tests that load it: book, chat-life, chat-pairs, city-452-453, city-venue, community-life, forum-user, growth, learned-facts, life-surfaces, lore-messenger, lore, messenger-contacts, messenger-facts, messenger-m2, messenger-memory, messenger-plugin, messenger-recall, messenger-scene, people, persona-context, pictures, presets-classic, presets-forum, presets-soul, presets, profile-outfits, profile-picture, public-facts, relations, relationships, scenes-mood-outfit, scenes, stickers-characters, stickers, you-plugin

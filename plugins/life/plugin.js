@@ -23,8 +23,8 @@
  *   PUT    /life/diary/<profile>/state              {mood, plan, spirits} -> {ok, diary}; spirits = one of SPIRITS holds today by hand, "" lets go
  *   POST   /life/diary/<profile>/write              write a day now (testing); {ok, diary} or {ok: false, error, code?}
  *   DELETE /life/diary/<profile>                    forget the whole diary (and the diary lines waiting for the book)
- *   GET    /life/book/<profile>                     {book: {chapters (newest first), through, waiting, week, on}}
- *   PUT    /life/book/<profile>/chapter/<id|new>    {title?, text?, days?, pinned?, from?, to?} the user's chapter or edit; {ok, chapter, book}
+ *   GET    /life/book/<profile>                     {book: {chapters (newest first, each with its tokens), through, waiting, week, on, reads: {chat|forum|diary: {weeks, tokens}}}}
+ *   PUT    /life/book/<profile>/chapter/<id|new>    {title?, text?, days?, thought?, pinned?, from?, to?} the user's chapter or edit; {ok, chapter, book}
  *   DELETE /life/book/<profile>/chapter/<id>        -> {ok, book}
  *   DELETE /life/book/<profile>                     forget the whole book
  *   POST   /life/book/<profile>/write               the week that is due, else this week so far; {ok, book} or {ok: false, error, code?}
@@ -451,6 +451,7 @@ const BOOK_TITLE = 80;
 const BOOK_TEXT = 1500;
 const BOOK_LINE = 240;
 const BOOK_LINES = 7;
+const BOOK_THOUGHT = 800;
 
 const bookPlain = (v, n) => {
   const s = Array.from(String(typeof v === "string" ? v : ""), (ch) => (ch.charCodeAt(0) < 32 && ch !== "\n" ? " " : ch)).join("");
@@ -477,6 +478,7 @@ export function cleanChapter(c) {
     title: bookPlain(c.title, BOOK_TITLE).replace(/\s+/g, " "),
     text,
     days,
+    thought: bookPlain(c.thought, BOOK_THOUGHT),
     by: c.by === "you" ? "you" : "model",
     pinned: c.pinned === true,
     at: typeof c.at === "number" && Number.isFinite(c.at) ? c.at : 0,
@@ -512,10 +514,25 @@ export function bookBudget(fsx, surface) {
 
 const bookWords = (s) => String(s).toLowerCase().split(/[\s.,!?;:'"«»“”()[\]{}<>…—–\-_/\\|]+/).filter((w) => w.length >= 4);
 
-/** One chapter as prompt lines; `full` keeps its dated lines. */
+/** One chapter as prompt lines; `full` keeps its dated lines and the character's own thoughts on the week. */
 export function chapterLines(c, full) {
   const head = "- " + c.from + " to " + c.to + (c.title ? " (" + c.title + ")" : "") + ": " + c.text;
-  return full && c.days.length ? [head, ...c.days.map((d) => "  - " + d.day + ": " + d.text)] : [head];
+  if (!full) return [head];
+  return [head, ...c.days.map((d) => "  - " + d.day + ": " + d.text), ...(c.thought ? ["  What you made of that week, inside: " + c.thought] : [])];
+}
+
+/** The tokens a text costs a model, the same estimate as the engine's `estimateTextTokens` (src/agent/context-budget.ts). */
+export function bookTokens(text) {
+  let ascii = 0;
+  let alpha = 0;
+  let other = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) ascii++;
+    else if (c < 0x2e80) alpha++;
+    else other++;
+  }
+  return Math.ceil(ascii / 3.5 + alpha / 2 + other);
 }
 
 /** The chapters a prompt reads within `budget` characters, oldest first, each with `full` (its dated lines go too). */
@@ -1230,7 +1247,8 @@ export function bookUser(week, entries, posts, before) {
   }
   lines.push("Write the chapter: a short title of a few words, then three to five sentences in the first person, past tense, about what this week was for you: what happened, what changed, what stayed with you. Leave out the small things that did not matter.");
   lines.push("Then the days worth remembering a year from now, at most " + BOOK_LINES + ", each one sentence with its date from the lines above. Fewer is better than padding.");
-  lines.push('Answer with JSON only: {"title": "...", "text": "...", "days": [{"day": "YYYY-MM-DD", "text": "..."}]}');
+  lines.push("Then your own thoughts on how the week went, two to four sentences, first person, the way you would think them and never say aloud: how you feel about it, what you make of it, what it leaves you hoping for or afraid of. Honest, in your own voice, from what happened.");
+  lines.push('Answer with JSON only: {"title": "...", "text": "...", "days": [{"day": "YYYY-MM-DD", "text": "..."}], "thought": "..."}');
   return lines.join("\n");
 }
 
@@ -1240,7 +1258,9 @@ export function parseChapter(text, week) {
   let title = "";
   let body = "";
   let days = [];
+  let thought = "";
   if (j) {
+    thought = oneLine(j.thought, BOOK_THOUGHT);
     title = oneLine(j.title, BOOK_TITLE);
     body = oneLine(j.text, BOOK_TEXT);
     days = (Array.isArray(j.days) ? j.days : []).filter((d) => isObj(d) && BOOK_DAY.test(String(d.day)) && d.day >= week.from && d.day <= week.to).map((d) => ({ day: d.day, text: oneLine(d.text, BOOK_LINE) }));
@@ -1248,7 +1268,7 @@ export function parseChapter(text, week) {
     const plainText = oneLine(String(text || "").replace(/<think(?:ing)?>[\s\S]*?(?:<\/think(?:ing)?>|$)/gi, ""), BOOK_TEXT);
     if (plainText && !/[{}[\]]/.test(plainText) && plainText.length >= 40) body = plainText;
   }
-  return body ? cleanChapter({ id: "w" + week.from.replace(/-/g, ""), from: week.from, to: week.to, title, text: body, days, by: "model", at: 0 }) : null;
+  return body ? cleanChapter({ id: "w" + week.from.replace(/-/g, ""), from: week.from, to: week.to, title, text: body, days, thought, by: "model", at: 0 }) : null;
 }
 
 /** Files a chapter (mutates the book): it replaces the model's chapter of the same week, never the user's; `done` moves `through`. */
@@ -1304,7 +1324,14 @@ export function bookView(fsx, id, settings, now) {
   const d = readDiary(fsx, id);
   const thisWeek = weekStart(localDay(now, settings.tz));
   const waiting = new Set([...b.loose, ...d.entries].filter((e) => e.day && (!b.through || e.day > b.through)).map((e) => e.id)).size;
-  return { chapters: b.chapters.slice().reverse(), through: b.through, waiting, week: { from: thisWeek, to: weekEnd(thisWeek) }, on: settings.on && settings.book };
+  // what each surface reads of the book now (its budget, no talk to match), and what one chapter costs, so the user can size the budgets
+  const reads = {};
+  for (const surface of ["chat", "forum", "diary"]) {
+    const picked = bookPick(b.chapters, bookBudget(fsx, surface), "");
+    reads[surface] = { weeks: picked.length, tokens: picked.length ? bookTokens(picked.flatMap((x) => chapterLines(x.c, x.full)).join("\n")) : 0 };
+  }
+  const chapters = b.chapters.slice().reverse().map((c) => ({ ...c, tokens: bookTokens(chapterLines(c, true).join("\n")) }));
+  return { chapters, through: b.through, waiting, week: { from: thisWeek, to: weekEnd(thisWeek) }, on: settings.on && settings.book, reads };
 }
 
 function bookRoute(req, host, parts) {
@@ -1335,6 +1362,7 @@ function bookRoute(req, host, parts) {
       title: typeof b.title === "string" ? b.title : old ? old.title : "",
       text: typeof b.text === "string" ? b.text : old ? old.text : "",
       days: Array.isArray(b.days) ? b.days.filter((d) => isObj(d) && d.day >= from && d.day <= to) : old ? old.days : [],
+      thought: typeof b.thought === "string" ? b.thought : old ? old.thought : "",
       by: onlyPin ? old.by : "you",
       pinned: typeof b.pinned === "boolean" ? b.pinned : old ? old.pinned : false,
       at: now,
