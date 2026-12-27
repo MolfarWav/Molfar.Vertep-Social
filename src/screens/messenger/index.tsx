@@ -390,6 +390,7 @@ export function Messenger() {
         {chat ? (
           <PhoneChat
             c={chat}
+            loading={real && !view.loaded}
             contacts={contacts}
             items={items}
             dayLine={dayLine}
@@ -462,6 +463,7 @@ export function Messenger() {
       queued={queued}
       real={real}
       phone={false}
+      loading={real && !view.loaded}
       memory={chatMemory}
       onInvite={onInvite}
       onRetry={retry}

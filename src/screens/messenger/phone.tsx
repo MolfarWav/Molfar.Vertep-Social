@@ -117,6 +117,8 @@ export interface PhoneChatProps {
   noModel: boolean;
   queued: boolean;
   real: boolean;
+  /** The chat has not answered yet (#741). */
+  loading?: boolean;
   busy: boolean;
   onDraft: (v: string) => void;
   onSend: () => void;
@@ -165,6 +167,7 @@ export function PhoneChat(p: PhoneChatProps) {
       queued={p.queued}
       real={p.real}
       phone
+      loading={p.loading}
       memory={p.memory}
       onInvite={p.onInvite}
       onRetry={p.onRetry}
