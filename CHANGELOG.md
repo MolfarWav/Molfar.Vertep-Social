@@ -5,6 +5,11 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.26.1 (2026-12-27)
+
+- Fixed: **a chat said "No messages yet" while it was still loading** (Molfar.Vertep#741). It now says "Loading…" until the chat has answered, and an empty chat says "No messages yet" as before; a chat that could not be loaded stops saying "Loading…". It was so in 0.23.0 already.
+- Faster with engine 1.32.1: the engine now remembers within one request what a plugin read, so the routes that read the same settings file dozens of times (the forum home read it 33 times) cross into the engine once per file. Nothing changes in Social for it.
+
 ## 0.26.0 (2026-12-27)
 
 The book of life. App 0.26.0; plugins: Life 0.10.0, Messenger 0.15.0, Forum 0.14.0, Profiles 0.21.0. Nothing to migrate: the first chapters are written on the next Monday, or at once for the weeks the diary still holds.

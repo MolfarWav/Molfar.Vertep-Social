@@ -98,7 +98,8 @@ export function useLiveMessenger(sel: string, open: boolean): LiveMessenger {
       // a picture a character asked for waits for the page to draw it: wake the worker
       if (r.chat.messages.some((m) => m.image?.state === "pending")) refreshImages();
     } catch {
-      // keep what the chat shows
+      // keep what the chat shows; a chat that never loaded stops saying "Loading…"
+      if (alive.current) setChats((c) => (c[id] ? c : { ...c, [id]: { ...EMPTY_CHAT, loaded: true } }));
     }
   }, []);
 

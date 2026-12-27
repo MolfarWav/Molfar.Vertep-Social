@@ -135,6 +135,7 @@ export function ChatLog({
   noModel,
   queued,
   real,
+  loading = false,
   phone,
   onRetry,
   onSettings,
@@ -158,6 +159,8 @@ export function ChatLog({
   queued: boolean;
   real: boolean;
   phone: boolean;
+  /** The chat has not answered yet (#741): "Loading…" instead of "No messages yet". */
+  loading?: boolean;
   onRetry: () => void;
   onSettings: () => void;
 }) {
@@ -173,7 +176,7 @@ export function ChatLog({
   const name = c.name;
   return (
     <div className={`log${phone ? " p" : ""}${backdrop ? " has-bd" : ""}`} style={backdrop ? ({ "--bd": `url("${backdrop}")` } as CSSProperties) : undefined} ref={ref} role="log">
-      {n > 0 ? <div className="sys">{dayLine}</div> : <div className="sys">{t("messenger.emptyLog")}</div>}
+      {n > 0 ? <div className="sys">{dayLine}</div> : <div className="sys" role={loading ? "status" : undefined}>{t(loading ? "messenger.chatter.loading" : "messenger.emptyLog")}</div>}
       {items.map((m, i) => {
         if (m.kind === "sys") return <div key={i} className="sys">{t(m.key, { name })}</div>;
         if (m.kind === "break") return <div key={i} className="sys brk">{t("messenger.break", { date: breakLabel(m.at, currentLang()) })}</div>;
