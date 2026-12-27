@@ -14,6 +14,7 @@ import { PREVIEW } from "@/lib/api";
 import { useIsPhone } from "@/lib/use-phone";
 import { WinActions, useInWindow } from "@/shell/in-window";
 import { useNav } from "@/shell/nav";
+import { LORE_OF_EVENT, takeLoreOf } from "./focus";
 import { Seg } from "../profiles/ui";
 import { KINDS, acceptSuggestion, eventState, loadCharacters, loadInbox, loadLore, rejectSuggestion, removeEntry, saveEntry, saveLanguages, type Character, type Kind, type LoreEntry, type LoreView, type Suggestion } from "./api";
 import { EntryDialog } from "./entry-dialog";
@@ -44,7 +45,9 @@ export function Lore() {
   const { go } = useNav();
   const { lang } = useLangPref();
   const spots = useSpots();
-  const [tab, setTab] = useState<Tab>(param("tab") === "character" ? "character" : param("tab") === "suggestions" ? "suggestions" : "world");
+  // a profile's Book of life may have asked for one character's book (#747)
+  const [focus] = useState(takeLoreOf);
+  const [tab, setTab] = useState<Tab>(focus || param("tab") === "character" ? "character" : param("tab") === "suggestions" ? "suggestions" : "world");
   const [data, setData] = useState<LoreView | null>(null);
   const [chars, setChars] = useState<Character[]>([]);
   const [who, setWho] = useState("");
@@ -69,16 +72,28 @@ export function Lore() {
       setData(view);
       setChars(people);
       setInbox(waiting);
-      setWho((w) => (people.some((p) => p.id === w) ? w : (people[0]?.id ?? "")));
+      setWho((w) => (focus && people.some((p) => p.id === focus) && !w ? focus : people.some((p) => p.id === w) ? w : (people[0]?.id ?? "")));
       // the languages besides English are not chosen yet: the page's own language is the first guess, saved once (English needs nothing)
       if (view.settings.languages === null && !PREVIEW) void saveLanguages(lang === "uk" ? ["uk"] : []).catch(() => undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [lang]);
+  }, [lang, focus]);
   useEffect(() => {
     void load();
   }, [load]);
+  // the window is already open and a profile asks for its character's book
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      takeLoreOf();
+      if (typeof id !== "string" || !id) return;
+      setTab("character");
+      setWho(id);
+    };
+    window.addEventListener(LORE_OF_EVENT, on);
+    return () => window.removeEventListener(LORE_OF_EVENT, on);
+  }, []);
   // the design preview can open the dialog by itself
   useEffect(() => {
     if (!data) return;

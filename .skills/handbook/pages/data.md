@@ -13,6 +13,7 @@ Everything lives in the app's data folder. A plugin writes only its own files an
 | `.cache/recall/` | messenger | messenger |
 | `forum/` | forum | life, growth, chronicle, chat gossip |
 | `life/diary/`, `life/people/`, `life/spirits.json`, `life/place.json` | life | nearly every prompt |
+| `life/book/` (the book of life, no cap on chapters) | life | messenger and forum (`recentDays`), the diary |
 | `.cache/life/world.json` | life | messenger, forum |
 | `growth/` | growth | every `grownProfile` |
 | `goals/` | goals | city, life, growth, `growthGoalLine` |

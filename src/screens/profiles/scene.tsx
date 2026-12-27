@@ -28,7 +28,7 @@ export const CARDS: Record<CardId, CardLook> = {
   voice: { tabs: ["voice"], icon: "mic", tone: "violet", title: "profiles.tab.voice" },
   statuses: { tabs: ["statuses"], icon: "pulse", tone: "teal", title: "profiles.tab.statuses" },
   forum: { tabs: ["forum"], icon: "chat", tone: "sky", title: "profiles.tab.forum" },
-  life: { tabs: ["life", "habits"], icon: "sprout", tone: "emerald", title: "profiles.scene.life" },
+  life: { tabs: ["life", "habits", "book"], icon: "sprout", tone: "emerald", title: "profiles.scene.life" },
   model: { tabs: ["model"], icon: "cpu", tone: "orange", title: "profiles.tab.model" },
 };
 const LEFT: CardId[] = ["about", "relations", "voice"];
@@ -36,7 +36,7 @@ const RIGHT: CardId[] = ["statuses", "forum", "life", "model"];
 const ALL: CardId[] = [...LEFT, ...RIGHT];
 
 /** The medallion a tab belongs to. */
-export const cardOf = (tab: TabId): CardId => (tab === "habits" ? "life" : tab);
+export const cardOf = (tab: TabId): CardId => (tab === "habits" || tab === "book" ? "life" : tab);
 
 /** How many hearts of five a level fills. */
 const HEARTS: Record<Level, number> = { stranger: 0, slight: 1, acquaintance: 2, penfriend: 3, friend: 4, close: 5, confidant: 5 };
@@ -376,7 +376,7 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
             <div className="seg" role="tablist">
               {CARDS[open].tabs.map((x) => (
                 <button key={x} type="button" role="tab" aria-selected={tab === x} className={tab === x ? "on" : ""} onClick={() => onTab(x)}>
-                  {t(x === "habits" ? "profiles.tab.habits" : "profiles.tab.life")}
+                  {t(x === "habits" ? "profiles.tab.habits" : x === "book" ? "profiles.tab.book" : "profiles.tab.life")}
                 </button>
               ))}
             </div>

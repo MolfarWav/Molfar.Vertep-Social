@@ -29,6 +29,12 @@ export interface LifeSettings {
   festivals: boolean;
   /** The town holds a fair or a concert by itself, at most once a week. */
   festivalsTown: boolean;
+  /** The book of life (Molfar.Vertep#747): a chapter a week per character, from its diary. */
+  book: boolean;
+  /** How much of the book (characters) a Messenger reply, a forum post and the diary read; 0 = none. */
+  bookChat: number;
+  bookForum: number;
+  bookDiary: number;
   cats: Record<LifeCat, boolean>;
   /** The place the user typed for the weather ("" = no weather). */
   place: string;
@@ -46,6 +52,10 @@ export const LIFE_DEFAULTS: LifeSettings = {
   tales: true,
   festivals: true,
   festivalsTown: true,
+  book: true,
+  bookChat: 1500,
+  bookForum: 800,
+  bookDiary: 1200,
   cats: { news: true, politics: true, games: true, film: true, anime: true, science: true, culture: true, weather: true, reddit: true },
   place: "",
   topics: { on: [], custom: [] },
@@ -213,6 +223,7 @@ export const LIMITS = {
   gossipPerDay: { min: 0, max: 20 },
   repostsPerDay: { min: 0, max: 20 },
   messengerContext: { min: 4, max: 500 },
+  book: { min: 0, max: 40000 },
   lore: { always: { min: 0, max: 20000 }, script: { min: 0, max: 40000 }, turn: { min: 0, max: 40000 }, chat: { min: 0, max: 40000 }, forum: { min: 0, max: 40000 }, clubs: { min: 0, max: 40000 }, chatter: { min: 0, max: 40000 }, entry: { min: 100, max: 4000 } },
 } as const;
 

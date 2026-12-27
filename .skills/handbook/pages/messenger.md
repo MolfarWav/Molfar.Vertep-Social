@@ -9,6 +9,7 @@ characters may write first when they have something to say.
 - `plugins/messenger/plugin.js`: `planFirst`, `firstWeight`, `checkInSubject`, `dueSubject`, who writes first and why.
 - `plugins/messenger/plugin.js`: `recallFor`, `recallKeyword`, `recallVector`, `recallTick`, older messages back in the prompt.
 - `plugins/messenger/plugin.js`: `sceneMemory`, `loreFor`, `placeOf`, `takeMood`, `vibesOf`.
+- `plugins/messenger/plugin.js`: `recentDays`, `chatHint`: the book of life and the last diary days (`block:recent`).
 - `plugins/messenger/plugin.js`: `adoptLegacy`, `listChats`, `activePersonaId`, chats per persona.
 - `src/screens/messenger/live.ts`, `src/screens/messenger/real.ts`: the page's data.
 - `src/screens/messenger/parts.tsx`: `ContactGroups`, `ChatLog`, `Composer`.

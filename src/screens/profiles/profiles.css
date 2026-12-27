@@ -473,6 +473,10 @@
 .s-profiles .people-feel-cold { color: var(--warn); }
 .s-profiles .people-feel-hostile { color: var(--bad); }
 .s-profiles .life-text { margin: 0; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* the Book of life (#747): a chapter's title and its dated lines */
+.s-profiles .book-title { font-size: var(--fs-3); color: var(--ink); }
+.s-profiles .book-days { margin: 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.4; overflow-wrap: anywhere; }
+.s-profiles .book-days .k { margin-right: 6px; }
 .s-profiles .life-edit { display: flex; flex-direction: column; gap: 8px; }
 .s-profiles .life-bad { color: var(--warn); }
 .s-profiles .life-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 12px; text-align: center; }

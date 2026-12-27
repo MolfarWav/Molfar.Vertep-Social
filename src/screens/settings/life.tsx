@@ -3,8 +3,8 @@
 // Desktop draws both parts in one card; the phone puts the second one behind a row (a disclosure).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT, currentLang } from "@/i18n/index";
-import { LIFE_CATS, type SettingsMock } from "@/mock/settings";
-import { Part, Row, Switch } from "./controls";
+import { LIFE_CATS, LIMITS, type SettingsMock } from "@/mock/settings";
+import { Part, Row, Stepper, Switch } from "./controls";
 import { countOn } from "./fold-summary";
 import { loadWorldStatus, lookUpPlace, refreshWorld, type WorldStatus } from "./life-api";
 import { TopicsPicker } from "./life-topics";
@@ -29,6 +29,17 @@ export function LifeMain({ s, set, children }: { s: SettingsMock; set: Patch; ch
         <Row title={t("settings.life.spirits")} hint={t("settings.life.spirits.short")} info={t("settings.life.spirits.hint")}>
           {(id) => <Switch labelledBy={id} checked={life.spirits} onChange={(spirits) => set({ life: { ...life, spirits } })} />}
         </Row>
+      </Part>
+      <Part tone="violet" title={t("settings.life.part.book")} state={t(life.book && life.on ? "settings.fold.on" : "settings.fold.off")} folded={!life.book}>
+        <Row title={t("settings.life.book")} hint={t("settings.life.book.short")} info={t("settings.life.book.hint")}>
+          {(id) => <Switch labelledBy={id} checked={life.book} onChange={(book) => set({ life: { ...life, book } })} />}
+        </Row>
+        {life.book &&
+          (["bookChat", "bookForum", "bookDiary"] as const).map((key) => (
+            <Row key={key} className="in" title={t(`settings.life.${key}`)} info={t(`settings.life.${key}.hint`)}>
+              {() => <Stepper name={t(`settings.life.${key}`)} step={100} value={life[key]} min={LIMITS.book.min} max={LIMITS.book.max} onChange={(v) => set({ life: { ...life, [key]: v } })} />}
+            </Row>
+          ))}
       </Part>
       <Part tone="amber" title={t("settings.life.part.town")} state={countOn(t as never, [life.meetings, life.tales, life.festivals])}>
         <Row title={t("settings.life.meetings")} hint={t("settings.life.meetings.short")} info={t("settings.life.meetings.hint")}>

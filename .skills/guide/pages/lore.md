@@ -7,7 +7,7 @@ Lore is not a log of what happened. What the characters said in chats, the notes
 ## Two books
 
 - **World** is one book, shared by everyone in a scene: the town, its laws, a guild, a flood three springs ago.
-- **Character** is a book of its own for each character. Only that character knows it. In a scene with several characters each one is told only their own book, and the prompt says so; another character's entries are never put under their name. Pick the character at the top of the tab.
+- **Character** is a book of its own for each character. Only that character knows it. In a scene with several characters each one is told only their own book, and the prompt says so; another character's entries are never put under their name. Pick the character at the top of the tab. The same book shows on the character's profile, under **Life**, tab **Book of life**, beside the weeks the character remembers; its **Open in the Lore** brings you here with that character picked.
 
 Each tab shows how many entries it holds. Press "New entry" (in the title bar; on a phone, in the page) to write one. Each entry is a card with a stripe in the colour of its kind, its keys as chips and its text (long ones fold: "More"). The buttons on a card: **Edit** (the dialog), **Switch off** (kept, but nobody reads it; press again to switch it on), **Always remember** (pins it like the "Always" switch) and **Delete** (asks first). A search box looks in the titles, the texts and the keywords; the pills above the list filter by kind and show how many entries each kind has.
 

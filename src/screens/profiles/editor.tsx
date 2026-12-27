@@ -14,6 +14,7 @@ import { StatusesTab } from "./tabs/StatusesTab";
 import { ForumTab } from "./tabs/ForumTab";
 import { HabitsTab } from "./tabs/HabitsTab";
 import { LifeTab } from "./tabs/LifeTab";
+import { BookTab } from "./tabs/BookTab";
 import { RelationsTab } from "./tabs/RelationsTab";
 import { ModelTab } from "./tabs/ModelTab";
 import type { TabId, TabProps } from "./tabs/types";
@@ -128,6 +129,7 @@ export function ProfileEditor({ profile, form, dirty, tab, onTab, phone, onSet, 
     : id === "forum" ? <ForumTab {...props} />
     : id === "relations" ? <RelationsTab {...props} />
     : id === "life" ? <LifeTab {...props} />
+    : id === "book" ? <BookTab {...props} />
     : id === "model" ? <ModelTab {...props} />
     : <HabitsTab {...props} />;
 

@@ -13,6 +13,7 @@ markers, and a test keeps the copies identical. `map` lists the holders of each 
 | `public-facts-shared` | facts the user told openly | `test/public-facts.test.ts` |
 | `chat-life-shared` | one rumour for a chat | `test/chat-life.test.ts` |
 | `lore-shared`, `lore-inbox-shared` | picking entries; filing suggestions | `test/lore.test.ts`, `test/lore-community.test.ts` |
+| `book-shared` | the book of life: chapters, the budgets, `bookPick`, `bookBlock` (life, messenger, forum) | `test/book.test.ts` |
 | `invite-shared` | `inviteOf` | `test/invites.test.ts` |
 | `promise-shared` | agreements as text | `test/promises.test.ts` |
 | `images-shared`, `stickers-shared` | markers in a model's answer | `test/pictures.test.ts`, `test/stickers-characters.test.ts` |

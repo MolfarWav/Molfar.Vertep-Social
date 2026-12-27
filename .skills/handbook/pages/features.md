@@ -12,6 +12,8 @@ Built = in the code of this branch. "Not built" lists only what the design notes
 | Forum: boards, sub-forums, search, moderation, reactions, polls, reposts, gossip, chronicle, notices | built | `forum` |
 | A board tied to a quarter or a scene; preview of a post | not built | `forum` |
 | Diaries, world feed, known people, levels, ties, milestones, follows | built | `life-people` |
+| Book of life: a chapter a week from the diary, kept without a cap, the character's lore beside it | built; months that fold the weeks not built | `life-people` |
+| Promises between characters, older meetings recalled | not built: Molfar.Vertep#747 | `meetings-invites-agreements` |
 | Relationship map, family tree, reputation | built | `life-people` |
 | Growth, skills of characters, goals, mood of the day | built | `growth-goals-mood` |
 | Meetings between characters, invitations, agreements | built | `meetings-invites-agreements` |
