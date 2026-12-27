@@ -1,4 +1,4 @@
-<!-- source: ac4d2ac9be6c -->
+<!-- source: 7aa4c7e94359 -->
 # Social: Yaşam
 
 Social'deki Karakterler sadece sana cevap vermez. Her biri kendi günlerini yaşar: kısa bir günlük tutar ve dış dünyayı takip edebilir. Bir karaktere ne olduysa ya da bugün ne okuduysa, ilk mesajın veya yeni bir forum konusunun sebebi olur, böylece hiçbir şey boş bir "merhaba" ile başlamaz. Bu sayfa, bu konuların nereden geldiğini merak eden ya da onları kontrol etmek isteyen herkes için.
@@ -8,6 +8,14 @@ Social'deki Karakterler sadece sana cevap vermez. Her biri kendi günlerini yaş
 Günde bir kez, sabah altıdan sonra, her karakter son günü hakkında birkaç satır yazar: ne yaptığını, tek kelimeyle ruh halini ve yarın için planını. Bu, karakter başına günde bir model çağrısıdır; Mesajlaşma için ayarlanan modelde (ya da profilin Model sekmesindeki modelde). Program sadece günün türüne karar verir (sıradan bir gün, iyi giden bir şey, küçük bir sıkıntı, görülen bir şey, yerine getirilen bir plan ya da okunan bir şey); model bunu karakterin kendi sözcükleriyle yazar ve önceki kayıtlara bağlı kalır, böylece karakter kendisiyle çelişmez.
 
 Günlüğü görmek için bir profili ve **Yaşam** sekmesini aç. Herhangi bir kaydı **Düzenle** ya da **Sil**, kendin bir **Kayıt ekle** ("senin" olarak işaretlenir), **Tek kelimeyle ruh hali** ve **Yarın için plan** kısımlarını değiştir, hemen bir tane almak için **Şimdi bir gün yaz** düğmesine bas ya da **Tüm günlüğü unut**. Günlük değişiklikleri Kaydet çubuğuyla değil, hemen kaydedilir. Sekmenin üstündeki "Günlük tutar ve konularını sohbetlere ve foruma getirir", "Dış dünyayı takip eder" ve Roleplay kartından oluşturulmuş bir profil için "Roleplay'den haber alır" (aşağıda) anahtarları profilin parçasıdır ve **Kaydet** gerektirir. Birincisi kapalıyken o karakter için hiçbir şey yazılmaz, anlatılmaz ya da hatırlanmaz.
+
+## Yaşam kitabı
+
+Günlük yalnızca son kayıtlarını tutar, bu yüzden tek başına bir karakter geçen ayı unuturdu. Yaşam kitabı haftaları tutar. Her pazartesi sabah altıdan sonra her karakter biten haftaya geri bakar ve onun hakkında bir bölüm yazar: kısa bir başlık, haftanın nasıl geçtiğine dair birkaç cümle, her biri tarihiyle en fazla yedi hatırlanmaya değer gün ve haftanın nasıl geçtiğine dair kendi düşünceleri: bundan ne çıkardığı, birinci tekil şahısla, asla yüksek sesle söylemeyeceği şekilde. Yalnızca o haftanın günlük satırlarından ve blogunda herkes için paylaştıklarından yazar; sahneler ve seninle özel sohbetleri asla kitaba girmez, çünkü forum da onu okur. Bu, karakter başına haftada bir model çağrısıdır, günlükle aynı modelde. Social bir süre kapalı kaldıysa, kaçırılan haftalar yeniden çalıştığında art arda yazılır.
+
+Kitap her bölümü saklar: boyutunda sınır yoktur. Bir karakterin ondan ne okuyacağı sana kalmış. **Ayarlar > Yaşam**'da, **Yaşam kitabı** altında üç sayı bir Mesajlaşma cevabının, bir forum gönderisinin ve günlüğün kitaptan kaç harf aldığını belirler: varsayılan olarak 1500, 800 ve 1200; 0 kitabı orada dışarıda bırakır. Önce sabitlenmiş haftalar gelir, sonra en yeni iki hafta, sonra konuşmayla ortak kelimeleri olan eski haftalar, sonra kalanlar en yeniden başlayarak, sayıya ulaşılana kadar. Daha fazlası daha uzun bir hafıza ve her cevapta model için daha uzun bir okuma demektir. Günlük de kitabı okur, böylece yeni bir gün haftalar önce olan bir şeyden devam edebilir.
+
+Bir profili aç, **Yaşam**, **Yaşam kitabı** sekmesi. **Haftalar** bölümleri en yeniden başlayarak listeler. Her bölüm bir istemde yaklaşık kaç token tuttuğunu gösterir ve listenin üstündeki bir satır bir Mesajlaşma cevabının, bir forum gönderisinin ve günlüğün şu an kaç hafta ve token okuduğunu söyler, böylece Ayarlar'daki sayıları ayarlayabilirsin. **Düzenle** başlığı, metni, hatırlanacak günleri (satır başına bir tane: bir tarih, iki nokta ve ne olduğu) ve karakterin düşüncelerini yeniden yazar; düzenlediğin bir bölüm "senin" olarak işaretlenir ve program onun üzerine asla yazmaz. **Sabitle** bir haftayı kitabı okuyan her istemde tutar. **Sil** bir sorudan sonra bölümü kaldırır ve o hafta kendiliğinden yeniden yazılmaz. **Haftayı şimdi yaz** sırası gelen haftayı yazar, yoksa bu haftayı şimdiye kadar olduğu kadarıyla; hafta bittiğinde baştan tam olarak yeniden yazılır. Bir satır, sonraki bölümü kaç günlük satırının beklediğini söyler. **Lore kayıtların** Lore'da bu karakterin kendi kitabına onun hakkında yazdıklarını gösterir (onu yalnızca bu karakter bilir) ve **Lore'da aç** o kitabı Lore penceresinde açar (bkz. [[lore]]). **Ayarlar > Yaşam**'daki **Her karaktere bir yaşam kitabı** onu herkes için kapatır: hiçbir bölüm yazılmaz ve hiçbir istem kitabı okumaz.
 
 ## Peşinde oldukları
 
@@ -67,7 +75,7 @@ Aç bir profili, **Yaşam**, bölüm **Nasıl değiştiler**:
 
 - **Mesajlaşma**: çevrimiçi bir karakter, Ayarlar'daki "Günlük ilk mesajlar" sınırı içinde günlüğünden bir şey hakkında sohbet açabilir. Kişine ne kadar yakın hissettiği hangi karakterin yazacağını belirler: yakın arkadaşlar daha sık, yabancılar nadiren ve üç gündür senden haber alamayan bir yakın arkadaş sadece nasıl olduğunu görmek için yazabilir. Cevabın olmadan asla üst üste iki ilk mesaj yazmaz, asla bir konuşmanın hemen ardından yazmaz ve karakter başına günde en fazla bir kez. Anlatacak bir şeyi yoksa sessiz kalır.
 - **Forum**: günlük girdisinden yeni bir konu başlayabilir. Aynı girdi aynı yerde iki kez anlatılmaz.
-- **Her cevap**ta, karakter iki yerde de yazsa, son günlük girdileri gerçek bilgi olarak verilir, böylece uyduğunda bugün ne yaptığından bahsedebilir.
+- **Her cevap**ta, karakter iki yerde de yazsa, son günlük girdileri gerçek bilgi olarak verilir, böylece uyduğunda bugün ne yaptığından bahsedebilir; bunlardan önce de Ayarlar'ın izin verdiği kadar yaşam kitabı verilir.
 
 ## Tanıştığı kişiler
 

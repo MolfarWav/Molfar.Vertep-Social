@@ -11,6 +11,8 @@
  *       `networkHosts`). No model call per fetch. Text from outside is untrusted: it is capped, stripped of angle
  *       brackets and only ever quoted to a model as data. It sits in `.cache` (derived, left out of sync and backups).
  *   life/place.json              {name, lat, lon}  the weather place, looked up once when the user types it.
+ *   life/book/<profileId>.json   the book of life (Molfar.Vertep#747): a chapter per finished week, words by the model from the diary,
+ *       kept without a cap; see "the book of life" below. Read by the diary, the messenger and the forum within the user's budgets.
  *   life/people/<profileId>.json the people the character has met on the forum and in the messenger (see "people" below): counted by
  *       rules from what those plugins store, with a model-worded impression once a day. Read by the forum and the messenger.
  *
@@ -20,7 +22,12 @@
  *   DELETE /life/diary/<profile>/entry/<id>         -> {ok, diary}
  *   PUT    /life/diary/<profile>/state              {mood, plan, spirits} -> {ok, diary}; spirits = one of SPIRITS holds today by hand, "" lets go
  *   POST   /life/diary/<profile>/write              write a day now (testing); {ok, diary} or {ok: false, error, code?}
- *   DELETE /life/diary/<profile>                    forget the whole diary
+ *   DELETE /life/diary/<profile>                    forget the whole diary (and the diary lines waiting for the book)
+ *   GET    /life/book/<profile>                     {book: {chapters (newest first, each with its tokens), through, waiting, week, on, reads: {chat|forum|diary: {weeks, tokens}}}}
+ *   PUT    /life/book/<profile>/chapter/<id|new>    {title?, text?, days?, thought?, pinned?, from?, to?} the user's chapter or edit; {ok, chapter, book}
+ *   DELETE /life/book/<profile>/chapter/<id>        -> {ok, book}
+ *   DELETE /life/book/<profile>                     forget the whole book
+ *   POST   /life/book/<profile>/write               the week that is due, else this week so far; {ok, book} or {ok: false, error, code?}
  *   GET    /life/people/<profile>                   {people: [{key, name, kind, first, last, seen, toMe, fromMe, said, note, noteAt}]}
  *       plus `knownBy`: [{id, name, seen, note}], the other characters whose lists hold this one
  *   PUT    /life/people/<profile>/<key>             {note} the user words the impression of one person
@@ -173,6 +180,7 @@ export function readSettings(fsx) {
     cats,
     place: cut(str(l.place), 80),
     topics: cleanTopicSetting(l.topics),
+    book: l.book !== false,
     tz: typeof r.tzOffset === "number" && Number.isFinite(r.tzOffset) && Math.abs(r.tzOffset) <= 840 ? r.tzOffset : null,
     model: modelRef(isObj(r.models) ? r.models.messenger : ""),
   };
@@ -429,6 +437,152 @@ function profileIds(fsx) {
   return names.map((n) => /^([A-Za-z0-9_-]{1,60})\.json$/.exec(n)).filter(Boolean).map((m) => m[1]);
 }
 
+// <book-shared>
+// The book of life (Molfar.Vertep#747): a chapter per character per week, written by the life plugin from the diary (and the character's
+// own public journal posts) and kept without a cap in `life/book/<profile>.json`; only the life plugin writes it. A prompt reads only as
+// much as the user's budget for that surface allows (settings.json `life.bookChat`, `bookForum`, `bookDiary`, in characters; 0 = not
+// read): the pinned chapters, then the two newest, then older ones that share words with `hint`, then the rest newest first; a chapter
+// that does not fit whole goes without its dated lines, or not at all. Identical in the life, messenger and forum plugins
+// (test/book.test.ts pins the copies).
+const BOOK_DEFAULTS = { bookChat: 1500, bookForum: 800, bookDiary: 1200 };
+const BOOK_BUDGET_MAX = 40000;
+const BOOK_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const BOOK_TITLE = 80;
+const BOOK_TEXT = 1500;
+const BOOK_LINE = 240;
+const BOOK_LINES = 7;
+const BOOK_THOUGHT = 800;
+
+const bookPlain = (v, n) => {
+  const s = Array.from(String(typeof v === "string" ? v : ""), (ch) => (ch.charCodeAt(0) < 32 && ch !== "\n" ? " " : ch)).join("");
+  return cut(s.replace(/<[^>]*>/g, " ").replace(/[<>]/g, " ").replace(/[ \t]{2,}/g, " ").trim(), n);
+};
+
+/** One chapter as stored, or null when it is not one. */
+export function cleanChapter(c) {
+  if (!isObj(c) || typeof c.id !== "string" || !/^[A-Za-z0-9_-]{1,60}$/.test(c.id)) return null;
+  if (!BOOK_DAY.test(String(c.from)) || !BOOK_DAY.test(String(c.to)) || c.to < c.from) return null;
+  const text = bookPlain(c.text, BOOK_TEXT);
+  if (!text) return null;
+  const days = [];
+  for (const d of Array.isArray(c.days) ? c.days : []) {
+    if (!isObj(d) || !BOOK_DAY.test(String(d.day))) continue;
+    const t = bookPlain(d.text, BOOK_LINE).replace(/\s+/g, " ");
+    if (t && days.length < BOOK_LINES) days.push({ day: d.day, text: t });
+  }
+  days.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  return {
+    id: c.id,
+    from: c.from,
+    to: c.to,
+    title: bookPlain(c.title, BOOK_TITLE).replace(/\s+/g, " "),
+    text,
+    days,
+    thought: bookPlain(c.thought, BOOK_THOUGHT),
+    by: c.by === "you" ? "you" : "model",
+    pinned: c.pinned === true,
+    at: typeof c.at === "number" && Number.isFinite(c.at) ? c.at : 0,
+  };
+}
+
+/** The chapters of a character's book, oldest first; [] when there is none. */
+export function bookChapters(fsx, id) {
+  let d = null;
+  try {
+    d = JSON.parse(fsx.read("life/book/" + id + ".json"));
+  } catch {
+    return [];
+  }
+  const list = isObj(d) && Array.isArray(d.chapters) ? d.chapters.map(cleanChapter).filter(Boolean) : [];
+  return list.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+}
+
+/** How many characters of the book `surface` ("chat", "forum", "diary") may read: 0 when life or the book is off. */
+export function bookBudget(fsx, surface) {
+  let raw = null;
+  try {
+    raw = JSON.parse(fsx.read("settings.json"));
+  } catch {
+    raw = null;
+  }
+  const l = isObj(raw) && isObj(raw.life) ? raw.life : {};
+  if (l.on === false || l.book === false) return 0;
+  const key = surface === "forum" ? "bookForum" : surface === "diary" ? "bookDiary" : "bookChat";
+  const v = l[key];
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(BOOK_BUDGET_MAX, Math.round(v))) : BOOK_DEFAULTS[key];
+}
+
+const bookWords = (s) => String(s).toLowerCase().split(/[\s.,!?;:'"«»“”()[\]{}<>…—–\-_/\\|]+/).filter((w) => w.length >= 4);
+
+/** One chapter as prompt lines; `full` keeps its dated lines and the character's own thoughts on the week. */
+export function chapterLines(c, full) {
+  const head = "- " + c.from + " to " + c.to + (c.title ? " (" + c.title + ")" : "") + ": " + c.text;
+  if (!full) return [head];
+  return [head, ...c.days.map((d) => "  - " + d.day + ": " + d.text), ...(c.thought ? ["  What you made of that week, inside: " + c.thought] : [])];
+}
+
+/** The tokens a text costs a model, the same estimate as the engine's `estimateTextTokens` (src/agent/context-budget.ts). */
+export function bookTokens(text) {
+  let ascii = 0;
+  let alpha = 0;
+  let other = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) ascii++;
+    else if (c < 0x2e80) alpha++;
+    else other++;
+  }
+  return Math.ceil(ascii / 3.5 + alpha / 2 + other);
+}
+
+/** The chapters a prompt reads within `budget` characters, oldest first, each with `full` (its dated lines go too). */
+export function bookPick(chapters, budget, hint) {
+  if (!(budget > 0) || !chapters.length) return [];
+  const newest = chapters.slice().sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0));
+  const said = new Set(bookWords(hint || ""));
+  const hits = (c) => (said.size ? bookWords(c.title + " " + c.text + " " + c.days.map((d) => d.text).join(" ")).filter((w) => said.has(w)).length : 0);
+  const order = [];
+  const add = (c) => {
+    if (!order.includes(c)) order.push(c);
+  };
+  newest.filter((c) => c.pinned).forEach(add);
+  newest.slice(0, 2).forEach(add);
+  newest
+    .map((c) => ({ c, n: hits(c) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .forEach((x) => add(x.c));
+  newest.forEach(add);
+  const out = [];
+  let left = budget;
+  for (const c of order) {
+    const full = chapterLines(c, true).join("\n").length + 1;
+    if (full <= left) {
+      out.push({ c, full: true });
+      left -= full;
+      continue;
+    }
+    const short = chapterLines(c, false).join("\n").length + 1;
+    if (short <= left) {
+      out.push({ c, full: false });
+      left -= short;
+    }
+  }
+  return out.sort((a, b) => (a.c.from < b.c.from ? -1 : a.c.from > b.c.from ? 1 : 0));
+}
+
+/** The book's part of a prompt, or "": a heading and the picked chapters, oldest first. */
+export function bookBlock(fsx, id, surface, hint) {
+  const budget = bookBudget(fsx, surface);
+  if (!budget) return "";
+  const picked = bookPick(bookChapters(fsx, id), budget, hint);
+  if (!picked.length) return "";
+  const lines = ["Earlier weeks of your life, from your book of life (they happened: keep to them, never contradict them, bring them up only when it fits):"];
+  for (const x of picked) lines.push(...chapterLines(x.c, x.full));
+  return lines.join("\n");
+}
+// </book-shared>
+
 // ---------- the diary ----------
 
 function cleanEntry(e) {
@@ -463,6 +617,7 @@ export function readDiary(fsx, id) {
 }
 
 function writeDiary(fsx, id, d) {
+  if (d.entries.length > KEEP_ENTRIES) keepLoose(fsx, id, d.entries.slice(0, d.entries.length - KEEP_ENTRIES));
   fsx.write(diaryPath(id), JSON.stringify({ ...d, entries: d.entries.slice(-KEEP_ENTRIES) }, null, 2));
 }
 
@@ -683,10 +838,11 @@ export function daySystem(p) {
 }
 
 /** The user message of a diary call: the date, the schedule, the last entries, the plan, the shape of today, the answer format. */
-export function dayUser(p, diary, shape, now, tz) {
+export function dayUser(p, diary, shape, now, tz, book) {
   const lines = ["Today is " + dateWords(now, tz) + "."];
   const sched = scheduleLine(p.schedule, now, tz);
   if (sched) lines.push("Your schedule today: " + sched + ".");
+  if (book) lines.push(book);
   if (diary.entries.length) {
     lines.push("Your last diary entries, oldest first (they happened; continue from them, do not contradict them, do not repeat them):");
     for (const e of diary.entries.slice(-6)) lines.push("- " + e.day + ": " + cut(e.text, 240));
@@ -941,10 +1097,11 @@ export function waitedDay(fsx, id, diary, now) {
 /** Asks the model to write the day the rules chose. */
 function requestDay(host, key, settings, profile, diary, shape, now) {
   const model = profile.model || settings.model;
+  const recent = diary.entries.slice(-6).map((e) => e.text).join(" ");
   host.llm.request(key, {
     ...(model ? { model } : {}),
     systemPrompt: daySystem(profile),
-    messages: [{ role: "user", content: dayUser(profile, diary, shape, now, settings.tz) }],
+    messages: [{ role: "user", content: dayUser(profile, diary, shape, now, settings.tz, bookBlock(host.fs, profile.id, "diary", recent)) }],
     presetParams: { temperature: 0.9, max_tokens: roomy(500) },
   });
 }
@@ -966,9 +1123,291 @@ function fileDayResult(fsx, id, result, kind, item, now, tz) {
     writeDiary(fsx, id, diary);
     return failure(r.error || "the model's answer was not a diary");
   }
+  const before = diary.entries.slice();
   fileDay(diary, parsed, kind, item, now, tz);
+  keepLoose(fsx, id, before.filter((e) => !diary.entries.includes(e)));
   writeDiary(fsx, id, diary);
   return null;
+}
+
+// ---------- the book of life (Molfar.Vertep#747) ----------
+// life/book/<profileId>.json {chapters: [{id, from, to, title, text, days: [{day, text}], by, pinned, at}], through, loose: [diary entries],
+//   failedAt}. Once a local week is over (from Monday 06:00), one model call per character words a chapter of that week from its diary
+//   entries and its own public journal posts: a few sentences and up to seven dated lines. `through` is the last day a chapter covers, so a
+//   week is written once (a chapter the user deleted is not written again; "write now" can). The diary keeps only its last entries
+//   (KEEP_ENTRIES): one that leaves it before its week has a chapter waits in `loose`. Chapters have no cap (the owner's rule for memory:
+//   the size is his to set, as the budgets of Settings > Life, not ours); `loose` is a waiting room and is capped. Scenes and chats are
+//   left out on purpose: the forum reads the book, so nothing private may go into it.
+
+const BOOK_LOOSE_MAX = 300;
+const BOOK_ENTRY_CHARS = 300;
+const BOOK_POSTS = 6;
+const bookPath = (id) => "life/book/" + id + ".json";
+
+export const emptyBook = () => ({ chapters: [], through: "", loose: [], failedAt: 0 });
+
+export function readBook(fsx, id) {
+  const d = readJson(fsx, bookPath(id), null);
+  if (!isObj(d)) return emptyBook();
+  return {
+    chapters: bookChapters(fsx, id),
+    through: BOOK_DAY.test(String(d.through)) ? d.through : "",
+    loose: (Array.isArray(d.loose) ? d.loose : []).map(cleanEntry).filter(Boolean).slice(-BOOK_LOOSE_MAX),
+    failedAt: num(d.failedAt),
+  };
+}
+
+function writeBook(fsx, id, b) {
+  const loose = b.loose.filter((e) => !b.through || e.day > b.through).slice(-BOOK_LOOSE_MAX);
+  fsx.write(bookPath(id), JSON.stringify({ chapters: b.chapters, through: b.through, loose, failedAt: b.failedAt }, null, 2));
+}
+
+/** Diary entries that are about to leave the diary go to the book's waiting room while their week has no chapter. */
+function keepLoose(fsx, id, dropped) {
+  if (!dropped.length) return;
+  const b = readBook(fsx, id);
+  const fresh = dropped.filter((e) => (!b.through || e.day > b.through) && !b.loose.some((x) => x.id === e.id));
+  if (!fresh.length) return;
+  b.loose.push(...fresh);
+  writeBook(fsx, id, b);
+}
+
+const dayMs = (day) => Date.parse(day + "T00:00:00Z");
+const dayOfMs = (ms) => new Date(ms).toISOString().slice(0, 10);
+/** The Monday of the week a YYYY-MM-DD falls in. */
+export function weekStart(day) {
+  const ms = dayMs(day);
+  const wd = (new Date(ms).getUTCDay() + 6) % 7;
+  return dayOfMs(ms - wd * 86400000);
+}
+export const weekEnd = (from) => dayOfMs(dayMs(from) + 6 * 86400000);
+
+/** The diary lines a chapter of [from, to] is written from: the diary and its waiting room, oldest first, each once. */
+export function weekEntries(diary, book, from, to) {
+  const seen = new Set();
+  const out = [];
+  for (const e of [...book.loose, ...diary.entries]) {
+    if (!e.day || e.day < from || e.day > to || seen.has(e.id)) continue;
+    seen.add(e.id);
+    out.push(e);
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+/** The character's own posts for everyone in its journal in [from, to] (the journal plugin's file, read only). */
+export function weekPosts(fsx, id, from, to, tz) {
+  const d = readJson(fsx, "journal/" + id + ".json", null);
+  const posts = isObj(d) && Array.isArray(d.posts) ? d.posts : [];
+  return posts
+    .filter((x) => isObj(x) && Number.isFinite(x.at) && (x.visible === undefined || x.visible === "all") && (str(x.title) || str(x.text)))
+    .map((x) => ({ day: localDay(x.at, tz), at: x.at, title: oneLine(x.title, 80), text: oneLine(x.text, 240) }))
+    .filter((x) => x.day >= from && x.day <= to)
+    .sort((a, b) => a.at - b.at)
+    .slice(-BOOK_POSTS);
+}
+
+/**
+ * The week a chapter is due for, {from, to}, or null: the book on, after 06:00, not right after a failure, the oldest finished week after
+ * `through` that has diary lines. A finished week is one that ended before this local week began.
+ */
+export function bookDue(settings, profile, diary, book, now, tz) {
+  if (!settings.on || !settings.book || !profile.life.on) return null;
+  if (minutesOfDay(now, tz) < DAY_START_MIN) return null;
+  if (now - book.failedAt < FAIL_WAIT_MS) return null;
+  return dueWeek(diary, book, now, tz);
+}
+
+/** The oldest finished week after `through` that has diary lines, or null (no switch or clock gates: "write now" asks this too). */
+export function dueWeek(diary, book, now, tz) {
+  const thisWeek = weekStart(localDay(now, tz));
+  const days = [...book.loose, ...diary.entries].map((e) => e.day).filter((d) => BOOK_DAY.test(d) && d < thisWeek && (!book.through || d > book.through)).sort();
+  if (!days.length) return null;
+  const from = weekStart(days[0]);
+  return { from, to: weekEnd(from) };
+}
+
+/** The system prompt of a chapter. */
+export function bookSystem(p) {
+  const lines = ["You are " + p.name + ", a character. You are writing a chapter of your book of life: what one week of your life was, looking back on it."];
+  if (p.about) lines.push("Who you are: " + cut(p.about, 1000));
+  if (str(p.voice.text)) lines.push("How you write: " + cut(str(p.voice.text), 400));
+  lines.push("Write in the language of your diary lines. Write only from the lines given: never invent a person, a place or an event that is not in them.");
+  return lines.join("\n");
+}
+
+/** The user message of a chapter: the week, its diary lines, its posts, the chapter before, the answer format. */
+export function bookUser(week, entries, posts, before) {
+  const lines = ["The week: " + week.from + " to " + week.to + "."];
+  if (before) lines.push("The chapter before this one (" + before.from + " to " + before.to + "): " + cut(before.text, 600));
+  lines.push("Your diary lines of this week, oldest first:");
+  for (const e of entries) lines.push("- " + e.day + ": " + cut(e.text, BOOK_ENTRY_CHARS));
+  if (posts.length) {
+    lines.push("What you posted in your journal this week:");
+    for (const x of posts) lines.push("- " + x.day + ": " + [x.title, x.text].filter(Boolean).join(". "));
+  }
+  lines.push("Write the chapter: a short title of a few words, then three to five sentences in the first person, past tense, about what this week was for you: what happened, what changed, what stayed with you. Leave out the small things that did not matter.");
+  lines.push("Then the days worth remembering a year from now, at most " + BOOK_LINES + ", each one sentence with its date from the lines above. Fewer is better than padding.");
+  lines.push("Then your own thoughts on how the week went, two to four sentences, first person, the way you would think them and never say aloud: how you feel about it, what you make of it, what it leaves you hoping for or afraid of. Honest, in your own voice, from what happened.");
+  lines.push('Answer with JSON only: {"title": "...", "text": "...", "days": [{"day": "YYYY-MM-DD", "text": "..."}], "thought": "..."}');
+  return lines.join("\n");
+}
+
+/** A model answer as a chapter of `week`, or null. A plain text answer (small models) is the chapter's text with no dated lines. */
+export function parseChapter(text, week) {
+  const j = parseJsonReply(text);
+  let title = "";
+  let body = "";
+  let days = [];
+  let thought = "";
+  if (j) {
+    thought = oneLine(j.thought, BOOK_THOUGHT);
+    title = oneLine(j.title, BOOK_TITLE);
+    body = oneLine(j.text, BOOK_TEXT);
+    days = (Array.isArray(j.days) ? j.days : []).filter((d) => isObj(d) && BOOK_DAY.test(String(d.day)) && d.day >= week.from && d.day <= week.to).map((d) => ({ day: d.day, text: oneLine(d.text, BOOK_LINE) }));
+  } else {
+    const plainText = oneLine(String(text || "").replace(/<think(?:ing)?>[\s\S]*?(?:<\/think(?:ing)?>|$)/gi, ""), BOOK_TEXT);
+    if (plainText && !/[{}[\]]/.test(plainText) && plainText.length >= 40) body = plainText;
+  }
+  return body ? cleanChapter({ id: "w" + week.from.replace(/-/g, ""), from: week.from, to: week.to, title, text: body, days, thought, by: "model", at: 0 }) : null;
+}
+
+/** Files a chapter (mutates the book): it replaces the model's chapter of the same week, never the user's; `done` moves `through`. */
+export function fileChapter(book, chapter, now, done) {
+  const i = book.chapters.findIndex((c) => c.from === chapter.from);
+  const old = i >= 0 ? book.chapters[i] : null;
+  if (!old || old.by !== "you") {
+    const c = { ...chapter, at: now, pinned: old ? old.pinned : false };
+    if (i >= 0) book.chapters[i] = c;
+    else book.chapters.push(c);
+  }
+  book.chapters.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  if (done && (!book.through || chapter.to > book.through)) book.through = chapter.to;
+  book.failedAt = 0;
+  return book;
+}
+
+const bookKey = (id, from) => "bk:" + id + ":" + from;
+const parseBookKey = (key) => {
+  const m = /^bk:([A-Za-z0-9_-]+):(\d{4}-\d{2}-\d{2})$/.exec(String(key));
+  return m ? { id: m[1], from: m[2] } : null;
+};
+
+function requestChapter(host, key, settings, profile, diary, book, week) {
+  const model = profile.model || settings.model;
+  const before = book.chapters.filter((c) => c.from < week.from).pop() || null;
+  host.llm.request(key, {
+    ...(model ? { model } : {}),
+    systemPrompt: bookSystem(profile),
+    messages: [{ role: "user", content: bookUser(week, weekEntries(diary, book, week.from, week.to), weekPosts(host.fs, profile.id, week.from, week.to, settings.tz), before) }],
+    presetParams: { temperature: 0.5, max_tokens: roomy(900) },
+  });
+}
+
+/** Files a model result as the chapter of [from, to]; returns an error object or null. */
+function fileChapterResult(fsx, id, result, week, now, done) {
+  const book = readBook(fsx, id);
+  const r = isObj(result) ? result : {};
+  const chapter = r.error ? null : parseChapter(r.text, week);
+  if (!chapter) {
+    book.failedAt = now;
+    writeBook(fsx, id, book);
+    return failure(r.error || "the model's answer was not a chapter");
+  }
+  fileChapter(book, chapter, now, done);
+  writeBook(fsx, id, book);
+  return null;
+}
+
+/** The book as the screen shows it: newest chapter first, and how many diary lines wait for the next one. */
+export function bookView(fsx, id, settings, now) {
+  const b = readBook(fsx, id);
+  const d = readDiary(fsx, id);
+  const thisWeek = weekStart(localDay(now, settings.tz));
+  const waiting = new Set([...b.loose, ...d.entries].filter((e) => e.day && (!b.through || e.day > b.through)).map((e) => e.id)).size;
+  // what each surface reads of the book now (its budget, no talk to match), and what one chapter costs, so the user can size the budgets
+  const reads = {};
+  for (const surface of ["chat", "forum", "diary"]) {
+    const picked = bookPick(b.chapters, bookBudget(fsx, surface), "");
+    reads[surface] = { weeks: picked.length, tokens: picked.length ? bookTokens(picked.flatMap((x) => chapterLines(x.c, x.full)).join("\n")) : 0 };
+  }
+  const chapters = b.chapters.slice().reverse().map((c) => ({ ...c, tokens: bookTokens(chapterLines(c, true).join("\n")) }));
+  return { chapters, through: b.through, waiting, week: { from: thisWeek, to: weekEnd(thisWeek) }, on: settings.on && settings.book, reads };
+}
+
+function bookRoute(req, host, parts) {
+  const fsx = host.fs;
+  const id = idOf(parts[2]);
+  const p = id ? readProfile(fsx, id) : null;
+  if (!p) return ok({ error: "no such profile" }, 404);
+  const settings = readSettings(fsx);
+  const now = Date.now();
+  const sub = parts[3] || "";
+  const view = () => ({ book: bookView(fsx, id, settings, now) });
+  if (!sub && req.method === "GET") return ok(view());
+  if (sub === "chapter" && req.method === "PUT") {
+    const b = isObj(req.body) ? req.body : {};
+    const book = readBook(fsx, id);
+    const cid = parts[4] || "";
+    const old = cid && cid !== "new" ? book.chapters.find((c) => c.id === cid) : null;
+    if (cid && cid !== "new" && !old) return ok({ error: "no such chapter" }, 404);
+    const from = old ? old.from : BOOK_DAY.test(String(b.from)) ? String(b.from) : "";
+    const to = old ? old.to : BOOK_DAY.test(String(b.to)) ? String(b.to) : from;
+    if (!from || to < from) return ok({ error: "a chapter needs its days" }, 400);
+    if (!old && book.chapters.some((c) => c.from === from)) return ok({ error: "that week has a chapter" }, 409);
+    const onlyPin = old && Object.keys(b).every((k) => k === "pinned");
+    const c = cleanChapter({
+      id: old ? old.id : "y" + now.toString(36) + rid().slice(0, 3),
+      from,
+      to,
+      title: typeof b.title === "string" ? b.title : old ? old.title : "",
+      text: typeof b.text === "string" ? b.text : old ? old.text : "",
+      days: Array.isArray(b.days) ? b.days.filter((d) => isObj(d) && d.day >= from && d.day <= to) : old ? old.days : [],
+      thought: typeof b.thought === "string" ? b.thought : old ? old.thought : "",
+      by: onlyPin ? old.by : "you",
+      pinned: typeof b.pinned === "boolean" ? b.pinned : old ? old.pinned : false,
+      at: now,
+    });
+    if (!c) return ok({ error: "a chapter needs text" }, 400);
+    book.chapters = [...book.chapters.filter((x) => x.id !== c.id), c].sort((x, y) => (x.from < y.from ? -1 : x.from > y.from ? 1 : 0));
+    writeBook(fsx, id, book);
+    return ok({ ok: true, chapter: c, ...view() });
+  }
+  if (sub === "chapter" && req.method === "DELETE") {
+    const book = readBook(fsx, id);
+    const before = book.chapters.length;
+    book.chapters = book.chapters.filter((c) => c.id !== (parts[4] || ""));
+    if (book.chapters.length === before) return ok({ error: "no such chapter" }, 404);
+    writeBook(fsx, id, book);
+    return ok({ ok: true, ...view() });
+  }
+  if (!sub && req.method === "DELETE") {
+    try {
+      fsx.remove(bookPath(id));
+    } catch {
+      // nothing to remove
+    }
+    return ok({ ok: true, ...view() });
+  }
+  if (sub === "write" && req.method === "POST") {
+    // the week that is due, else this week so far (it is written again in full once it is over)
+    const stash = isObj(req.stash) ? req.stash : null;
+    if (!stash) {
+      const d = readDiary(fsx, id);
+      const book = readBook(fsx, id);
+      const due = dueWeek(d, book, now, settings.tz);
+      const today = localDay(now, settings.tz);
+      const week = due || { from: weekStart(today), to: today };
+      if (!weekEntries(d, book, week.from, week.to).length) return ok({ ok: false, error: "no diary lines for this week yet", code: "empty", ...view() });
+      requestChapter(host, "book", settings, p, d, book, week);
+      return { __llmPending: true, stash: { from: week.from, to: week.to, done: !!due } };
+    }
+    const week = { from: String(stash.from), to: String(stash.to) };
+    if (!BOOK_DAY.test(week.from) || !BOOK_DAY.test(week.to)) return ok({ error: "bad week" }, 400);
+    const err = fileChapterResult(fsx, id, host.llm.results.book, week, now, stash.done === true);
+    if (err) return ok({ ok: false, error: err.error, ...(err.code ? { code: err.code } : {}), ...view() });
+    return ok({ ok: true, ...view() });
+  }
+  return ok({ error: "not found" }, 404);
 }
 
 // ---------- the world feed: sources and parsing ----------
@@ -1265,6 +1704,8 @@ function diaryRoute(req, host, parts) {
     } catch {
       // nothing to remove
     }
+    const b = readBook(fsx, id);
+    if (b.loose.length) writeBook(fsx, id, { ...b, loose: [] });
     return ok({ ok: true, ...view(emptyDiary()) });
   }
   if (sub === "state" && req.method === "PUT") {
@@ -2401,6 +2842,7 @@ export function handleRoute(req, host) {
   if (parts[1] === "reputation" && req.method === "GET") return ok(reputationView(host.fs));
   if (parts[1] === "people") return peopleRoute(req, host, parts);
   if (parts[1] === "diary") return diaryRoute(req, host, parts);
+  if (parts[1] === "book") return bookRoute(req, host, parts);
   if (parts[1] === "world") return worldRoute(req, host, parts);
   if (parts[1] === "place" && req.method === "PUT") return placeRoute(req, host);
   return ok({ error: "not found" }, 404);
@@ -2411,7 +2853,7 @@ export function handleRoute(req, host) {
 /** Diaries and people lists of profiles that no longer exist are removed. */
 function sweep(fsx) {
   const alive = new Set(profileIds(fsx));
-  for (const [dir, pathOf] of [["life/diary", diaryPath], ["life/people", peoplePath]]) {
+  for (const [dir, pathOf] of [["life/diary", diaryPath], ["life/people", peoplePath], ["life/book", bookPath]]) {
     let names = [];
     try {
       names = fsx.list(dir);
@@ -2450,6 +2892,14 @@ export function onTick(_ctx, host) {
     for (const key of dayKeys) {
       const k = parseDayKey(key);
       if (k && readProfile(fsx, k.id)) fileDayResult(fsx, k.id, llm[key], k.kind, k.item, now, settings.tz);
+    }
+    return;
+  }
+  const bookKeys = Object.keys(llm).filter((k) => k.startsWith("bk:"));
+  if (bookKeys.length) {
+    for (const key of bookKeys) {
+      const k = parseBookKey(key);
+      if (k && readProfile(fsx, k.id)) fileChapterResult(fsx, k.id, llm[key], { from: k.from, to: weekEnd(k.from) }, now, true);
     }
     return;
   }
@@ -2495,6 +2945,20 @@ export function onTick(_ctx, host) {
     }
     requestDay(host, dayKey(id, shape), settings, p, d, shape, now);
     if (++asked >= TICK_DAYS) break;
+  }
+  if (!asked) {
+    // one chapter of the book of life per tick, after the diaries
+    for (const id of profileIds(fsx)) {
+      const p = readProfile(fsx, id);
+      if (!p) continue;
+      const d = readDiary(fsx, id);
+      const b = readBook(fsx, id);
+      const week = bookDue(settings, p, d, b, now, settings.tz);
+      if (!week) continue;
+      requestChapter(host, bookKey(id, week.from), settings, p, d, b, week);
+      asked++;
+      break;
+    }
   }
   if (!asked) {
     // one impression of the people met per tick, after the diaries

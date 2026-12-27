@@ -1,4 +1,4 @@
-<!-- source: 6d7f4e08a1fc -->
+<!-- source: 53ca93c34695 -->
 # Social: Lore
 
 Lore é aquilo de que seu mundo é feito: a cidade, suas regras e facções, e a vida privada de cada personagem. Você escreve isso como entradas curtas. Quando você joga uma cena ou escreve no Messenger, o modelo recebe as entradas que se encaixam no lugar e no que está sendo dito, então o café é o mesmo café toda vez. Abra com "Mais" no pé da barra lateral, depois "Lore" (no celular: o bloco "Lore" em "Mais").
@@ -8,7 +8,7 @@ Lore não é um registro do que aconteceu. O que as personagens disseram nos cha
 ## Dois livros
 
 - **Mundo** é um livro só, compartilhado por todos numa cena: a cidade, suas leis, uma guilda, uma enchente três primaveras atrás.
-- **Personagem** é um livro próprio para cada personagem. Só aquela personagem o conhece. Numa cena com várias personagens, cada uma recebe apenas o próprio livro, e o prompt diz isso; as entradas de outra personagem nunca são colocadas sob o nome dela. Escolha a personagem no topo da aba.
+- **Personagem** é um livro próprio para cada personagem. Só aquela personagem o conhece. Numa cena com várias personagens, cada uma recebe apenas o próprio livro, e o prompt diz isso; as entradas de outra personagem nunca são colocadas sob o nome dela. Escolha a personagem no topo da aba. O mesmo livro aparece no perfil da personagem, em **Vida**, aba **Livro da vida**, ao lado das semanas que a personagem lembra; o **Abrir no Lore** de lá traz você até aqui com essa personagem escolhida.
 
 Cada aba mostra quantas entradas tem. Aperte "Nova entrada" (na barra de título; no celular, na página) para escrever uma. Cada entrada é um cartão com uma faixa na cor do seu tipo, suas chaves como etiquetas e seu texto (os longos dobram: "Mais"). Os botões de um cartão: **Editar** (a janela), **Desligar** (mantida, mas ninguém lê; aperte de novo para ligar), **Lembrar sempre** (fixa como o interruptor "Sempre") e **Apagar** (pergunta antes). Uma caixa de busca procura nos títulos, nos textos e nas palavras-chave; as pílulas acima da lista filtram por tipo e mostram quantas entradas cada tipo tem.
 

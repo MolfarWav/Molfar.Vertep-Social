@@ -921,14 +921,165 @@ function lifeEntries(fsx, id) {
   return list.filter((e) => isObj(e) && typeof e.id === "string" && ID.test(e.id) && typeof e.text === "string" && str(e.text) && Number.isFinite(e.at));
 }
 
-/** The "recent days" block of a prompt: the last diary entries as true facts, or "". */
-export function recentDays(fsx, p, _now) {
+// <book-shared>
+// The book of life (Molfar.Vertep#747): a chapter per character per week, written by the life plugin from the diary (and the character's
+// own public journal posts) and kept without a cap in `life/book/<profile>.json`; only the life plugin writes it. A prompt reads only as
+// much as the user's budget for that surface allows (settings.json `life.bookChat`, `bookForum`, `bookDiary`, in characters; 0 = not
+// read): the pinned chapters, then the two newest, then older ones that share words with `hint`, then the rest newest first; a chapter
+// that does not fit whole goes without its dated lines, or not at all. Identical in the life, messenger and forum plugins
+// (test/book.test.ts pins the copies).
+const BOOK_DEFAULTS = { bookChat: 1500, bookForum: 800, bookDiary: 1200 };
+const BOOK_BUDGET_MAX = 40000;
+const BOOK_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const BOOK_TITLE = 80;
+const BOOK_TEXT = 1500;
+const BOOK_LINE = 240;
+const BOOK_LINES = 7;
+const BOOK_THOUGHT = 800;
+
+const bookPlain = (v, n) => {
+  const s = Array.from(String(typeof v === "string" ? v : ""), (ch) => (ch.charCodeAt(0) < 32 && ch !== "\n" ? " " : ch)).join("");
+  return cut(s.replace(/<[^>]*>/g, " ").replace(/[<>]/g, " ").replace(/[ \t]{2,}/g, " ").trim(), n);
+};
+
+/** One chapter as stored, or null when it is not one. */
+export function cleanChapter(c) {
+  if (!isObj(c) || typeof c.id !== "string" || !/^[A-Za-z0-9_-]{1,60}$/.test(c.id)) return null;
+  if (!BOOK_DAY.test(String(c.from)) || !BOOK_DAY.test(String(c.to)) || c.to < c.from) return null;
+  const text = bookPlain(c.text, BOOK_TEXT);
+  if (!text) return null;
+  const days = [];
+  for (const d of Array.isArray(c.days) ? c.days : []) {
+    if (!isObj(d) || !BOOK_DAY.test(String(d.day))) continue;
+    const t = bookPlain(d.text, BOOK_LINE).replace(/\s+/g, " ");
+    if (t && days.length < BOOK_LINES) days.push({ day: d.day, text: t });
+  }
+  days.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  return {
+    id: c.id,
+    from: c.from,
+    to: c.to,
+    title: bookPlain(c.title, BOOK_TITLE).replace(/\s+/g, " "),
+    text,
+    days,
+    thought: bookPlain(c.thought, BOOK_THOUGHT),
+    by: c.by === "you" ? "you" : "model",
+    pinned: c.pinned === true,
+    at: typeof c.at === "number" && Number.isFinite(c.at) ? c.at : 0,
+  };
+}
+
+/** The chapters of a character's book, oldest first; [] when there is none. */
+export function bookChapters(fsx, id) {
+  let d = null;
+  try {
+    d = JSON.parse(fsx.read("life/book/" + id + ".json"));
+  } catch {
+    return [];
+  }
+  const list = isObj(d) && Array.isArray(d.chapters) ? d.chapters.map(cleanChapter).filter(Boolean) : [];
+  return list.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+}
+
+/** How many characters of the book `surface` ("chat", "forum", "diary") may read: 0 when life or the book is off. */
+export function bookBudget(fsx, surface) {
+  let raw = null;
+  try {
+    raw = JSON.parse(fsx.read("settings.json"));
+  } catch {
+    raw = null;
+  }
+  const l = isObj(raw) && isObj(raw.life) ? raw.life : {};
+  if (l.on === false || l.book === false) return 0;
+  const key = surface === "forum" ? "bookForum" : surface === "diary" ? "bookDiary" : "bookChat";
+  const v = l[key];
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(BOOK_BUDGET_MAX, Math.round(v))) : BOOK_DEFAULTS[key];
+}
+
+const bookWords = (s) => String(s).toLowerCase().split(/[\s.,!?;:'"«»“”()[\]{}<>…—–\-_/\\|]+/).filter((w) => w.length >= 4);
+
+/** One chapter as prompt lines; `full` keeps its dated lines and the character's own thoughts on the week. */
+export function chapterLines(c, full) {
+  const head = "- " + c.from + " to " + c.to + (c.title ? " (" + c.title + ")" : "") + ": " + c.text;
+  if (!full) return [head];
+  return [head, ...c.days.map((d) => "  - " + d.day + ": " + d.text), ...(c.thought ? ["  What you made of that week, inside: " + c.thought] : [])];
+}
+
+/** The tokens a text costs a model, the same estimate as the engine's `estimateTextTokens` (src/agent/context-budget.ts). */
+export function bookTokens(text) {
+  let ascii = 0;
+  let alpha = 0;
+  let other = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) ascii++;
+    else if (c < 0x2e80) alpha++;
+    else other++;
+  }
+  return Math.ceil(ascii / 3.5 + alpha / 2 + other);
+}
+
+/** The chapters a prompt reads within `budget` characters, oldest first, each with `full` (its dated lines go too). */
+export function bookPick(chapters, budget, hint) {
+  if (!(budget > 0) || !chapters.length) return [];
+  const newest = chapters.slice().sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0));
+  const said = new Set(bookWords(hint || ""));
+  const hits = (c) => (said.size ? bookWords(c.title + " " + c.text + " " + c.days.map((d) => d.text).join(" ")).filter((w) => said.has(w)).length : 0);
+  const order = [];
+  const add = (c) => {
+    if (!order.includes(c)) order.push(c);
+  };
+  newest.filter((c) => c.pinned).forEach(add);
+  newest.slice(0, 2).forEach(add);
+  newest
+    .map((c) => ({ c, n: hits(c) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .forEach((x) => add(x.c));
+  newest.forEach(add);
+  const out = [];
+  let left = budget;
+  for (const c of order) {
+    const full = chapterLines(c, true).join("\n").length + 1;
+    if (full <= left) {
+      out.push({ c, full: true });
+      left -= full;
+      continue;
+    }
+    const short = chapterLines(c, false).join("\n").length + 1;
+    if (short <= left) {
+      out.push({ c, full: false });
+      left -= short;
+    }
+  }
+  return out.sort((a, b) => (a.c.from < b.c.from ? -1 : a.c.from > b.c.from ? 1 : 0));
+}
+
+/** The book's part of a prompt, or "": a heading and the picked chapters, oldest first. */
+export function bookBlock(fsx, id, surface, hint) {
+  const budget = bookBudget(fsx, surface);
+  if (!budget) return "";
+  const picked = bookPick(bookChapters(fsx, id), budget, hint);
+  if (!picked.length) return "";
+  const lines = ["Earlier weeks of your life, from your book of life (they happened: keep to them, never contradict them, bring them up only when it fits):"];
+  for (const x of picked) lines.push(...chapterLines(x.c, x.full));
+  return lines.join("\n");
+}
+// </book-shared>
+
+/**
+ * The "recent days" block of a prompt: the earlier weeks from the book of life (#747), then the last diary entries, as true facts, or "".
+ * `o.surface` is "chat" or "forum" (whose budget of Settings > Life the book uses), `o.hint` the words of the moment (older weeks that share them go first).
+ */
+export function recentDays(fsx, p, _now, o) {
   if (!lifeAllowed(fsx, p).diary) return "";
+  const opt = isObj(o) ? o : {};
+  const book = bookBlock(fsx, p.id, opt.surface === "forum" ? "forum" : "chat", typeof opt.hint === "string" ? opt.hint : "");
   const es = lifeEntries(fsx, p.id).slice(-LIFE_PROMPT_ENTRIES);
-  if (!es.length) return "";
+  if (!es.length) return book;
   const lines = ["What happened in your own recent days (it is true: keep to it, never contradict it, mention it only when it fits):"];
   for (const e of es) lines.push("- " + (typeof e.day === "string" ? e.day + ": " : "") + cut(str(e.text), 300));
-  return lines.join("\n");
+  return (book ? book + "\n" : "") + lines.join("\n");
 }
 
 const lifeWords = (s) => String(s).toLowerCase().split(/[\s.,!?;:'"«»“”()[\]{}<>…—–\-_/\\|]+/).filter((w) => w.length >= 4);
@@ -3569,7 +3720,7 @@ function requestPost(host, key, settings, author, userMessage, maxTokens, images
   const model = author.model || settings.model;
   host.llm.request(key, {
     ...(model ? { model } : {}),
-    systemPrompt: systemPromptFor(author, recentDays(host.fs, author, Date.now()), { images: images === true, stickers: stickerHint(stickerPacksFor(host.fs, author), Array.isArray(topics) && stickersLeft(host.fs, author, topics, Date.now()) > 0), ...(user ? { user } : {}), ...(met ? { met } : {}), lore: loreWorldFor(host.fs, "forum", author.id, about), preset, mode }),
+    systemPrompt: systemPromptFor(author, recentDays(host.fs, author, Date.now(), { surface: "forum", hint: typeof about === "string" ? about : "" }), { images: images === true, stickers: stickerHint(stickerPacksFor(host.fs, author), Array.isArray(topics) && stickersLeft(host.fs, author, topics, Date.now()) > 0), ...(user ? { user } : {}), ...(met ? { met } : {}), lore: loreWorldFor(host.fs, "forum", author.id, about), preset, mode }),
     messages: [{ role: "user", content: userMessage }],
     presetParams: { temperature: 0.9, max_tokens: roomy(maxTokens + planRoom(preset)) },
   });
@@ -3721,7 +3872,7 @@ function peekRoute(req, host) {
   const user = known === "stranger" ? { name: "", about: "" } : me ? { name: me.name, about: known === "knows" ? me.about : "", facts: publicFacts(fsx, p, pid), ...(met ? { met } : {}) } : null;
   const active = typeof q.preset === "string" && q.preset ? presetChosen(fsx, "forum", q.preset, PRESET_CLASSIC) : presetActive(fsx, "forum", PRESET_CLASSIC);
   const topics = loadTopics(fsx);
-  const r = promptFor(p, recentDays(fsx, p, now), {
+  const r = promptFor(p, recentDays(fsx, p, now, { surface: "forum" }), {
     preset: active,
     mode: "reply",
     user,

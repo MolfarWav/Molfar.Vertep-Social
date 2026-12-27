@@ -14,6 +14,7 @@ route returns `__llmPending` with a `stash`, and is called again with the answer
 | `st:` | stories | caption and picture prompt |
 | `jp:` `jc:` | journal | a post, a comment |
 | `pn:` | life | impressions of people (the diary has its own daily call) |
+| `bk:` | life | a chapter of the book of life: one finished week, one per tick after the diaries |
 | `gr:` | growth | the weekly review |
 | `go:` | goals | wording an aim |
 | `mt:` | meetings | what two characters said |

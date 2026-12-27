@@ -1,4 +1,4 @@
-<!-- source: 6d7f4e08a1fc -->
+<!-- source: 53ca93c34695 -->
 # Social: Lore
 
 Lore is waar je wereld van gemaakt is: de stad, de regels en facties, en het privéleven van elk personage. Je schrijft het als korte items. Als je een scène speelt of in de Messenger schrijft, krijgt het model de items die bij de plek en het gesprek passen, zodat het café elke keer hetzelfde café is. Open het met "Meer" onderaan de rail en dan "Lore" (op een telefoon: de tegel "Lore" op "Meer").
@@ -8,7 +8,7 @@ Lore is geen logboek van wat er gebeurd is. Wat de personages in chats zeiden, d
 ## Twee boeken
 
 - **Wereld** is één boek, gedeeld door iedereen in een scène: de stad, haar wetten, een gilde, een overstroming drie lentes geleden.
-- **Personage** is een eigen boek voor elk personage. Alleen dat personage kent het. In een scène met meerdere personages krijgt elk alleen zijn eigen boek, en de prompt zegt dat; de items van een ander personage komen nooit onder zijn naam. Kies het personage bovenaan het tabblad.
+- **Personage** is een eigen boek voor elk personage. Alleen dat personage kent het. In een scène met meerdere personages krijgt elk alleen zijn eigen boek, en de prompt zegt dat; de items van een ander personage komen nooit onder zijn naam. Kies het personage bovenaan het tabblad. Hetzelfde boek staat op het profiel van het personage, onder **Leven**, tabblad **Levensboek**, naast de weken die het personage zich herinnert; zijn **Openen in de Lore** brengt je hierheen met dat personage gekozen.
 
 Elk tabblad laat zien hoeveel items het bevat. Druk op "Nieuw item" (in de titelbalk; op een telefoon, in de pagina) om er een te schrijven. Elk item is een kaart met een streep in de kleur van zijn soort, zijn trefwoorden als chips en zijn tekst (lange vouwen dicht: "Meer"). De knoppen op een kaart: **Bewerken** (het dialoogvenster), **Uitzetten** (bewaard, maar niemand leest het; druk weer om het aan te zetten), **Altijd onthouden** (zet het vast zoals de schakelaar "Altijd") en **Verwijderen** (vraagt eerst). Een zoekvak zoekt in de titels, de teksten en de trefwoorden; de pillen boven de lijst filteren op soort en laten zien hoeveel items elke soort heeft.
 

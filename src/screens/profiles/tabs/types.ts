@@ -21,6 +21,6 @@ export interface TabProps {
   onView?: (mode: "map" | "family") => void;
 }
 
-export type TabId = "about" | "relations" | "voice" | "statuses" | "forum" | "habits" | "life" | "model";
-export const TAB_IDS: TabId[] = ["about", "relations", "voice", "statuses", "forum", "habits", "life", "model"];
+export type TabId = "about" | "relations" | "voice" | "statuses" | "forum" | "habits" | "life" | "book" | "model";
+export const TAB_IDS: TabId[] = ["about", "relations", "voice", "statuses", "forum", "habits", "life", "book", "model"];
 export const isTab = (v: unknown): v is TabId => typeof v === "string" && (TAB_IDS as string[]).includes(v);

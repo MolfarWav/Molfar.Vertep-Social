@@ -1,4 +1,4 @@
-<!-- source: ac4d2ac9be6c -->
+<!-- source: 7aa4c7e94359 -->
 # Social: Życie
 
 Postacie w Social nie tylko odpowiadają tobie. Każda z nich żyje własnymi dniami: prowadzi krótki pamiętnik i może śledzić świat zewnętrzny. To, co przydarzyło się postaci albo co dziś przeczytała, staje się powodem pierwszej wiadomości albo nowego tematu na forum, więc nic nie zaczyna się od gołego „cześć”. Ta strona jest dla każdego, kto się zastanawia, skąd biorą się te tematy, albo chce nad nimi zapanować.
@@ -8,6 +8,14 @@ Postacie w Social nie tylko odpowiadają tobie. Każda z nich żyje własnymi dn
 Raz dziennie, po szóstej rano, każda postać pisze kilka linijek o swoim ostatnim dniu: co robiła, jedno słowo nastroju i plan na jutro. To jedno wywołanie modelu na postać na dzień, na modelu ustawionym dla Komunikatora (albo tym w zakładce Model w profilu). Program decyduje tylko o rodzaju dnia (zwykły, coś się udało, drobna przykrość, coś zobaczone, plan wykonany albo coś przeczytane); model ubiera to w słowa samej postaci i trzyma się wcześniejszych wpisów, żeby postać nie zaprzeczała sama sobie.
 
 Otwórz profil i jego zakładkę **Życie**, żeby zobaczyć pamiętnik. Możesz **Edytować** albo **Usunąć** dowolny wpis, **Dodać wpis** od siebie (oznaczony jako „twój”), zmienić **Nastrój jednym słowem** i **Plan na jutro**, nacisnąć **Napisz dzień teraz**, żeby dostać jeden od razu, albo **Zapomnij cały pamiętnik**. Zmiany w pamiętniku zapisują się od razu, nie paskiem Zapisz. Przełączniki na górze zakładki, „Prowadzi pamiętnik i wnosi jego tematy do rozmów i na forum”, „Śledzi świat zewnętrzny” i, dla profilu zrobionego z karty Roleplay, „Słyszy wiadomości z Roleplay” (niżej), są częścią profilu i wymagają **Zapisz**. Gdy pierwszy jest wyłączony, nic nie jest pisane, opowiadane ani pamiętane dla tej postaci.
+
+## Księga życia
+
+Pamiętnik zachowuje tylko ostatnie wpisy, więc sama z siebie postać zapomniałaby, co było w zeszłym miesiącu. Księga życia zachowuje tygodnie. W każdy poniedziałek po szóstej rano każda postać spogląda wstecz na tydzień, który się skończył, i pisze o nim rozdział: krótki tytuł, kilka zdań o tym, jaki był tydzień, do siedmiu dni wartych zapamiętania, każdy z datą, i własne myśli o tym, jak minął tydzień: co o nim sądzi, w pierwszej osobie, tak jak nigdy nie powiedziałaby tego na głos. Pisze tylko ze swoich wpisów w pamiętniku z tego tygodnia i z tego, co opublikowała dla wszystkich w swoim Dzienniku; sceny i twoje prywatne czaty nigdy nie trafiają do księgi, bo czyta ją też forum. To jedno wywołanie modelu na postać tygodniowo, na tym samym modelu co pamiętnik. Jeśli Social był przez jakiś czas zamknięty, pominięte tygodnie zostaną napisane jeden po drugim, gdy znów zostanie uruchomiony.
+
+Księga zachowuje każdy rozdział: jej rozmiar nie ma limitu. Ile postać z niej czyta, decydujesz ty. W **Ustawienia > Życie**, pod **Księga życia**, trzy liczby mówią, ile znaków księgi bierze odpowiedź w Komunikatorze, post na forum i pamiętnik: domyślnie 1500, 800 i 1200, a 0 pomija tam księgę. Najpierw idą przypięte tygodnie, potem dwa najnowsze, potem starsze tygodnie, które mają wspólne słowa z rozmową, a potem reszta od najnowszych, aż do osiągnięcia liczby. Więcej to dłuższa pamięć i dłuższa lektura dla modelu przy każdej odpowiedzi. Pamiętnik też czyta księgę, więc nowy dzień może nawiązać do czegoś, co wydarzyło się tygodnie temu.
+
+Otwórz profil, **Życie**, zakładkę **Księga życia**. **Tygodnie** wymieniają rozdziały, od najnowszych. Każdy rozdział pokazuje, mniej więcej ile tokenów kosztuje w prompcie, a wiersz nad listą mówi, ile tygodni i tokenów czytają teraz odpowiedź w Komunikatorze, post na forum i pamiętnik, żebyś mógł dobrać liczby w Ustawieniach. **Edytuj** zmienia tytuł, tekst, dni do zapamiętania (jeden w wierszu: data, dwukropek i co się wydarzyło) i myśli postaci; rozdział, który edytowałeś, jest oznaczony jako „twój” i program nigdy go nie nadpisuje. **Przypnij** zatrzymuje tydzień w każdym prompcie, który czyta księgę. **Usuń** usuwa rozdział po pytaniu, a ten tydzień nie zostanie sam napisany ponownie. **Napisz tydzień teraz** pisze tydzień, na który przyszła pora, albo bieżący tydzień do tej pory, gdy żaden nie czeka; tydzień zostanie napisany ponownie w całości, gdy się skończy. Wiersz mówi, ile wpisów w pamiętniku czeka na następny rozdział. **Twoje wpisy w Lore** pokazuje, co napisałeś o tej postaci w jej własnej księdze w Lore, którą zna tylko ta postać, a **Otwórz w Lore** otwiera tę księgę w oknie Lore (zobacz [[lore]]). **Księga życia dla każdej postaci** w **Ustawienia > Życie** wyłącza ją dla wszystkich: nie powstają żadne rozdziały i żaden prompt nie czyta księgi.
 
 ## Do czego dążą
 
@@ -67,7 +75,7 @@ Cechy (pewność siebie, zaufanie i reszta **Życia wewnętrznego**) przesuwają
 
 - **Komunikator**: postać, która jest online, może zacząć czat o czymś ze swojego pamiętnika, w granicach "Pierwszych wiadomości dziennie" w Ustawieniach. To, jak blisko czuje się twoją personą, wpływa na to, która postać pisze: bliscy przyjaciele częściej, obcym rzadko, a bliski przyjaciel, który nie słyszał od ciebie od trzech dni, może napisać tylko, żeby zobaczyć, jak się masz. Nigdy nie pisze dwóch pierwszych wiadomości pod rząd bez twojej odpowiedzi, nigdy zaraz po rozmowie i najwyżej raz dziennie na postać. Gdy nie ma czego powiedzieć, milczy.
 - **Forum**: nowy temat może się zacząć od wpisu z pamiętnika. Ten sam wpis nie jest opowiadany dwa razy w tym samym miejscu.
-- **Każda odpowiedź**, którą postać pisze w każdym z tych miejsc, dostaje swoje ostatnie wpisy z pamiętnika jako fakty, więc może wspomnieć o tym, co dziś robiła, gdy pasuje.
+- **Każda odpowiedź**, którą postać pisze w każdym z tych miejsc, dostaje swoje ostatnie wpisy z pamiętnika jako fakty, więc może wspomnieć o tym, co dziś robiła, gdy pasuje, a przed nimi tyle swojej księgi życia, ile pozwalają Ustawienia.
 
 ## Ludzie, których spotkała
 

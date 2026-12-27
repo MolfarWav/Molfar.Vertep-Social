@@ -600,6 +600,14 @@ export const DEFAULT_SETTINGS = {
     festivals: true,
     /** The town holds a fair or a concert by itself, at most once a week. */
     festivalsTown: true,
+    /**
+     * The book of life (Molfar.Vertep#747): once a week the life plugin words a chapter of each character's week from its diary (one model
+     * call per character a week). The book has no cap; the three numbers are how many characters of it a reply, a forum post and the diary read (0 = none).
+     */
+    book: true,
+    bookChat: 1500,
+    bookForum: 800,
+    bookDiary: 1200,
     cats: { news: true, politics: true, games: true, film: true, anime: true, science: true, culture: true, weather: true, reddit: true },
     place: "",
     /** Subjects the outside feed keeps (issue #358): ids of the Life plugin's list, and the user's own ({id, label, words}). Empty = every category. */
@@ -677,6 +685,10 @@ export function mergeSettings(base, patch) {
       tales: bool(l.tales, bool(bl.tales, true)),
       festivals: bool(l.festivals, bool(bl.festivals, true)),
       festivalsTown: bool(l.festivalsTown, bool(bl.festivalsTown, true)),
+      book: bool(l.book, bool(bl.book, true)),
+      bookChat: clampInt(l.bookChat, 0, 40000, Number.isInteger(bl.bookChat) ? bl.bookChat : 1500),
+      bookForum: clampInt(l.bookForum, 0, 40000, Number.isInteger(bl.bookForum) ? bl.bookForum : 800),
+      bookDiary: clampInt(l.bookDiary, 0, 40000, Number.isInteger(bl.bookDiary) ? bl.bookDiary : 1200),
       cats,
       place: typeof l.place === "string" ? plain(l.place, 80) : typeof bl.place === "string" ? bl.place : "",
       topics: "topics" in l ? cleanTopics(l.topics) : cleanTopics(bl.topics),
@@ -893,7 +905,7 @@ export function forgetPersona(fsx, id) {
 export const RESET_PARTS = {
   forum: ["forum/topics", "forum/boards.json", "forum/events.json", "forum/life-used.json", "forum/gossip.json", "forum/log.json", "forum/learn.json"],
   chats: ["chats", "chatter", "clubs", "scenes", "whatif", "invites.json", "promises.json", "firstlog.json", "contacts.json", ".cache/recall", "forum/facts"],
-  diaries: ["life/diary", "life/people", "life/people-meta.json", "life/spirits.json", "stories", "meetings.json", "tales.json", "festivals.json"],
+  diaries: ["life/diary", "life/book", "life/people", "life/people-meta.json", "life/spirits.json", "stories", "meetings.json", "tales.json", "festivals.json"],
   journal: ["journal"],
   lore: ["lore", "worldevents"],
   personas: ["you.json", "crossings", "city/residents", "city/venues.json"],
@@ -2321,6 +2333,12 @@ export function handleRoute(req, host) {
     // and so does the list of people it has met (life/people)
     try {
       host.fs.remove("life/people/" + m[1] + ".json");
+    } catch {
+      /* none yet */
+    }
+    // and its book of life (life/book, #747)
+    try {
+      host.fs.remove("life/book/" + m[1] + ".json");
     } catch {
       /* none yet */
     }

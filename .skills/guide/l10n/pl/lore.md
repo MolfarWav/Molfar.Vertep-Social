@@ -1,4 +1,4 @@
-<!-- source: 6d7f4e08a1fc -->
+<!-- source: 53ca93c34695 -->
 # Social: Lore
 
 Lore to jest to, z czego zrobiony jest twój świat: miasteczko, jego zasady i frakcje oraz prywatne życie każdej postaci. Piszesz je jako krótkie wpisy. Kiedy grasz scenę albo piszesz w Komunikatorze, model dostaje wpisy, które pasują do miejsca i do tego, co jest mówione, więc kawiarnia jest tą samą kawiarnią za każdym razem. Otwórz je przez "Więcej" na dole paska, potem "Lore" (na telefonie: kafelek "Lore" na "Więcej").
@@ -8,7 +8,7 @@ Lore to nie jest zapis tego, co się wydarzyło. To, co postacie powiedziały w 
 ## Dwie księgi
 
 - **Świat** to jedna księga, wspólna dla wszystkich w scenie: miasteczko, jego prawa, gildia, powódź trzy wiosny temu.
-- **Postać** to osobna księga dla każdej postaci. Zna ją tylko ta postać. W scenie z kilkoma postaciami każda dostaje tylko swoją księgę i prompt to mówi; wpisy innej postaci nigdy nie trafiają pod jej imieniem. Wybierz postać na górze zakładki.
+- **Postać** to osobna księga dla każdej postaci. Zna ją tylko ta postać. W scenie z kilkoma postaciami każda dostaje tylko swoją księgę i prompt to mówi; wpisy innej postaci nigdy nie trafiają pod jej imieniem. Wybierz postać na górze zakładki. Ta sama księga jest widoczna w profilu postaci, w **Życie**, zakładka **Księga życia**, obok tygodni, które postać pamięta; jej **Otwórz w Lore** przenosi cię tutaj z wybraną tą postacią.
 
 Każda zakładka pokazuje, ile ma wpisów. Naciśnij "Nowy wpis" (na pasku tytułu; na telefonie na stronie), żeby napisać jeden. Każdy wpis to karta z paskiem w kolorze swojego rodzaju, słowami kluczowymi jako chipami i tekstem (długie się zwijają: "Więcej"). Przyciski na karcie: **Edytuj** (okno dialogowe), **Wyłącz** (zostaje, ale nikt go nie czyta; naciśnij ponownie, żeby włączyć), **Pamiętaj zawsze** (przypina go jak przełącznik "Zawsze") i **Usuń** (najpierw pyta). Pole wyszukiwania szuka w tytułach, tekstach i słowach kluczowych; pigułki nad listą filtrują po rodzaju i pokazują, ile wpisów ma każdy rodzaj.
 

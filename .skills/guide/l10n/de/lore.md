@@ -1,4 +1,4 @@
-<!-- source: 6d7f4e08a1fc -->
+<!-- source: 53ca93c34695 -->
 # Social: Lore
 
 Lore ist das, woraus deine Welt besteht: die Stadt, ihre Regeln und Fraktionen und das Privatleben jedes Charakters. Du schreibst es als kurze Einträge. Wenn du eine Szene spielst oder im Messenger schreibst, werden dem Modell die Einträge mitgeteilt, die zum Ort und zum Gesagten passen, damit das Café jedes Mal dasselbe Café ist. Öffne es mit „Mehr" unten in der Leiste, dann „Lore" (auf dem Handy: die Kachel „Lore" unter „Mehr").
@@ -8,7 +8,7 @@ Lore ist kein Protokoll dessen, was passiert ist. Was die Charaktere in Chats ge
 ## Zwei Bücher
 
 - **Welt** ist ein Buch, das alle in einer Szene teilen: die Stadt, ihre Gesetze, eine Gilde, eine Flut vor drei Frühlingen.
-- **Charakter** ist ein eigenes Buch für jeden Charakter. Nur dieser Charakter kennt es. In einer Szene mit mehreren Charakteren wird jedem nur sein eigenes Buch mitgeteilt, und der Prompt sagt das; die Einträge eines anderen Charakters werden nie unter seinem Namen eingefügt. Wähle den Charakter oben im Tab.
+- **Charakter** ist ein eigenes Buch für jeden Charakter. Nur dieser Charakter kennt es. In einer Szene mit mehreren Charakteren wird jedem nur sein eigenes Buch mitgeteilt, und der Prompt sagt das; die Einträge eines anderen Charakters werden nie unter seinem Namen eingefügt. Wähle den Charakter oben im Tab. Dasselbe Buch erscheint im Profil des Charakters unter **Leben**, Tab **Lebensbuch**, neben den Wochen, an die sich der Charakter erinnert; sein **In der Lore öffnen** bringt dich hierher, mit diesem Charakter ausgewählt.
 
 Jeder Tab zeigt, wie viele Einträge er enthält. Drücke „Neuer Eintrag" (in der Titelleiste; auf dem Handy auf der Seite), um einen zu schreiben. Jeder Eintrag ist eine Karte mit einem Streifen in der Farbe seiner Art, seinen Schlüsseln als Chips und seinem Text (lange werden eingeklappt: „Mehr"). Die Buttons auf einer Karte: **Bearbeiten** (der Dialog), **Ausschalten** (bleibt erhalten, aber niemand liest ihn; drücke erneut, um ihn einzuschalten), **Immer merken** (heftet ihn an wie den Schalter „Immer") und **Löschen** (fragt zuerst). Ein Suchfeld sucht in den Titeln, den Texten und den Schlüsselwörtern; die Pills über der Liste filtern nach Art und zeigen, wie viele Einträge jede Art hat.
 

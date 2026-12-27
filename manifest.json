@@ -1,6 +1,6 @@
 {
   "name": "Social",
-  "version": "0.25.3",
+  "version": "0.26.0",
   "engine": ">=1.0.0",
   "kind": "app",
   "settingsView": "settings",
