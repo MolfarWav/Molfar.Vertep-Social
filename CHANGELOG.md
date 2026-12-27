@@ -5,6 +5,8 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.26.2 (2026-12-27)
+
 - The contents list of the user guide that the built-in agent reads now names what the pages really cover: a place of your own, town stories, festivals, the wallet, clubs, the book of life and more. Before, it could miss the right page.
 
 ## 0.26.1 (2026-12-27)
