@@ -8,6 +8,8 @@ import { Ava, bgOf, initial } from "./Ava";
 import { ChatIcon } from "./Icons";
 import { boardHue } from "./ForumTree";
 import { countLabel } from "./labels";
+import { lookClass } from "./looks";
+import { LookPick } from "./LookPick";
 
 function iconColor(b: ForumBoard): string {
   return b.unread ? "var(--accent)" : "var(--muted)";
@@ -81,13 +83,16 @@ export function BoardTable({ categories, onBoard, onTopic }: { categories: Forum
 }
 
 /** Desktop: each category is a label and a grid of board tiles (a coloured square, the name, what it is about, the counts, the last post). */
-export function BoardGrid({ categories, onBoard, onTopic }: { categories: ForumCategory[]; onBoard: (id: string) => void; onTopic: (id?: string) => void }) {
+export function BoardGrid({ categories, onBoard, onTopic, onLook }: { categories: ForumCategory[]; onBoard: (id: string) => void; onTopic: (id?: string) => void; onLook?: (category: string, look: string) => void }) {
   const t = useT();
   return (
     <>
       {categories.map((c) => (
-        <section className="bg-cat" key={c.id} aria-label={c.name}>
-          <h3 className="bg-h">{c.name}</h3>
+        <section className={`bg-cat${lookClass(c.look)}`} key={c.id} aria-label={c.name}>
+          <div className="bg-hrow">
+            <h3 className="bg-h">{c.name}</h3>
+            {onLook && <LookPick name={c.name} look={c.look} onLook={(l) => onLook(c.id, l)} />}
+          </div>
           <div className="bg-grid">
             {c.boards.map((b) => (
               <div className={`bg-tile${b.unread ? " is-new" : ""}`} key={b.id} style={{ "--h": boardHue(b.name) } as CSSProperties}>
@@ -136,13 +141,16 @@ export function BoardGrid({ categories, onBoard, onTopic }: { categories: ForumC
   );
 }
 
-export function BoardCards({ categories, onBoard, onTopic }: { categories: ForumCategory[]; onBoard: (id: string) => void; onTopic: (id?: string) => void }) {
+export function BoardCards({ categories, onBoard, onTopic, onLook }: { categories: ForumCategory[]; onBoard: (id: string) => void; onTopic: (id?: string) => void; onLook?: (category: string, look: string) => void }) {
   const t = useT();
   return (
     <>
       {categories.map((c) => (
-        <div className="pcat" key={c.id}>
-          <div className="pbar">{c.name}</div>
+        <div className={`pcat${lookClass(c.look)}`} key={c.id}>
+          <div className="pbar">
+            <span>{c.name}</span>
+            {onLook && <LookPick name={c.name} look={c.look} onLook={(l) => onLook(c.id, l)} />}
+          </div>
           {c.boards
             .filter((b) => b.onPhone !== false)
             .map((b) => (

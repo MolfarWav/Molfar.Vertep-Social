@@ -39,6 +39,8 @@ export interface HomeProps {
   onDefaults: () => void;
   /** Adds a board; resolves to an error text, or null when it worked. */
   onAddBoard: (category: string, name: string, desc: string, parent?: string) => Promise<string | null>;
+  /** Picks a category's look (#356). */
+  onLook?: (category: string, look: string) => void;
   /** Opens the search page with the words typed in the field (real forum only; the preview's search is mock). */
   onSearch?: (q: string) => void;
   /** Replies and reactions to the user's posts that have not been seen, and the button that opens the list (real forum only). */
@@ -55,7 +57,7 @@ export function Home(p: HomeProps) {
   const notice = <NoticeLine notice={p.notice} onClose={p.onCloseNotice} />;
   const boards = has ? (
     <>
-      {p.phone ? <BoardCards categories={p.categories} onBoard={p.onBoard} onTopic={p.onTopic} /> : <BoardGrid categories={p.categories} onBoard={p.onBoard} onTopic={p.onTopic} />}
+      {p.phone ? <BoardCards categories={p.categories} onBoard={p.onBoard} onTopic={p.onTopic} onLook={p.onLook} /> : <BoardGrid categories={p.categories} onBoard={p.onBoard} onTopic={p.onTopic} onLook={p.onLook} />}
       {p.live && <NewBoard categories={p.categories.map((c) => c.name)} tops={p.categories.flatMap((c) => c.boards.map((b) => ({ category: c.name, id: b.id, name: b.name })))} onAdd={p.onAddBoard} />}
     </>
   ) : (

@@ -2,7 +2,7 @@
 // (plugins/forum/plugin.js) through the app's routes; the pages are the same components the design preview uses.
 import { imageBody } from "@/pictures/use-picture";
 import { refreshImages } from "@/pictures/worker";
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "./forum.css";
 import { currentLang, useT } from "@/i18n/index";
 import { call } from "@/lib/api";
@@ -31,6 +31,7 @@ import {
   type EngineNotices,
   type EngineSearch,
   type EngineTopicPage,
+  type WriteNotice,
 } from "./model";
 import { NewTopic } from "./NewTopic";
 import { NoticesPage } from "./NoticesPage";
@@ -160,6 +161,17 @@ export function ForumLive() {
     }
   };
 
+  const [lookNotice, setLookNotice] = useState<WriteNotice | null>(null);
+  const pickLook = async (category: string, look: string) => {
+    setLookNotice(null);
+    try {
+      await call("POST", "/forum/category-look", { category, look });
+      await home.reload();
+    } catch (e) {
+      setLookNotice({ kind: "error", text: t("forum.look.failed", { error: messageOf(e) }) });
+    }
+  };
+
   // on a desktop every page sits beside the tree of boards (concept board M1)
   const cats = useMemo(() => (home.data ? categoriesFromEngine(home.data, lang, t) : []), [home.data, lang, t]);
   const current = route.view === "board" ? route.id : route.view === "topic" ? (topic.data?.topic.board.id ?? "") : route.view === "new" ? route.board : "";
@@ -272,6 +284,7 @@ export function ForumLive() {
         live
         title={info?.title ?? ""}
         category={info?.board.category ?? ""}
+        look={info?.board.look}
         board={info ? { id: info.board.id, name: info.board.name } : null}
         posts={page ? postsFromEngine(page, now, lang, t) : null}
         error={topic.error}
@@ -383,9 +396,13 @@ export function ForumLive() {
       selfName={t("shell.me")}
       stats={data.stats}
       writing={write.busy}
-      notice={write.notice}
-      onCloseNotice={write.dismiss}
+      notice={lookNotice ?? write.notice}
+      onCloseNotice={() => {
+        setLookNotice(null);
+        write.dismiss();
+      }}
       onWriteNow={write.run}
+      onLook={(category, look) => void pickLook(category, look)}
       onSwitchOn={() => {
         void call("PUT", "/settings", { autonomous: true })
           .catch(() => undefined)

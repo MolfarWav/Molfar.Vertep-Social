@@ -12,6 +12,7 @@ import { PollCard } from "./PollCard";
 import { PostCard } from "./PostCard";
 import { NoticeLine, WriteNowButton } from "./Strip";
 import { useMention } from "./mention";
+import { lookClass } from "./looks";
 
 export interface TopicViewProps {
   phone: boolean;
@@ -20,6 +21,8 @@ export interface TopicViewProps {
   title: string;
   category: string;
   board: { id: string; name: string } | null;
+  /** The category's look (#356). */
+  look?: string;
   posts: ShownPost[] | null;
   error: string;
   locked: boolean;
@@ -191,7 +194,7 @@ export function TopicView(p: TopicViewProps) {
 
   if (p.phone) {
     return (
-      <div className="s-forum is-phone is-topic" ref={root}>
+      <div className={`s-forum is-phone is-topic${lookClass(p.look)}`} ref={root}>
         <header className="hd">
           <button type="button" className="hd-btn" aria-label={t("forum.topic.back")} onClick={p.onBoard}>
             <BackIcon />
@@ -266,7 +269,7 @@ export function TopicView(p: TopicViewProps) {
   }
 
   return (
-    <div className="s-forum" ref={root}>
+    <div className={`s-forum${lookClass(p.look)}`} ref={root}>
       <div key={`topic-${p.paging?.page ?? 1}`} className="fscroll">
         <div className="wrap tpage">
           {crumbs}

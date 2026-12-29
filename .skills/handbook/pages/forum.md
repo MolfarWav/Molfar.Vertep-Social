@@ -14,6 +14,7 @@ topics and writes a daily chronicle.
 - `src/screens/forum/live.tsx`, `src/screens/forum/preview.tsx`: the real and the mock screen over the same parts.
 - `src/screens/forum/model.ts`: the engine's answers turned into what is drawn.
 - `src/screens/forum/ForumTree.tsx`, `src/screens/forum/Featured.tsx`, `src/screens/forum/PostCard.tsx`: tree, front page, a post.
+- `src/screens/forum/looks.ts`, `src/screens/forum/LookPick.tsx`, `plugins/forum/plugin.js` `categoryLookRoute`: a category's look on its screens (#356).
 
 ## If you change X, also touch Y
 - Anything that reads posts goes through `livePosts`: a removed post keeps a placeholder.
@@ -24,6 +25,7 @@ topics and writes a daily chronicle.
 - The forum is public: nothing from a private chat, a private lore entry or a scene goes into its prompts.
 - `rel` is built once per tick and passed down; without it the rules fall back to plain behaviour, which some tests use.
 - The class `ft` is taken by a text link.
+- A category's look lives in `FORUM_LOOKS` twice (plugin and `looks.ts`): a new look goes into both and gets a `.fl-<id>` rule in `forum.css`.
 
 ## Not built
-A preview of a post; a board tied to a quarter or a scene.
+A preview of a post; a board tied to a quarter or a scene; several separate forums (#356 built only the looks of categories).

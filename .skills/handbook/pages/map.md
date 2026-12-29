@@ -34,10 +34,10 @@ Routes are relative to `/v1/apps/social` and come from the header comment of eac
 
 ## forum
 
-- File: `plugins/forum/plugin.js`, 4649 lines. Permissions: routes, fs, llm, schedule. Tick: every 60 s.
-- Routes: `GET /forum/home`, `GET /forum/board?id=`, `GET /forum/topic?id=&page=`, `GET /forum/search?q=`, `GET /forum/unread`, `GET /forum/boards`, `POST /forum/boards`, `POST /forum/delete-board`, `POST /forum/topic`, `POST /forum/reply`, `GET /forum/images`, `POST /forum/image`, `GET /forum/notices`, `POST /forum/notices-read`, `POST /forum/vote`, `POST /forum/read`, `POST /forum/lock`, `POST /forum/remove-post`, `POST /forum/delete-topic`, `POST /forum/force`
+- File: `plugins/forum/plugin.js`, 4676 lines. Permissions: routes, fs, llm, schedule. Tick: every 60 s.
+- Routes: `GET /forum/home`, `GET /forum/board?id=`, `GET /forum/topic?id=&page=`, `GET /forum/search?q=`, `GET /forum/unread`, `GET /forum/boards`, `POST /forum/boards`, `POST /forum/category-look`, `POST /forum/delete-board`, `POST /forum/topic`, `POST /forum/reply`, `GET /forum/images`, `POST /forum/image`, `GET /forum/notices`, `POST /forum/notices-read`, `POST /forum/vote`, `POST /forum/read`, `POST /forum/lock`, `POST /forum/remove-post`, `POST /forum/delete-topic`, `POST /forum/force`
 - Also in the code, not in its header: `/forum/prompt-peek`, `/forum/react`
-- Tests that load it: board-delete, book, chat-pairs, chronicle, community-life, events, follows, forum-faces, forum-featured, forum-plugin, forum-subboards, forum-user, growth, learned-facts, life-surfaces, loop, lore-community, moderator, notices-reputation, people, persona-context, pictures, polls-reposts, presets-forum, profile-picture, public-facts, relations, relationships, rp-news, scenes, stickers-characters, stickers, you-plugin
+- Tests that load it: board-delete, book, chat-pairs, chronicle, community-life, events, follows, forum-faces, forum-featured, forum-looks, forum-plugin, forum-subboards, forum-user, growth, learned-facts, life-surfaces, loop, lore-community, moderator, notices-reputation, people, persona-context, pictures, polls-reposts, presets-forum, profile-picture, public-facts, relations, relationships, rp-news, scenes, stickers-characters, stickers, you-plugin
 
 ## goals
 

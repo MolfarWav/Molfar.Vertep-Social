@@ -11,12 +11,15 @@ import type { TopicRow, WriteNotice } from "./model";
 import { NoticeLine, WriteNowButton } from "./Strip";
 import { boardHue } from "./ForumTree";
 import { WinActions, useInWindow } from "@/shell/in-window";
+import { lookClass } from "./looks";
 
 export interface BoardInfo {
   id: string;
   name: string;
   desc: string;
   category: string;
+  /** The category's look (#356). */
+  look?: string;
   /** A sub-forum: the board it sits in. */
   parent?: { id: string; name: string };
   /** The board's own sub-forums. */
@@ -143,7 +146,7 @@ export function BoardPage(p: BoardPageProps) {
 
   if (p.phone) {
     return (
-      <div className="s-forum is-phone is-topic">
+      <div className={`s-forum is-phone is-topic${lookClass(p.board.look)}`}>
         <header className="hd">
           <button type="button" className="hd-btn" aria-label={t("forum.board.back")} onClick={p.onHome}>
             <BackIcon />
@@ -190,7 +193,7 @@ export function BoardPage(p: BoardPageProps) {
   }
 
   return (
-    <div className="s-forum">
+    <div className={`s-forum${lookClass(p.board.look)}`}>
       <div key="board" className="fscroll">
         <div className="wrap tpage">
           <nav className="crumbs" aria-label="Breadcrumb">
