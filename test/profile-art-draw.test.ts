@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import fs from "node:fs";
 import { ART_EXPRS, ART_KINDS, OUTFIT_LOOK, withArt } from "../src/screens/profiles/art";
-import { EXPR_FACE, EXPR_TAGS, KIND_ASPECT, KIND_FRAME, artPrompt, artTags, firstChoice, lookForTags, lookPrompt, wearOf } from "../src/screens/profiles/art-prompt";
+import { EXPR_FACE, EXPR_TAGS, EXPR_WORD, KIND_ASPECT, KIND_FRAME, artPrompt, artTags, firstChoice, lookForTags, lookPrompt, wearOf } from "../src/screens/profiles/art-prompt";
 
 const A = "/v1/assets/a1";
 const B = "/v1/assets/b2";
@@ -20,15 +20,23 @@ test("every expression and every type has its words", () => {
   expect(KIND_ASPECT.full).toBe("tall");
 });
 
-test("the set shares one description: two faces differ only in the face line", () => {
+test("the face leads the prompt and is said again; the description in between is the same for the whole set", () => {
   const look = lookPrompt({ name: "Mavka", about: "A forest spirit with green hair and a wreath of ferns", interests: ["herbs", "songs"] });
   expect(look).toBe("Mavka. A forest spirit with green hair and a wreath of ferns. Interests: herbs, songs.");
   const calm = artPrompt({ look, kind: "bust", expr: "neutral" });
   const sad = artPrompt({ look, kind: "bust", expr: "sad" });
-  expect(calm.startsWith(look)).toBe(true);
-  expect(sad.startsWith(look)).toBe(true);
-  expect(calm).toContain(KIND_FRAME.bust);
-  expect(calm.replace(EXPR_FACE.neutral, "X")).toBe(sad.replace(EXPR_FACE.sad, "X"));
+  // the expression comes first, before the description could drown it
+  expect(sad.startsWith(`Facial expression: ${EXPR_FACE.sad}.`)).toBe(true);
+  expect(sad).toContain("One person, clearly sad and crying.");
+  expect(sad).toContain(`The character: ${look}`);
+  expect(calm).toContain(`The character: ${look}`);
+  expect(sad).toContain(KIND_FRAME.bust);
+  // a face other than the calm one keeps the calm face out (the engine's negative prompt line)
+  expect(sad.endsWith("\n(Avoid: neutral expression, expressionless, blank face)")).toBe(true);
+  expect(calm).not.toContain("(Avoid:");
+  // two faces differ only in their face words
+  const strip = (s: string, e: keyof typeof EXPR_FACE) => s.split("\n")[0]!.replace(EXPR_FACE[e], "F").replace(EXPR_WORD[e], "W");
+  expect(strip(calm, "neutral")).toBe(strip(sad, "sad"));
   expect(artPrompt({ look, kind: "full", expr: "sad" })).toContain(KIND_FRAME.full);
 });
 
@@ -46,7 +54,8 @@ test("a wardrobe adds its clothes; underwear only for an adult", () => {
 test("a tags model gets the same tags for the whole set, then framing and face", () => {
   expect(lookForTags("Mavka", "a swimsuit")).toBe("Mavka. Clothes: a swimsuit.");
   const a = artTags({ lookTags: "1girl, green hair", kind: "full", expr: "laugh" });
-  expect(a).toBe("1girl, green hair, solo, full body, standing, looking at viewer, simple background, white background, laughing, open mouth, closed eyes");
+  expect(a).toBe(`solo, ${EXPR_TAGS.laugh}, full body, standing, looking at viewer, simple background, white background, 1girl, green hair\n(Avoid: neutral expression, expressionless, blank face)`);
+  expect(artTags({ lookTags: "1girl", kind: "portrait", expr: "neutral" })).not.toContain("(Avoid:");
 });
 
 test("a run starts with the empty faces of the set, or the one asked for", () => {
