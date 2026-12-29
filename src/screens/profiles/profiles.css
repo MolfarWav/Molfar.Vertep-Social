@@ -428,6 +428,22 @@
 .s-profiles .form-err { color: var(--bad); font-size: var(--fs-2); }
 .s-profiles .pic-body .sel { width: 100%; justify-content: space-between; }
 .s-profiles .pic-body .sel > select { flex: 1; }
+/* "Draw with a model" of the character art (art-draw.tsx): the shared description, the twelve faces to tick, the drawn ones */
+.s-profiles .ad-body { overflow: auto; }
+.s-profiles .ad-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.s-profiles .ad-row .k { flex: 1 1 220px; }
+.s-profiles .ad-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.s-profiles .ad-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-2); }
+.s-profiles .ad-tile.on { border-color: var(--cta); background: color-mix(in srgb, var(--cta) 18%, transparent); color: var(--ink); }
+.s-profiles .ad-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+.s-profiles .ad-pick input { align-self: flex-start; margin: 0; }
+.s-profiles .ad-pick small { font-size: var(--fs-2); color: var(--ink); }
+.s-profiles .ad-tile.fresh .sc-th { outline: 2px solid var(--cta); outline-offset: 1px; }
+.s-profiles .ad-state { font-size: var(--fs-1); text-align: center; }
+.s-profiles .ad-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.s-profiles .ad-acts .btn { padding: 2px 8px; font-size: var(--fs-1); }
+.s-profiles .ad-prompt summary { cursor: pointer; color: var(--muted); font-size: var(--fs-2); }
+.s-profiles .ad-prompt p { margin: 6px 0 0; white-space: pre-wrap; }
 
 /* colour: chips tinted by their text, source icons, tags in the list */
 .s-profiles .chip.hued { color: hsl(var(--h) 62% var(--them-l)); background: hsl(var(--h) 45% 50% / 0.14); border-color: hsl(var(--h) 45% 50% / 0.45); }

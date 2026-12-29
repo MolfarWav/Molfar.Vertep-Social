@@ -12,6 +12,7 @@ medallions that open cards. The user's own personas are kept apart, in Your prof
 - `src/screens/profiles/sections.tsx`: `SectionPage`, the sections inside a card.
 - `src/screens/profiles/art.ts`: `ART_EXPRS`, `artUrl`, `wornForm`, `MOOD_HELP`, `OUTFIT_LOOK`.
 - `src/screens/profiles/art-sort.ts`: uploads sorted by file name, then by a model.
+- `src/screens/profiles/art-draw.tsx`, `src/screens/profiles/art-prompt.ts`: `ArtDrawDialog`, any type, wardrobe and expressions drawn by an image model from one shared description (`artPrompt`, `artTags`, `wearOf`, `firstChoice`).
 - `src/screens/profiles/import-api.ts`, `src/screens/profiles/import.tsx`: the import screens.
 - `src/screens/you/index.tsx`, `src/screens/you/resident.tsx`: personas, the resident's card and skills.
 

@@ -10,15 +10,15 @@ import { Dialog } from "./dialog";
 import { generatePicture, imageOptions, listImageModels, PICTURE_MAX_BYTES, PICTURE_TYPES, uploadPicture, WIDE_SIDE, type ImageModel } from "./picture-api";
 import { portraitPrompt } from "./picture";
 
-const MODEL_KEY = "social:image-model";
-const readModel = (): string => {
+export const MODEL_KEY = "social:image-model";
+export const readModel = (): string => {
   try {
     return localStorage.getItem(MODEL_KEY) ?? "";
   } catch {
     return "";
   }
 };
-const saveModel = (v: string) => {
+export const saveModel = (v: string) => {
   try {
     localStorage.setItem(MODEL_KEY, v);
   } catch {

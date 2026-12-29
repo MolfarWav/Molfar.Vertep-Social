@@ -10,6 +10,7 @@ import type { MockProfile, ProfileForm } from "@/mock/profiles";
 import { Gl, type GlyphName, type Tone } from "./glyphs";
 import { ART_EXPRS, ART_KINDS, CUSTOM_OUTFITS, NAME_MAX, NOTE_MAX, OUTFIT_LOOK, STOCK_OUTFITS, customFree, dayPart, exprFromName, artCount, artHave, artUrl, isStockOutfit, outfitAllowed, outfitCount, planSorted, stageUrl, kindInUse, withArt, withOutfitInfo, withUse, withWorn, withoutOutfit, wornId, type ArtExpr, type ArtKind, type Seen } from "./art";
 import { lookAt } from "./art-sort";
+import { ArtDrawDialog } from "./art-draw";
 import { PICTURE_MAX_BYTES, WIDE_SIDE, PICTURE_MAX_SIDE, uploadPicture } from "./picture-api";
 import { LEVELS, loadPeople, type Level, type Person } from "./people-api";
 import type { TabId } from "./tabs/types";
@@ -177,6 +178,8 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
   const [outfit, setOutfit] = useState("");
   // the filled tile the Replace and Remove buttons work on (the face on show until another is pressed)
   const [picked, setPicked] = useState<ArtExpr | null>(null);
+  // "Draw with a model" of the art card: the type, and one expression when a tile asked for it (none = the dialog picks the empty ones)
+  const [drawFor, setDrawFor] = useState<{ kind: ArtKind; outfit: string; expr?: ArtExpr } | null>(null);
   const part = dayPart(new Date().getHours());
   const kind = kindInUse(form);
   // the radio shows what the user picked, even before that type has a picture
@@ -191,13 +194,14 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
   useEffect(() => {
     if (!open && !artView) return;
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // the drawing window over the art card closes itself first
+      if (e.key !== "Escape" || drawFor) return;
       if (artView) setArtView(null);
       else onTab(null);
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [open, artView, onTab]);
+  }, [open, artView, onTab, drawFor]);
 
   // the form may have changed under a running upload: each file is added to the latest copy kept here
   const live = useRef(form);
@@ -448,7 +452,7 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
             <h3 className="sc-ah">{t("profiles.art.set", { count: countText(artView) })}</h3>
             <div className="sc-arow sc-abatch">
               <button type="button" className="btn" onClick={() => pick(artView)}>{t("profiles.art.uploadFiles")}</button>
-              {artView === "portrait" && <button type="button" className="btn" onClick={onDraw}>{t("profiles.art.draw")}</button>}
+              {outfitAllowed(form, outfit) && <button type="button" className="btn" onClick={() => setDrawFor({ kind: artView, outfit })}>{t("profiles.art.draw")}</button>}
               {radio(artView)}
             </div>
             <p className="k sc-bhint">{t("profiles.art.batchHint")}</p>
@@ -479,6 +483,7 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
               <div className="sc-arow">
                 <span className="k">{exprName(sel)}</span>
                 <button type="button" className="btn" onClick={() => pick(artView, sel)}>{t("profiles.art.replace")}</button>
+                {outfitAllowed(form, outfit) && <button type="button" className="btn" onClick={() => setDrawFor({ kind: artView, outfit, expr: sel })}>{t("profiles.art.drawAgain")}</button>}
               </div>
             )}
           </section>
@@ -512,6 +517,35 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
     </div>
   ) : null;
 
+  const drawDialog = drawFor && (
+    <ArtDrawDialog
+      profileId={profile.id}
+      name={profile.name}
+      hue={profile.hue}
+      about={form.about}
+      interests={form.interests}
+      form={form}
+      kind={drawFor.kind}
+      outfit={drawFor.outfit}
+      kindName={kindName(drawFor.kind)}
+      outfitName={outfitName(drawFor.outfit)}
+      exprName={exprName}
+      expr={drawFor.expr}
+      phone={phone}
+      onUse={(list) => {
+        // every picture goes onto the latest copy of the form, one after another, and the draft gets them in one change
+        let cur = { picture: live.current.picture, art: live.current.art };
+        for (const d of list) cur = { ...cur, ...withArt(cur, drawFor.kind, d.expr, d.url, drawFor.outfit) };
+        onSet(cur);
+        if (list[0]) {
+          setPicked(list[0].expr);
+          setExpr(list[0].expr);
+        }
+      }}
+      onClose={() => setDrawFor(null)}
+    />
+  );
+
   const input = <input ref={file} type="file" className="sc-file" accept="image/png,image/jpeg,image/webp,image/gif" tabIndex={-1} aria-hidden="true" onChange={(e) => { const fs = [...(e.target.files ?? [])]; if (fs.length > 0) void upload(fs); }} />;
 
   if (phone) {
@@ -533,6 +567,7 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
         {bottom}
         {card}
         {artCard}
+        {drawDialog}
         {input}
       </div>
     );
@@ -554,6 +589,7 @@ export function ProfileScene({ profile, form, phone, tab, onTab, onSet, renderTa
         {card}
         {artCard}
       </div>
+      {drawDialog}
       {input}
     </section>
   );
