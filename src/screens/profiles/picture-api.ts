@@ -104,7 +104,16 @@ export async function descriptionToTags(prompt: string, from?: PictureFrom): Pro
 
 /** Draws one picture. Resolves to its URL; throws an ApiError whose text says what went wrong.
  *  A model that wants tags (a local ComfyUI or A1111 checkpoint) gets the description turned into tags first (#344). */
-export async function generatePicture(prompt: string, model: string, hue: number, from?: PictureFrom, aspect?: "wide"): Promise<string> {
+export async function generatePicture(prompt: string, model: string, hue: number, from?: PictureFrom, aspect?: PictureAspect): Promise<string> {
+  if (!PREVIEW && (await imageStyleOf(model)) === "tags") prompt = await descriptionToTags(prompt, from);
+  return drawPicture(prompt, model, hue, aspect);
+}
+
+/** The shape asked of the engine: square, wide (16:9) or tall (9:16). */
+export type PictureAspect = "square" | "wide" | "tall";
+
+/** Draws one picture from the prompt as it is (no turning into tags): the character art does that once for a whole set. */
+export async function drawPicture(prompt: string, model: string, hue: number, aspect?: PictureAspect): Promise<string> {
   if (PREVIEW) {
     await delay(700);
     const mode = new URLSearchParams(location.search).get("picture");
@@ -112,7 +121,6 @@ export async function generatePicture(prompt: string, model: string, hue: number
     if (mode === "fail") throw new ApiError("the image server did not answer", 502);
     return fakePicture(hue);
   }
-  if ((await imageStyleOf(model)) === "tags") prompt = await descriptionToTags(prompt, from);
   const res = await fetch("/v1/images", {
     method: "POST",
     headers: { "content-type": "application/json" },
