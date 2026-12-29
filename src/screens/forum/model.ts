@@ -39,6 +39,8 @@ export interface ForumBoard {
 export interface ForumCategory {
   id: string;
   name: string;
+  /** The category's look on its screens (#356); none = the app theme. */
+  look?: string;
   boards: ForumBoard[];
 }
 
@@ -162,7 +164,7 @@ export interface EngineFeatured {
 export interface EngineHome {
   /** Pictures by shown name, for rows that carry none of their own. */
   faces?: Record<string, string>;
-  categories: { id: string; name: string; boards: EngineBoard[] }[];
+  categories: { id: string; name: string; look?: string; boards: EngineBoard[] }[];
   strip: {
     state: StripState;
     posted: number;
@@ -203,7 +205,7 @@ export interface EngineTopicRow {
 export interface EngineBoardPage {
   /** Pictures by shown name, for rows that carry none of their own. */
   faces?: Record<string, string>;
-  board: { id: string; name: string; desc: string; category: string; parent?: { id: string; name: string }; subs?: (EngineSub & { desc: string })[] };
+  board: { id: string; name: string; desc: string; category: string; look?: string; parent?: { id: string; name: string }; subs?: (EngineSub & { desc: string })[] };
   topics: EngineTopicRow[];
 }
 export interface EnginePost {
@@ -245,7 +247,7 @@ export interface EngineTopicPage {
   topic: {
     id: string;
     title: string;
-    board: { id: string; name: string; category: string };
+    board: { id: string; name: string; category: string; look?: string };
     createdAt: number;
     lastAt: number;
     locked: boolean;
@@ -390,6 +392,7 @@ export function categoriesFromEngine(home: EngineHome, lang: string, t: Translat
   return home.categories.map((c) => ({
     id: c.id,
     name: c.name,
+    ...(c.look ? { look: c.look } : {}),
     boards: c.boards.map((b) => ({
       id: b.id,
       name: b.name,

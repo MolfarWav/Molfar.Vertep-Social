@@ -485,3 +485,26 @@
 .s-forum.is-phone .pcard .sublink, .s-forum.is-phone .plast .lt { position: relative; z-index: 1; display: inline-block; max-width: 100%; min-height: 40px; padding: 11px 4px; margin: -11px -4px; }
 .s-forum.is-phone .plast .lt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
 .s-forum.is-phone .crumbs .linkbtn { min-height: 40px; min-width: 40px; }
+
+/* A category's look (#356, `looks.ts`): its page, or its section of the front page, wears one hue on top of the app theme. The text
+   hues are mixed with the theme's ink, so they read on Vertep, Dark and Light alike; nothing outside the page changes. */
+.s-forum .fl-parchment, .s-forum.fl-parchment { --fl: #c99a3e; --fl-ink: #1a1206; }
+.s-forum .fl-night, .s-forum.fl-night { --fl: #7b86ff; --fl-ink: #0b0c1c; }
+.s-forum .fl-grove, .s-forum.fl-grove { --fl: #3fae6a; --fl-ink: #04140a; }
+.s-forum .fl-ember, .s-forum.fl-ember { --fl: #e8693c; --fl-ink: #1a0802; }
+.s-forum .fl-frost, .s-forum.fl-frost { --fl: #52b9dc; --fl-ink: #031219; }
+.s-forum .fl-rose, .s-forum.fl-rose { --fl: #e0609a; --fl-ink: #1c0510; }
+.s-forum .fl, .s-forum.fl {
+  --accent: var(--fl);
+  --acct: color-mix(in srgb, var(--fl) 72%, var(--ink));
+  --cta: var(--fl);
+  --ctaink: var(--fl-ink);
+  --tn: var(--fl);
+}
+.s-forum.fl .fscroll { background: linear-gradient(180deg, color-mix(in srgb, var(--fl) 16%, transparent), color-mix(in srgb, var(--fl) 3%, transparent) 260px); }
+.s-forum .bg-cat.fl { padding: 10px; border-radius: var(--r-2); background: color-mix(in srgb, var(--fl) 8%, transparent); border: 1px solid color-mix(in srgb, var(--fl) 30%, transparent); }
+.s-forum .bg-cat.fl .bg-h { color: color-mix(in srgb, var(--fl) 72%, var(--ink)); }
+.s-forum .bg-hrow { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.s-forum .pbar { justify-content: space-between; gap: 8px; }
+.s-forum .fl-pick { font: inherit; font-size: var(--fs-1); font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-1); padding: 2px 6px; min-height: 28px; }
+.s-forum.is-phone .fl-pick { min-height: 44px; font-family: Inter, system-ui, sans-serif; }

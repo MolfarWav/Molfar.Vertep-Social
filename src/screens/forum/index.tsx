@@ -21,6 +21,7 @@
  *   state=moderated     topic: post 2 is a moderator's placeholder (use with view=topic)
  *   state=poll          topic: a poll under the opening post, tap to vote (state=pollclosed: ended); view=new has the poll form
  *   state=repost        topic: a character's repost at the end
+ *   look=night          every category wears that look (parchment, night, grove, ember, frost, rose; #356); the select beside a category's name changes one
  *
  * Mock only: the search, preview, more, "ask Molfar" and "Write now" buttons do nothing. "Close topic" / "Reopen topic"
  * work on the page only (nothing is saved).

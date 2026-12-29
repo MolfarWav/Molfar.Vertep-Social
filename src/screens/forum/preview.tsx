@@ -16,6 +16,7 @@ import type { FeaturedTopic, NoticeRow, PollData, ShownPost, StripData, StripSta
 import { NoticesPage } from "./NoticesPage";
 import { NewTopic } from "./NewTopic";
 import { TopicView } from "./TopicView";
+import { lookOf } from "./looks";
 
 type View = "home" | "board" | "topic" | "new" | "notices";
 
@@ -106,6 +107,8 @@ export function ForumPreview() {
   useChrome(phone ? { bar: view === "home", tabs: view === "home" || view === "board" } : {});
 
   const [pollChoice, setPollChoice] = useState<string | null>(null);
+  // `look=<id>` dresses every category in that look; the select beside a category's name changes one, on the page only (#356)
+  const [looks, setLooks] = useState<Record<string, string>>({});
   const [closed, setClosed] = useState<boolean | null>(null); // the mock "Close topic" button; null = what the state says
   const locked = closed ?? preview === "locked";
   const selfName = t("shell.me");
@@ -122,7 +125,8 @@ export function ForumPreview() {
       : undefined;
   const state: StripState = !autonomyOn ? "off" : (STRIP_STATES[preview] ?? "on");
   const strip: StripData = { state, posted: AUTONOMY.posted, max: AUTONOMY.max, quietFrom: AUTONOMY.quietFrom, quietTo: AUTONOMY.quietTo, nextMin: AUTONOMY.nextMin, error: null };
-  const categories = boardsFor(preview);
+  const lookFor = (name: string) => lookOf(looks[name] ?? urlParam("look")) || undefined;
+  const categories = boardsFor(preview).map((c) => ({ ...c, look: lookFor(c.name) }));
   const pics = [scenePicture("market"), "", scenePicture("cafe"), scenePicture("library")];
   const here = previewBoard(boardId);
   const rows = preview === "notopics" ? [] : here.rows.map((r, i) => (boardId === BOARD_PAGE.id && pics[i] ? { ...r, picture: pics[i] } : r));
@@ -187,7 +191,7 @@ export function ForumPreview() {
     return frame(
       <BoardPage
         phone={phone}
-        board={here.board}
+        board={{ ...here.board, look: lookFor(here.board.category) }}
         onBoard={openBoard}
         rows={rows}
         error=""
@@ -219,6 +223,7 @@ export function ForumPreview() {
         live={false}
         title={other?.title ?? TOPIC.title}
         category={here.board.category}
+        look={lookFor(here.board.category)}
         board={{ id: here.board.id, name: here.board.name }}
         onReact={async () => undefined}
         posts={posts}
@@ -246,6 +251,10 @@ export function ForumPreview() {
       phone={phone}
       live={false}
       categories={categories}
+      onLook={(id, look) => {
+        const name = categories.find((c) => c.id === id)?.name;
+        if (name) setLooks((m) => ({ ...m, [name]: look }));
+      }}
       featured={preview === "nofeatured" ? [] : mockFeatured()}
       strip={strip}
       online={ONLINE}

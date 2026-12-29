@@ -26,6 +26,7 @@
  *   GET  /forum/unread                {unread, notices, latest}: the number of topics with posts the user has not seen (the tab badge) and of unseen replies (the rail's bell)
  *   GET  /forum/boards                the boards as names only: {categories: [{id, name, boards: [{id, name}]}]} (the profile editor's picker)
  *   POST /forum/boards {categories}   adds categories and boards (merged by name); a board may carry `parent` (the id of a top-level board of that category)
+ *   POST /forum/category-look {category, look}  the look of a category's screens (one of FORUM_LOOKS, "" = the app theme; #356)
  *   POST /forum/delete-board {board}  the user deletes a board and all its topics for good (an emptied category goes too); its sub-forums move up to the category
  *   POST /forum/topic {board, title, text}    the user opens a topic
  *   POST /forum/reply {topic, text, quoteOf?} the user replies
@@ -690,6 +691,10 @@ function writeTopic(fsx, t) {
 export const loadTopics = (fsx) => names(fsx, "forum/topics", "json").map((id) => readTopic(fsx, id)).filter(Boolean);
 
 /** The boards as stored, cleaned. */
+/** The looks a category may wear on its screens, on top of the app theme (#356). The client keeps the same list (`forum/looks.ts`). */
+export const FORUM_LOOKS = ["parchment", "night", "grove", "ember", "frost", "rose"];
+const lookOf = (v) => (typeof v === "string" && FORUM_LOOKS.includes(v) ? v : "");
+
 export function readBoards(fsx) {
   const raw = readJson(fsx, "forum/boards.json", null);
   const cats = isObj(raw) && Array.isArray(raw.categories) ? raw.categories : [];
@@ -702,7 +707,8 @@ export function readBoards(fsx) {
     // a sub-forum names a top-level board of its own category; anything else (itself, a sub-forum, another category) is dropped
     const top = new Set(clean.filter((b) => !b.parent).map((b) => b.id));
     const boards = clean.map(({ parent, ...b }) => (parent && parent !== b.id && top.has(parent) ? { ...b, parent } : b));
-    out.push({ id: String(c.id), name: oneLine(c.name, 60), boards });
+    const look = lookOf(c.look);
+    out.push({ id: String(c.id), name: oneLine(c.name, 60), ...(look ? { look } : {}), boards });
   }
   return { categories: out };
 }
@@ -3957,6 +3963,7 @@ function homeRoute(host) {
   const categories = boards.categories.map((c) => ({
     id: c.id,
     name: c.name,
+    ...(c.look ? { look: c.look } : {}),
     boards: c.boards
       .filter((b) => !b.parent)
       .map((b) => {
@@ -4022,7 +4029,7 @@ function boardRoute(req, host) {
       const mine = all.filter((t) => t.board === x.id);
       return { id: x.id, name: x.name, desc: x.desc, topics: mine.length, posts: mine.reduce((n, t) => n + livePosts(t).length, 0), unread: mine.some((t) => t.unread) };
     });
-  return ok({ board: { id, name: hit.board.name, desc: hit.board.desc, category: hit.category.name, ...(parent ? { parent: { id: parent.id, name: parent.name } } : {}), ...(subs.length ? { subs } : {}) }, topics, faces: facesOf(host.fs) });
+  return ok({ board: { id, name: hit.board.name, desc: hit.board.desc, category: hit.category.name, ...(hit.category.look ? { look: hit.category.look } : {}), ...(parent ? { parent: { id: parent.id, name: parent.name } } : {}), ...(subs.length ? { subs } : {}) }, topics, faces: facesOf(host.fs) });
 }
 
 function topicRoute(req, host) {
@@ -4072,7 +4079,7 @@ function topicRoute(req, host) {
     topic: {
       id: topic.id,
       title: topic.title,
-      board: hit ? { id: hit.board.id, name: hit.board.name, category: hit.category.name } : { id: topic.board, name: "", category: "" },
+      board: hit ? { id: hit.board.id, name: hit.board.name, category: hit.category.name, ...(hit.category.look ? { look: hit.category.look } : {}) } : { id: topic.board, name: "", category: "" },
       createdAt: topic.createdAt,
       lastAt: topic.lastAt,
       locked: topic.locked,
@@ -4198,6 +4205,25 @@ function boardsRoute(req, host) {
   const next = mergeBoards(readBoards(host.fs), b.categories);
   host.fs.write("forum/boards.json", JSON.stringify(next));
   return ok({ ok: true, categories: next.categories });
+}
+
+/** The user picks the look of a category's screens: `POST /forum/category-look {category, look}` ("" goes back to the app theme; #356). */
+function categoryLookRoute(req, host) {
+  const b = isObj(req.body) ? req.body : {};
+  const id = String(b.category || "");
+  const current = readBoards(host.fs);
+  if (!current.categories.some((c) => c.id === id)) return ok({ error: "no such category" }, 404);
+  if (b.look !== "" && !lookOf(b.look)) return ok({ error: "unknown look" }, 400);
+  const look = lookOf(b.look);
+  const next = {
+    categories: current.categories.map((c) => {
+      if (c.id !== id) return c;
+      const { look: _old, ...rest } = c;
+      return look ? { ...rest, look } : rest;
+    }),
+  };
+  host.fs.write("forum/boards.json", JSON.stringify(next));
+  return ok({ ok: true, category: id, look });
 }
 
 /**
@@ -4632,6 +4658,7 @@ export function handleRoute(req, host) {
   if (path === "/forum/boards" && method === "GET") return boardNamesRoute(host);
   if (path === "/forum/boards" && method === "POST") return boardsRoute(req, host);
   if (path === "/forum/delete-board" && method === "POST") return deleteBoardRoute(req, host);
+  if (path === "/forum/category-look" && method === "POST") return categoryLookRoute(req, host);
   if (path === "/forum/topic" && method === "POST") return newTopicRoute(req, host);
   if (path === "/forum/reply" && method === "POST") return replyRoute(req, host);
   if (path === "/forum/images" && method === "GET") return imagesRoute(host);

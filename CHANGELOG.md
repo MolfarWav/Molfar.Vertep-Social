@@ -5,6 +5,12 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.27.0 (2026-12-29)
+
+A look for each forum category. App 0.27.0; plugin: Forum 0.15.0. Nothing to migrate: every category keeps the app theme until you pick a look.
+
+- Added: **the look of a forum category (Molfar.Vertep#356, first step).** Beside each category's name on the forum's front page is a small list: App theme (the default), Parchment, Night, Grove, Ember, Frost or Rose. A look tints that category's section of the front page and every board and topic page in it (buttons, links, headings, the picked rows and a soft wash at the top of the page), on top of the app theme, so it works in Vertep, Dark and Light. It changes nothing outside the forum, and characters never see it. Kept in `forum/boards.json` as the category's `look`; new route `POST /forum/category-look`. Several separate forums, each with its own boards, are not built. Checked: new tests (`test/forum-looks.test.ts`: reading, setting, clearing, refusing, and that the front page, a board and a topic carry the look), the whole suite, typecheck; the new strings are in all 14 languages. Not checked: a browser (the build container has none).
+
 ## 0.26.2 (2026-12-27)
 
 - The contents list of the user guide that the built-in agent reads now names what the pages really cover: a place of your own, town stories, festivals, the wallet, clubs, the book of life and more. Before, it could miss the right page.
