@@ -5,6 +5,10 @@ Updates dialog install it from this repository.
 
 ## Unreleased
 
+## 0.28.1 (2026-12-29)
+
+- Fixed: **a drawn expression came out as the calm face** (sad, laughing, angry and the rest were not applied; reported right after 0.28.0). The prompt said the face mildly, once, at the end, after the character's whole description, and a sentence about keeping "the same face" pulled the model back to calm. Now the face leads the prompt in strong words (a sad face cries, an angry one glares with clenched teeth) and is said again at the end; the shared description sits between them, so the set stays one character. A face other than the calm one asks the engine to avoid a neutral expression: an image endpoint (ComfyUI, A1111) gets it as its negative prompt. A tags model gets the face tags first and weighted up. Waist-up and full-length ask for the face to be clearly visible. Checked: the tests (`test/profile-art-draw.test.ts`), the whole suite, typecheck, the build. Not checked: a live image model.
+
 ## 0.28.0 (2026-12-29)
 
 Draw any picture of a character's art with a model. App 0.28.0; no plugin changed. Nothing to migrate.
